@@ -115,4 +115,9 @@ describe('JournalRecorder', () => {
     expect(textbox().value).toBe('');
     expect(screen.queryByRole('alertdialog')).toBeNull();
   });
+
+  it('announces the save shortcut on Save entry', () => {
+    render(<JournalRecorder onSaved={() => {}} />);
+    expect(screen.getByRole('button', { name: 'Save entry' })).toHaveAttribute('aria-keyshortcuts', 'Control+Enter');
+  });
 });

@@ -3,6 +3,7 @@ import styles from './journal.module.css';
 import { Button, Card, CardBody, CardFooter, CardHeader, Field, Icon, Icons, ProgressRing, Spinner, Textarea } from '../ui';
 import { createJournalEntry, createJournalText, updateJournalEntry } from '../../api';
 import type { JournalEntry } from '../../types';
+import { isMac, modLabel } from '../../lib/platform';
 import { serviceError } from '../inbox/serviceError';
 import { MoodPicker } from './MoodPicker';
 import { journalDraft, type Take } from './journalDraft';
@@ -16,6 +17,7 @@ export const RECORD_BUTTON_ID = 'journal-record-button';
 const MAX_SECONDS = 60;
 /** The backend keeps the first 600 characters of a text entry. */
 const MAX_CHARS = 600;
+const SAVE_KBD = modLabel({ key: 'Enter', meta: true });
 
 function statusLine(recording: boolean, secondsLeft: number, take: Take | null): string {
   if (recording) return `Recording · ${secondsLeft}s left`;
@@ -213,7 +215,15 @@ export function JournalRecorder({ onSaved, saveAudio = false }: Props) {
               Discard
             </Button>
           )}
-          <Button variant="primary" icon={Icons.check} loading={saving} disabled={!canSave && !saving} onClick={save}>
+          <Button
+            variant="primary"
+            icon={Icons.check}
+            loading={saving}
+            disabled={!canSave && !saving}
+            onClick={save}
+            kbd={SAVE_KBD}
+            aria-keyshortcuts={isMac ? 'Meta+Enter' : 'Control+Enter'}
+          >
             Save entry
           </Button>
         </div>
