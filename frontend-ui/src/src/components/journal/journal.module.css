@@ -87,7 +87,7 @@
   line-height: var(--leading-snug);
   color: var(--error);
 }
-.errorText svg { flex-shrink: 0; margin-top: 2px; }
+.errorText svg { flex-shrink: 0; margin-top: var(--space-1); }
 
 .recorderFooter { justify-content: space-between; }
 .footerActions { display: flex; gap: var(--space-2); }
