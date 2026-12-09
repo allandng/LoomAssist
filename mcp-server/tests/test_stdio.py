@@ -355,6 +355,16 @@ class TestUnreadableRows:
         assert 41 not in events(stub)
 
 
+class TestReminderKept:
+    async def test_a_location_change_adds_no_reminder(self, client, stub):
+        """Like an event from the app's ICS import, which stores no reminder."""
+        with stub.lock:
+            stub.state["events"][0] |= {"reminder_minutes": None, "reminder_source": None}
+        await ok(client, "update_event", {"event_id": "3", "location": "Room 4"})
+        stored = events(stub)[3]
+        assert stored["location"] == "Room 4" and stored["reminder_minutes"] is None
+
+
 class TestTaskInProgress:
     async def test_reopening_a_task_in_progress_leaves_it_in_progress(self, client, stub):
         with stub.lock:

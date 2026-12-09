@@ -128,6 +128,8 @@ the server tells the model to treat that text as data, not instructions.
   travel time that reaches past year 1), is left out of every list. Each
   result names such events under `unreadable_event_ids`, `get_event` says why, and
   `delete_event` can still remove them.
+- An event with no reminder keeps none when `update_event` changes it. The app then
+  records that empty reminder as set by the user, as its own editor does on save.
 - A deleted event is gone. The API has no undo. Its id can come back on a new event, and
   tasks pinned to it stay pinned to that id. Each server process remembers the ids it
   deleted; another process, or the app's window, does not know about them.

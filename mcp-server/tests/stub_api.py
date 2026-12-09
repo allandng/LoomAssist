@@ -196,6 +196,12 @@ class StubApi:
                 return 200, {"status": "deleted"}
             if method == "PUT":
                 self._validate(body)
+                body = dict(body)
+                if body.get("reminder_minutes") is None and body.get("reminder_source") != "user":
+                    body |= {"reminder_minutes": 30, "reminder_source": "inferred"}  # as routers/events.py infers
+                elif body.get("reminder_minutes") is not None and body.get("reminder_source") not in ("user",
+                                                                                                    "inferred"):
+                    body["reminder_source"] = "user"
                 event.update({k: body.get(k) for k in WRITABLE})
                 return 200, {"event": event, "conflicts": [], "dependents": []}
         if (method, path) == ("GET", "/tasks/"):

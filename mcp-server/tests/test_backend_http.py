@@ -204,6 +204,23 @@ class TestWriteEvents:
                                                                         "2026-12-12T10:00:00")
         assert updated.title == "Renamed"
 
+    @pytest.mark.parametrize("source", [None, "none", "inferred"])
+    def test_replace_holds_an_empty_reminder(self, source):
+        """The PUT infers a reminder when minutes are null and the source is not "user". Before the fix a
+        location change gave an event imported with no reminder a 30-minute one."""
+        api = FakeApi(events=[raw_event(5, reminder_minutes=None, reminder_source=source)])
+        backend = backend_for(api)
+        backend.replace_event(backend.get_event("5").model_copy(update={"location": "Room 4"}))
+        [body] = api.bodies("PUT", "/events/5")
+        assert (body["reminder_minutes"], body["reminder_source"]) == (None, "user")
+
+    def test_replace_keeps_a_set_reminder_and_its_source(self):
+        api = FakeApi(events=[raw_event(5, reminder_minutes=15, reminder_source="inferred")])
+        backend = backend_for(api)
+        backend.replace_event(backend.get_event("5").model_copy(update={"location": "Room 4"}))
+        [body] = api.bodies("PUT", "/events/5")
+        assert (body["reminder_minutes"], body["reminder_source"]) == (15, "inferred")
+
     def test_replace_of_a_missing_event_is_not_found(self):
         api = FakeApi()
         event = Event(id="5", title="x", start=datetime(2026, 1, 1), end=datetime(2026, 1, 1, 1), calendar_id="1")

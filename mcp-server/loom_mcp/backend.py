@@ -330,6 +330,9 @@ class HttpBackend:
         if stored is None:
             raise NotFound(f"Event {event.id} no longer exists.")
         body = {key: value for key, value in stored.items() if key != "id"} | _event_fields(event)
+        if body.get("reminder_minutes") is None:
+            # The PUT infers a reminder for null minutes unless the source is "user", which keeps them null.
+            body["reminder_source"] = "user"
         return self._change(f"LoomAssist saved event {event.id}", "PUT", f"/events/{event.id}", body,
                             lambda answer: _event(answer["event"]))
 
