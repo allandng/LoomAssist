@@ -3,7 +3,7 @@ import {
   listInbox, listInboxAll, createInboxItem, proposeInboxItem,
   scheduleInboxItem, deleteInboxItem, patchInboxItem, listEvents,
 } from '../../api';
-import type { Event, InboxItem } from '../../types';
+import type { Event, InboxItem, InboxProposal } from '../../types';
 
 /** Resolve the calendar event an inbox item was scheduled into (null if gone). */
 export async function findScheduledEvent(item: InboxItem): Promise<Event | null> {
@@ -19,11 +19,7 @@ export function notifyInboxChanged(): void {
   window.dispatchEvent(new CustomEvent(INBOX_CHANGED_EVENT));
 }
 
-export interface InboxProposal {
-  proposed_start: string | null;
-  proposed_duration: number | null;
-  rationale: string;
-}
+export type { InboxProposal };
 
 export type InboxFilter = 'open' | 'scheduled' | 'archived';
 
@@ -35,12 +31,21 @@ export function filterInboxItems(items: InboxItem[], filter: InboxFilter): Inbox
   }
 }
 
-/** Effective proposal for an item: the live AI response wins over the stored one. */
-export function effectiveProposal(item: InboxItem, live?: InboxProposal): { start: string | null; duration: number; rationale: string } {
+export interface EffectiveProposal {
+  start: string | null;
+  duration: number;
+  rationale: string;
+  /** Who chose the slot. Null for a stored proposal, whose source was not kept. */
+  source: 'ai' | 'fallback' | null;
+}
+
+/** Effective proposal for an item: the live response wins over the stored one. */
+export function effectiveProposal(item: InboxItem, live?: InboxProposal): EffectiveProposal {
   return {
     start: live?.proposed_start ?? item.proposed_start,
     duration: live?.proposed_duration ?? item.proposed_duration ?? 60,
     rationale: live?.rationale ?? '',
+    source: live?.source ?? null,
   };
 }
 

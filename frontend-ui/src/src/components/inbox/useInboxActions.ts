@@ -21,7 +21,9 @@ export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines,
     try {
       const res = await inbox.propose(item.id);
       if (res && !res.proposed_start) {
-        addNotification({ type: 'warning', title: 'No slot found', message: res.rationale || 'Nothing free in the next 7 days.', autoRemoveMs: 6000 });
+        // The fallback rationale reads "First available slot", which contradicts "No slot found".
+        const message = res.source === 'ai' && res.rationale ? res.rationale : 'Nothing is free in the next 7 days.';
+        addNotification({ type: 'warning', title: 'No slot found', message, autoRemoveMs: 6000 });
       }
     } catch {
       addNotification({ type: 'error', title: 'Could not propose a time', message: 'The local AI did not respond.', autoRemoveMs: 6000 });

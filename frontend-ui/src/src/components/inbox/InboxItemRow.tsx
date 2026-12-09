@@ -35,13 +35,26 @@ export function InboxItemRow({ item, proposal, proposing, busy, compact, onPropo
           <span className={styles.captured}>Captured {relativeTime(item.created_at)}</span>
           {scheduled && <Badge tone="success" size="sm" icon={Icons.checkCircle}>Scheduled</Badge>}
           {!scheduled && p.start && (
-            <Badge tone="accent" size="sm" icon={Icons.sparkles} title={p.rationale || undefined}>
-              Proposed: {formatProposal(p.start)}
-            </Badge>
+            p.source === 'ai' ? (
+              <Badge tone="accent" size="sm" icon={Icons.sparkles} title={p.rationale || undefined}>
+                Proposed: {formatProposal(p.start)}
+              </Badge>
+            ) : p.source === 'fallback' ? (
+              <Badge tone="neutral" size="sm" icon={Icons.clock}>
+                First free slot: {formatProposal(p.start)}
+              </Badge>
+            ) : (
+              <Badge tone="neutral" size="sm" icon={Icons.clock}>
+                Proposed: {formatProposal(p.start)}
+              </Badge>
+            )
           )}
           {archived && <Badge tone="neutral" size="sm" icon={Icons.archive}>Archived</Badge>}
         </div>
-        {!compact && p.rationale && !scheduled && (
+        {!scheduled && p.start && p.source === 'fallback' && (
+          <p className={styles.rationale}>Local AI is off, so this is the first free slot.</p>
+        )}
+        {!compact && !scheduled && p.source === 'ai' && p.rationale && (
           <p className={styles.rationale}>{p.rationale}</p>
         )}
       </div>
