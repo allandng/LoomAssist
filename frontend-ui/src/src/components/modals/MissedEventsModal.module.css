@@ -61,7 +61,7 @@
   font-family: var(--font-mono);
 }
 
-.spin { animation: spin calc(var(--motion-slow) * 2.5) linear infinite; }
+.spin { animation: spin var(--motion-spin) linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .more {
