@@ -245,8 +245,8 @@
   height: 22px;
   padding: 0 var(--space-1) 0 var(--space-3);
   border-radius: var(--radius-xs);
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--bg-subtle);
+  color: var(--text-main);
   font-size: var(--text-xs);
   font-variant-numeric: tabular-nums lining-nums;
 }
@@ -263,7 +263,7 @@
   cursor: pointer;
 }
 
-.chipRemove:hover { background: var(--accent-soft); }
+.chipRemove:hover { background: var(--bg-active); }
 .chipRemove:focus-visible { outline: var(--focus-ring); }
 
 /* ── Location / travel ──────────────────────────────────────────────────── */
