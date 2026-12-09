@@ -44,7 +44,10 @@ def get_conflicts(
         end_dt   = parse_local(end)
     except ValueError:
         return []
-    candidates = db.query(models.Event).filter(models.Event.calendar_id == calendar_id).all()
+    candidates = (db.query(models.Event)
+                  .filter(models.Event.calendar_id == calendar_id)
+                  .filter(models.Event.deleted_at.is_(None))  # tombstoned rows are hidden everywhere else too
+                  .all())
     conflicts: list[tuple] = []
     for ev in candidates:
         if exclude_event_id and ev.id == exclude_event_id:
