@@ -3,31 +3,45 @@ import { THEMES, bodyTokens, bodyTokensReevaluated, contrast, readSource, stroke
 
 const css = readSource('../tokens.css', import.meta.url);
 
-const SURFACES = ['--bg-app', '--bg-main', '--bg-panel', '--bg-elevated', '--bg-subtle'] as const;
+/** Every opaque surface that carries text. */
+const SURFACES = ['--bg-app', '--bg-main', '--bg-panel', '--bg-elevated', '--bg-subtle', '--bg-inset'] as const;
+/** Translucent states drawn over a surface: a hovered row, the current-item pill. */
+const OVERLAYS = ['--bg-hover', '--bg-active'] as const;
+const INKS = ['--text-main', '--text-muted', '--text-dim', '--accent-text'] as const;
+const SEMANTIC = ['--success', '--warning', '--error', '--info'] as const;
 
-type Pair = { fg: string; bg: string; min: number; read?: (v: string) => string };
+/** `base` is the opaque surface under a translucent `bg`; it defaults to --bg-main. */
+type Pair = { fg: string; bg: string; min: number; base?: string; read?: (v: string) => string };
 const PAIRS: Pair[] = [
-  ...['--accent', '--accent-hover', '--accent-strong'].map(bg => ({ fg: '--text-on-accent', bg, min: 4.5 })),
-  ...SURFACES.map(bg => ({ fg: '--text-dim', bg, min: 4.5 })),
-  ...SURFACES.map(bg => ({ fg: '--text-muted', bg, min: 4.5 })),
-  ...SURFACES.map(bg => ({ fg: '--accent-text', bg, min: 4.5 })),
+  ...['--accent', '--accent-hover', '--accent-strong', '--error', '--warning'].map(bg => ({ fg: '--text-on-accent', bg, min: 4.5 })),
+  ...INKS.flatMap(fg => SURFACES.map(bg => ({ fg, bg, min: 4.5 }))),
+  ...INKS.flatMap(fg => OVERLAYS.flatMap(bg => SURFACES.map(base => ({ fg, bg, base, min: 4.5 })))),
+  ...['--accent-soft', '--accent-softer'].flatMap(bg => SURFACES.map(base => ({ fg: '--accent-text', bg, base, min: 4.5 }))),
+  ...SEMANTIC.flatMap(fg => SURFACES.map(bg => ({ fg, bg, min: 4.5 }))),
+  ...SEMANTIC.flatMap(fg => SURFACES.map(base => ({ fg, bg: `${fg}-soft`, base, min: 4.5 }))),
   ...['--bg-main', '--bg-panel', '--bg-elevated'].map(bg => ({ fg: '--focus-ring', bg, min: 3, read: strokeColor })),
+  ...SURFACES.map(bg => ({ fg: '--border-control', bg, min: 3 })),
+  ...SURFACES.map(bg => ({ fg: '--switch-on', bg, min: 3 })),
+  { fg: '--bg-knob', bg: '--switch-on', min: 3 },
+  { fg: '--bg-knob', bg: '--border-control', min: 3 },
 ];
 
-function ratio(theme: Theme, { fg, bg, read = v => v }: Pair): number {
+const label = (p: Pair) => `${p.fg} on ${p.bg}${p.base ? ` over ${p.base}` : ''}`;
+
+function ratio(theme: Theme, { fg, bg, base = '--bg-main', read = v => v }: Pair): number {
   const t = bodyTokens(css, theme);
-  return contrast(read(t[fg]), t[bg], t['--bg-main']);
+  return contrast(read(t[fg]), t[bg], t[base]);
 }
 
 describe('tokens.css contrast, as resolved on <body> in each theme', () => {
   it('prints the figures', () => {
-    const rows = PAIRS.map(p => [`${p.fg} on ${p.bg}`.padEnd(34), ...THEMES.map(t => ratio(t, p).toFixed(2).padStart(6))].join(' '));
-    console.log([`${'pair'.padEnd(34)} ${THEMES.map(t => t.padStart(6)).join(' ')}`, ...rows].join('\n'));
+    const rows = PAIRS.map(p => [label(p).padEnd(52), ...THEMES.map(t => ratio(t, p).toFixed(2).padStart(6))].join(' '));
+    console.log([`${'pair'.padEnd(52)} ${THEMES.map(t => t.padStart(6)).join(' ')}`, ...rows].join('\n'));
   });
 
   for (const theme of THEMES) {
     for (const pair of PAIRS) {
-      it(`${pair.fg} on ${pair.bg} >= ${pair.min}:1 in ${theme}`, () => {
+      it(`${label(pair)} >= ${pair.min}:1 in ${theme}`, () => {
         expect(ratio(theme, pair)).toBeGreaterThanOrEqual(pair.min);
       });
     }

@@ -36,16 +36,17 @@
   border-bottom: 1px solid transparent;
   outline: none;
   font: inherit;
-  font-size: var(--text-xl);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 400;
   letter-spacing: -0.01em;
-  line-height: var(--leading-snug);
+  line-height: var(--leading-tight);
   color: var(--text-main);
   transition: border-color var(--motion-fast) var(--ease-standard);
 }
 
-.titleInput::placeholder { color: var(--text-dim); font-weight: 500; }
-.titleInput:hover { border-bottom-color: var(--border); }
+.titleInput::placeholder { color: var(--text-dim); }
+.titleInput:hover { border-bottom-color: var(--border-strong); }
 .titleInput:focus { border-bottom-color: var(--accent); }
 
 .tlRow {
@@ -67,7 +68,7 @@
 .rowIcon {
   display: grid;
   place-items: center;
-  height: 32px;
+  height: var(--space-control-md);
   color: var(--text-muted);
 }
 
@@ -90,12 +91,13 @@
 
 .rowLabel {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
 .count {
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--text-xs);
   color: var(--text-dim);
 }
@@ -163,7 +165,8 @@
 }
 
 .durationHint {
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--text-xs);
   color: var(--text-dim);
 }
@@ -198,21 +201,21 @@
 
 .dow {
   flex: 1;
-  height: 28px;
+  height: var(--space-control-sm);
   border-radius: var(--radius-sm);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   background: transparent;
   color: var(--text-muted);
   font: inherit;
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
   transition: background var(--motion-fast) var(--ease-standard),
               color var(--motion-fast) var(--ease-standard),
               border-color var(--motion-fast) var(--ease-standard);
 }
 
-.dow:hover { border-color: var(--border-strong); color: var(--text-main); }
+.dow:hover { border-color: var(--border-control); color: var(--text-main); }
 .dow:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 
 .dowOn {
@@ -234,11 +237,11 @@
   gap: var(--space-1);
   height: 22px;
   padding: 0 var(--space-1) 0 var(--space-3);
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-xs);
   background: var(--accent-soft);
   color: var(--accent-text);
   font-size: var(--text-xs);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .chipRemove {
@@ -247,7 +250,7 @@
   width: 18px;
   height: 18px;
   border: none;
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-xs);
   background: transparent;
   color: inherit;
   cursor: pointer;
@@ -277,7 +280,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: 30px;
+  min-height: var(--space-control-md);
 }
 
 .checkText {

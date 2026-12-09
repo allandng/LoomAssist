@@ -25,7 +25,7 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  height: 34px;
+  height: var(--space-row);
   padding: 0 var(--space-3);
   border: none;
   background: transparent;
@@ -35,10 +35,7 @@
   color: var(--text-main);
 }
 
-.rowActive {
-  background: var(--accent-soft);
-  color: var(--accent-text);
-}
+.rowActive { background: var(--bg-active); }
 
 .dot {
   width: var(--space-3);
@@ -60,10 +57,10 @@
   font-size: var(--text-xs);
   color: var(--text-dim);
   flex-shrink: 0;
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
 }
-.rowActive .rowSub { color: var(--accent-text); }
+.rowActive .rowSub { color: var(--text-muted); }
 
 .empty {
   padding: var(--space-5) var(--space-4);

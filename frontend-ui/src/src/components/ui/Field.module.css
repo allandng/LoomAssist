@@ -4,7 +4,7 @@
 .inline .labelRow { flex: 1; min-width: 0; }
 .inline .control { flex: 0 0 auto; }
 .labelRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
-.label { font-size: var(--text-sm); font-weight: 600; color: var(--text-muted); }
+.label { font-size: var(--text-sm); font-weight: 500; color: var(--text-muted); }
 .control { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .hint  { font-size: var(--text-xs); color: var(--text-dim); line-height: var(--leading-snug); }
 .error { font-size: var(--text-xs); color: var(--error); line-height: var(--leading-snug); }
@@ -12,19 +12,19 @@
 /* ── Input / Textarea / Select ───────────────────────────────────────────── */
 .input {
   width: 100%;
-  height: 32px;
+  height: var(--space-control-md);
   padding: 0 10px;
   font-size: var(--text-base);
   font-family: inherit;
   color: var(--text-main);
   background: var(--bg-subtle);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   outline: none;
   transition: border-color var(--motion-fast), box-shadow var(--motion-fast), background var(--motion-fast);
 }
 .input::placeholder { color: var(--text-dim); }
-.input:hover:not(:disabled) { border-color: var(--border-strong); }
+.input:hover:not(:disabled) { border-color: var(--border-control); }
 .input:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -33,7 +33,7 @@
 .input:disabled { opacity: 0.55; cursor: not-allowed; }
 .input[aria-invalid="true"] { border-color: var(--error); }
 .input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--error-soft); }
-.sm { height: 26px; font-size: var(--text-sm); padding: 0 var(--space-3); border-radius: var(--radius-sm); }
+.sm { height: var(--space-control-sm); font-size: var(--text-sm); padding: 0 var(--space-3); border-radius: var(--radius-sm); }
 
 .textarea {
   height: auto;
@@ -62,7 +62,7 @@
   width: 36px;
   height: 20px;
   border-radius: var(--radius-full);
-  background: var(--border-strong);
+  background: var(--border-control);
   border: none;
   padding: 0;
   cursor: pointer;
@@ -82,8 +82,8 @@
   box-shadow: var(--shadow-knob);
   transition: transform var(--motion-base) var(--ease-spring);
 }
-.switchOn { background: var(--accent); }
-.switchOn .thumb { transform: translateX(16px); background: var(--text-on-accent); }
+.switchOn { background: var(--switch-on); }
+.switchOn .thumb { transform: translateX(16px); }
 .switchSm { width: 30px; height: 17px; }
 .switchSm .thumb { width: 13px; height: 13px; }
 .switchSm.switchOn .thumb { transform: translateX(13px); }
@@ -98,13 +98,13 @@
   width: 16px;
   height: 16px;
   border-radius: var(--radius-xs);
-  border: 1.5px solid var(--border-strong);
-  background: var(--bg-subtle);
+  border: 1.5px solid var(--border-control);
+  background: var(--bg-elevated);
   color: transparent;
   flex-shrink: 0;
   transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast);
 }
-.checkbox:hover .box { border-color: var(--text-dim); }
+.checkbox:hover .box { border-color: var(--text-muted); }
 .checkboxInput:checked + .box { background: var(--cb-color); border-color: var(--cb-color); color: var(--cb-ink, var(--text-on-accent)); }
 .checkboxInput:focus-visible + .box { outline: var(--focus-ring); outline-offset: 2px; }
 .checkboxInput:disabled + .box { opacity: 0.5; }

@@ -25,20 +25,20 @@
 .titleInput {
   width: 100%;
   box-sizing: border-box;
-  font-family: var(--font-sans);
-  font-size: var(--text-md);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  line-height: var(--leading-snug);
   color: var(--text-main);
   background: transparent;
   border: none;
-  border-bottom: 1px solid var(--border);
+  border-bottom: 1px solid var(--border-strong);
   padding: var(--space-2) 0;
   transition: border-color var(--motion-fast) var(--ease-standard);
 }
 
 .titleInput::placeholder {
   color: var(--text-dim);
-  font-weight: 500;
 }
 
 .titleInput:focus {
@@ -55,7 +55,8 @@
 }
 
 .timeMono {
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--text-xs);
   color: var(--text-dim);
 }
@@ -78,7 +79,7 @@
 }
 
 .templateChip {
-  border-radius: var(--radius-full);
+  border-radius: var(--radius-sm);
   max-width: 100%;
 }
 
@@ -103,8 +104,10 @@
 }
 
 .noTlTitle {
-  font-size: var(--text-md);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  line-height: var(--leading-tight);
   color: var(--text-main);
 }
 

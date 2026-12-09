@@ -11,8 +11,10 @@
 }
 
 .monthLabel {
-  font-size: var(--text-base);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
+  line-height: var(--leading-tight);
   color: var(--text-main);
   padding-left: var(--space-2);
 }
@@ -31,8 +33,7 @@
 .dow span {
   text-align: center;
   font-size: var(--text-2xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
+  font-weight: 500;
   color: var(--text-dim);
 }
 
@@ -85,7 +86,7 @@
   z-index: 1;
   font-size: var(--text-xs);
   line-height: 1;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* Disc behind the number: ring for today, fill for the selected day. */
@@ -104,7 +105,7 @@
 
 .today .num {
   color: var(--accent-text);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .selected::before {
@@ -114,7 +115,7 @@
 
 .selected .num {
   color: var(--text-on-accent);
-  font-weight: 700;
+  font-weight: 600;
 }
 
 .dot {

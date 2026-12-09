@@ -24,7 +24,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: 32px;
+  height: var(--space-control-md);
   padding: 0 var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--text-base);
@@ -43,7 +43,6 @@
   background: var(--accent);
   color: var(--text-on-accent);
   font-weight: 600;
-  box-shadow: var(--shadow-sm);
 }
 .loom-btn-primary:hover { background: var(--accent-hover); }
 .loom-btn-primary:active { background: var(--accent-strong); }
@@ -52,7 +51,6 @@
   background: var(--bg-elevated);
   color: var(--text-main);
   border-color: var(--border-strong);
-  box-shadow: var(--shadow-sm);
 }
 .loom-btn-secondary:hover { background: var(--bg-subtle); border-color: var(--text-dim); }
 
@@ -76,14 +74,14 @@
 }
 .loom-btn-danger:hover { background: var(--error-soft); border-color: var(--error); }
 
-.loom-btn-sm { height: 26px; padding: 0 var(--space-3); font-size: var(--text-sm); border-radius: var(--radius-sm); }
-.loom-btn-lg { height: 40px; padding: 0 var(--space-5); font-size: var(--text-md); border-radius: var(--radius-lg); }
+.loom-btn-sm { height: var(--space-control-sm); padding: 0 var(--space-3); font-size: var(--text-sm); border-radius: var(--radius-sm); }
+.loom-btn-lg { height: var(--space-control-lg); padding: 0 var(--space-5); font-size: var(--text-md); border-radius: var(--radius-md); }
 
 .loom-btn-icon {
   display: inline-grid;
   place-items: center;
-  width: 30px;
-  height: 30px;
+  width: var(--space-control-md);
+  height: var(--space-control-md);
   padding: 0;
   border-radius: var(--radius-md);
   color: var(--text-muted);
@@ -94,7 +92,7 @@
 }
 .loom-btn-icon:hover { background: var(--bg-hover); color: var(--text-main); }
 .loom-btn-icon[aria-pressed="true"],
-.loom-btn-icon.is-active { background: var(--accent-soft); color: var(--accent-text); }
+.loom-btn-icon.is-active { background: var(--bg-active); color: var(--text-main); }
 
 .loom-btn-primary:disabled,
 .loom-btn-secondary:disabled,
@@ -120,13 +118,13 @@
 /* ── Fields ──────────────────────────────────────────────────────────────── */
 .loom-field {
   width: 100%;
-  height: 32px;
-  padding: 0 10px;
+  height: var(--space-control-md);
+  padding: 0 var(--space-4);
   font-size: var(--text-base);
   font-family: inherit;
   color: var(--text-main);
   background: var(--bg-subtle);
-  border: 1px solid var(--border);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   outline: none;
   transition: border-color var(--motion-fast), box-shadow var(--motion-fast), background var(--motion-fast);
@@ -134,19 +132,23 @@
 textarea.loom-field {
   height: auto;
   min-height: 72px;
-  padding: var(--space-3) 10px;
+  padding: var(--space-3) var(--space-4);
   line-height: var(--leading-body);
   resize: vertical;
 }
+/* The chevron is two gradients in the muted ink, so it follows the theme. */
 select.loom-field {
   appearance: none;
-  padding-right: 28px;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 24 24' fill='none' stroke='%239DA3B5' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  padding-right: var(--space-7);
+  background-image:
+    linear-gradient(45deg, transparent 50%, var(--text-muted) 50%, var(--text-muted) calc(50% + 1.5px), transparent calc(50% + 1.5px)),
+    linear-gradient(-45deg, transparent 50%, var(--text-muted) 50%, var(--text-muted) calc(50% + 1.5px), transparent calc(50% + 1.5px));
+  background-size: 5px 5px, 5px 5px;
   background-repeat: no-repeat;
-  background-position: right 10px center;
+  background-position: right 15px center, right 10px center;
 }
 .loom-field::placeholder { color: var(--text-dim); }
-.loom-field:hover { border-color: var(--border-strong); }
+.loom-field:hover { border-color: var(--border-control); }
 .loom-field:focus {
   border-color: var(--accent);
   box-shadow: 0 0 0 3px var(--accent-soft);
@@ -159,7 +161,7 @@ select.loom-field {
 .loom-label {
   display: block;
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-muted);
   margin-bottom: var(--space-2);
 }
@@ -198,8 +200,9 @@ select.loom-field {
   margin-bottom: var(--space-6);
 }
 .loom-page-title {
-  font-size: var(--text-xl);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--text-2xl);
+  font-weight: 400;
   letter-spacing: -0.01em;
   line-height: var(--leading-tight);
   color: var(--text-main);

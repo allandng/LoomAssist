@@ -1,6 +1,7 @@
 .excerpt {
-  font-size: var(--text-base);
-  line-height: var(--leading-body);
+  font-family: var(--font-reading);
+  font-size: var(--text-lg);
+  line-height: var(--leading-reading);
   color: var(--text-main);
   white-space: pre-wrap;
   display: -webkit-box;

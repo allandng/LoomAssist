@@ -29,7 +29,7 @@
 .range {
   font-size: var(--text-base);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .rationale {

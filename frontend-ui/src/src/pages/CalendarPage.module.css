@@ -33,7 +33,7 @@
   left: var(--space-3);
   z-index: var(--z-sticky);
   background: var(--bg-panel);
-  box-shadow: var(--shadow-sm);
+  box-shadow: 0 0 0 1px var(--border-strong);
 }
 
 /* Bottom-center dock: contextual warnings stack + selection bar. Kept off the
@@ -148,9 +148,9 @@
   background: color-mix(in srgb, var(--text-main) 3%, transparent);
 }
 
-/* ── Column headers: weekday small caps + day number; today in an accent disc ── */
+/* ── Column headers: weekday + day number; today in an accent disc ── */
 :global(.fc .fc-col-header-cell) {
-  background: var(--bg-panel);
+  background: var(--bg-main);
   border-color: var(--border);
   vertical-align: middle;
 }
@@ -177,7 +177,7 @@
   font-weight: 500;
   text-decoration: none;
   padding: var(--space-2) var(--space-3);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 :global(.fc .fc-day-other .fc-daygrid-day-number) {
@@ -188,7 +188,7 @@
 :global(.fc .fc-daygrid-day.fc-day-today .fc-daygrid-day-number) {
   background: var(--accent);
   color: var(--text-on-accent);
-  font-weight: 700;
+  font-weight: 600;
   border-radius: var(--radius-full);
   width: var(--space-6);
   height: var(--space-6);
@@ -208,7 +208,7 @@
 
 :global(.fc .fc-daygrid-more-link) {
   font-size: var(--text-xs);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-muted);
   margin: 0 var(--space-2);
   padding: 0 var(--space-2);
@@ -224,16 +224,14 @@
 :global(.fc .fc-timegrid-slot-label-cushion) {
   color: var(--text-dim);
   font-size: var(--text-xs);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 :global(.fc .fc-timegrid-axis-cushion) {
   color: var(--text-dim);
   font-size: var(--text-2xs);
-  font-weight: 600;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
+  font-weight: 500;
 }
 
 /* ── All-day strip (time-grid views) ── */
@@ -264,16 +262,18 @@
 
 :global(.fc .fc-list-day-text),
 :global(.fc .fc-list-day-side-text) {
-  color: var(--text-muted);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  color: var(--text-main);
+  font-family: var(--font-display);
+  font-size: var(--text-lg);
+  font-weight: 400;
   text-decoration: none;
 }
 
 :global(.fc .fc-list-event-time) {
   color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-size: var(--text-xs);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
+  font-size: var(--text-sm);
   white-space: nowrap;
 }
 
@@ -324,7 +324,7 @@
 :global(.fc .fc-timegrid-event),
 :global(.fc .fc-daygrid-event) {
   border: none;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: transparent;
   box-shadow: none;
 }
@@ -360,7 +360,7 @@
 :global(.loom-event-selected) {
   outline: 2px solid var(--accent);
   outline-offset: 1px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   z-index: 1;
 }
 
@@ -379,7 +379,7 @@
 
 /* ── The pill ──
    Tinted block: 18% timeline hue over the elevated surface, a 3px left bar in
-   the timeline color, title in --text-main, time in mono. `--tl` is set inline
+   the timeline color, title in --text-main, time in the sans with tabular figures. `--tl` is set inline
    per event (the only dynamic value). Row layout in month / list / short
    events; two lines (title over time + chips) in taller time-grid events. */
 .pill {
@@ -393,7 +393,7 @@
   box-sizing: border-box;
   padding: 0 var(--space-2) 0 var(--space-3);
   border-left: 3px solid var(--tl);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   background: color-mix(in srgb, var(--tl) 18%, var(--bg-elevated));
   color: var(--text-main);
   overflow: hidden;
@@ -408,10 +408,10 @@
 
 .pillTime {
   grid-area: time;
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
   font-size: var(--text-2xs);
   color: var(--text-muted);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   flex-shrink: 0;
 }
 
@@ -496,7 +496,8 @@
   color: var(--text-muted);
   padding: 0 var(--space-2);
   border-radius: var(--radius-xs);
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
   flex-shrink: 0;
 }
 
@@ -508,11 +509,11 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: 600;
   background: var(--bg-subtle);
   color: var(--text-muted);
-  letter-spacing: 0.02em;
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .deadlineChipUrgent {
@@ -534,10 +535,11 @@
   padding: 0 var(--space-2);
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: 500;
   background: var(--bg-subtle);
   color: var(--text-muted);
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
   background-image: repeating-linear-gradient(
     45deg,
     transparent 0 var(--space-1),

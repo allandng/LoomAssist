@@ -142,7 +142,7 @@
   font-size: var(--text-base);
   text-align: left;
   cursor: pointer;
-  transition: background var(--motion-fast), color var(--motion-fast);
+  transition: background var(--motion-fast) var(--ease-standard), color var(--motion-fast) var(--ease-standard);
 }
 
 .filterRow:hover {
@@ -157,8 +157,8 @@
 
 .filterRowActive,
 .filterRowActive:hover {
-  background: var(--accent-soft);
-  color: var(--accent-text);
+  background: var(--bg-active);
+  color: var(--text-main);
 }
 
 .filterLabel {
@@ -258,7 +258,8 @@
 }
 
 .slotTime {
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--text-xs);
   color: var(--text-muted);
 }

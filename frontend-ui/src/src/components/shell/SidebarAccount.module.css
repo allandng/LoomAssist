@@ -3,7 +3,7 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  min-height: 40px;
+  min-height: var(--space-control-lg);
   padding: var(--space-2) var(--space-3);
   border: none;
   border-radius: var(--radius-md);
@@ -17,7 +17,7 @@
 .row:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 
 .collapsed {
-  width: 40px;
+  width: var(--space-control-lg);
   justify-content: center;
   padding: 0;
 }
@@ -36,7 +36,7 @@
   width: var(--space-3);
   height: var(--space-3);
   border-radius: var(--radius-full);
-  border: 2px solid var(--bg-panel);
+  border: 2px solid var(--bg-app);
   background: var(--text-dim);
 }
 .dot_ok      { background: var(--success); }

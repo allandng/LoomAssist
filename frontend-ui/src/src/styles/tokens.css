@@ -1,41 +1,51 @@
+/* ═══════════════════════════════════════════════════════════════════════════
+   Notebook direction
+   ---------------------------------------------------------------------------
+   A planner is read and written in. Dates, titles, big figures and long text
+   are set in a serif at regular weight. Chrome and every number at text size
+   are set in a humanist sans with tabular figures. Surfaces are three warm
+   tint levels with hairlines. The one hue is a bottle-green ink.
+   ═══════════════════════════════════════════════════════════════════════════ */
 :root {
   color-scheme: dark;
 
-  /* ── Surfaces (dark) ─────────────────────────────────────────────────── */
-  --bg-app:      #0B0C10;   /* window chrome behind everything */
-  --bg-main:     #101116;   /* main content canvas */
-  --bg-panel:    #15171D;   /* sidebars, cards, table headers */
-  --bg-elevated: #1C1E26;   /* popovers, menus, inputs on a panel */
-  --bg-subtle:   #22252E;   /* chips, kbd, input fills on main */
-  --bg-inset:    #0A0B0E;   /* wells, code, timer track */
-  --bg-hover:    color-mix(in srgb, #FFFFFF 5%, transparent);
-  --bg-active:   color-mix(in srgb, #FFFFFF 9%, transparent);
+  /* ── Surfaces (dark: warm near-black) ────────────────────────────────── */
+  --bg-app:      #121110;   /* the desk: app sidebar and window chrome */
+  --bg-main:     #181715;   /* the page: main content canvas */
+  --bg-panel:    #1D1C19;   /* context panels, cards, table headers */
+  --bg-elevated: #242220;   /* popovers, menus, sheets, inputs on a panel */
+  --bg-subtle:   #292724;   /* chips, kbd, input fills on main */
+  --bg-inset:    #0E0D0C;   /* wells, code, timer track */
+  --bg-hover:    color-mix(in srgb, #FFF4E0 4%, transparent);
+  --bg-active:   color-mix(in srgb, #FFF4E0 8%, transparent);   /* pressed, and the neutral "current item" pill */
   --bg-knob:     #FFFFFF;
 
   --ink-on-light: #000000;
   --ink-on-dark:  #FFFFFF;
 
   /* ── Borders ─────────────────────────────────────────────────────────── */
-  --border:        #262932;
-  --border-strong: #353947;
+  --border:         #2D2B27;   /* hairlines */
+  --border-strong:  #3F3C36;   /* field and popover edges */
+  --border-control: #7A746A;   /* 3:1 edge of a checkbox box or an off switch */
 
   /* ── Text ────────────────────────────────────────────────────────────── */
-  --text-main:      #EEEFF4;
-  --text-muted:     #9DA3B5;
-  --text-dim:       #878D9F;
-  --text-on-accent: #000000;
+  --text-main:      #ECE8DF;
+  --text-muted:     #BBB5A9;
+  --text-dim:       #A8A296;
+  --text-on-accent: #10201A;
 
-  /* ── Accent (indigo-violet) ──────────────────────────────────────────── */
-  --accent:        #7B7EF6;
-  --accent-strong: #6366F1;
-  --accent-hover:  #9295FA;
-  --accent-text:   #A6A8FF;                                   /* accent used as ink on dark */
+  /* ── Accent (sage on dark, bottle green on paper) ────────────────────── */
+  --accent:        #8DB59B;
+  --accent-strong: #7AA389;
+  --accent-hover:  #A2C6AF;
+  --accent-text:   #A3CBB1;                                   /* accent used as ink on dark */
+  --switch-on:     #3F8A6C;                                   /* switch track when on; the white knob reads on it */
 
   /* ── Semantic ────────────────────────────────────────────────────────── */
-  --success:  #34C38F;
-  --warning:  #F0A33A;
-  --error:    #F26B6B;
-  --info:     #4F9CF9;
+  --success:  #A6D06A;
+  --warning:  #E6B15A;
+  --error:    #F48480;
+  --info:     #86B4EA;
 
   /* ── Timeline swatches (keep in sync with lib/colors.ts) ─────────────── */
   --tl-school:   #6366F1;
@@ -46,23 +56,26 @@
   --tl-errands:  #8B5CF6;
 
   /* ── Typography ──────────────────────────────────────────────────────── */
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  --font-sans:    'Reddit Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
+  --font-display: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;   /* date title, page titles, big figures */
+  --font-reading: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;   /* long text that is read or written */
+  --font-mono:    'JetBrains Mono', ui-monospace, 'Cascadia Mono', SFMono-Regular, Menlo, Consolas, monospace;   /* machine strings only */
 
-  --text-2xs: 10px;
-  --text-xs:  11px;
-  --text-sm:  12px;
-  --text-base: 13px;
-  --text-md:  14px;
-  --text-lg:  16px;
-  --text-xl:  20px;
-  --text-2xl: 24px;
-  --text-3xl: 32px;
-  --text-display: 56px;
+  --text-2xs: 11px;
+  --text-xs:  12px;
+  --text-sm:  13px;
+  --text-base: 14px;
+  --text-md:  15px;
+  --text-lg:  17px;   /* also the reading size */
+  --text-xl:  22px;
+  --text-2xl: 28px;
+  --text-3xl: 36px;
+  --text-display: 60px;
 
   --leading-tight: 1.2;
   --leading-snug:  1.35;
   --leading-body:  1.5;
+  --leading-reading: 1.6;
 
   /* ── Spacing ─────────────────────────────────────────────────────────── */
   --space-1: 2px;
@@ -74,39 +87,45 @@
   --space-7: 32px;
   --space-8: 48px;
 
+  /* ── Control and row heights ─────────────────────────────────────────── */
+  --space-control-sm: 28px;
+  --space-control-md: 32px;
+  --space-control-lg: 40px;
+  --space-row:        34px;   /* list, search and shortcut rows */
+
   /* ── Radius ──────────────────────────────────────────────────────────── */
-  --radius-xs: 3px;
-  --radius-sm: 5px;
+  --radius-xs: 4px;
+  --radius-sm: 6px;
   --radius-md: 8px;
-  --radius-lg: 12px;
-  --radius-xl: 16px;
+  --radius-lg: 10px;
+  --radius-xl: 12px;
   --radius-full: 999px;
 
-  /* ── Motion ──────────────────────────────────────────────────────────── */
-  --motion-fast:  100ms;
-  --motion-base:  160ms;
-  --motion-modal: 240ms;
+  /* ── Motion (calm: fades and short slides, no overshoot) ─────────────── */
+  --motion-fast:  160ms;
+  --motion-base:  200ms;
+  --motion-modal: 280ms;
   --motion-slow:  360ms;
-  --ease-standard: cubic-bezier(.2, 0, 0, 1);
-  --ease-decel:    cubic-bezier(0, 0, 0, 1);
-  --ease-accel:    cubic-bezier(.3, 0, 1, 1);
-  --ease-spring:   cubic-bezier(.2, .9, .3, 1.2);
+  --ease-standard: cubic-bezier(.3, 0, .2, 1);
+  --ease-decel:    cubic-bezier(.1, .6, .2, 1);
+  --ease-accel:    cubic-bezier(.4, 0, 1, 1);
+  --ease-spring:   cubic-bezier(.2, .8, .2, 1);   /* settles without overshoot in this direction */
   --ease-in-out:   cubic-bezier(.42, 0, .58, 1);
 
   --motion-spin:    800ms;
   --motion-pulse:   1200ms;
   --motion-shimmer: 1400ms;
 
-  /* ── Elevation ───────────────────────────────────────────────────────── */
-  --shadow-sm:      0 1px 2px rgba(0, 0, 0, 0.35);
+  /* ── Elevation (flat; shadow only under floating layers) ─────────────── */
+  --shadow-sm:      0 1px 1px rgba(0, 0, 0, 0.28);
   --shadow-toast:   0 10px 28px rgba(0, 0, 0, 0.5);
   --shadow-knob:    0 1px 2px rgba(0, 0, 0, 0.35);
-  --overlay-scrim:  rgba(4, 6, 12, 0.66);
+  --overlay-scrim:  rgba(10, 9, 7, 0.62);
 
   /* ── Layout ──────────────────────────────────────────────────────────── */
   --sidebar-w:  228px;   /* expanded app sidebar */
   --rail-w:     64px;    /* collapsed app sidebar */
-  --topbar-h:   52px;
+  --topbar-h:   56px;
   --panel-w:    272px;   /* page-level context panel (calendar left, focus left) */
   --sheet-w:    440px;   /* right-side editor sheet */
   --content-max: 1120px;
@@ -131,8 +150,11 @@
    ═══════════════════════════════════════════════════════════════════════════ */
 :root,
 body {
-  --accent-soft:   color-mix(in srgb, var(--accent) 14%, transparent);
-  --accent-softer: color-mix(in srgb, var(--accent) 8%, transparent);
+  /* Numbers at text size: the sans, with tabular figures from the body rule. */
+  --font-numeric: var(--font-sans);
+
+  --accent-soft:   color-mix(in srgb, var(--accent) 13%, transparent);
+  --accent-softer: color-mix(in srgb, var(--accent) 7%, transparent);
 
   --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
   --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
@@ -142,49 +164,51 @@ body {
   --drag-free:     color-mix(in srgb, var(--success) 14%, transparent);
   --drag-conflict: color-mix(in srgb, var(--error) 18%, transparent);
 
-  --shadow-card:    0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--border);
-  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-strong);
-  --shadow-modal:   0 28px 72px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-strong);
+  --shadow-card:    0 0 0 1px var(--border);
+  --shadow-popover: 0 10px 28px rgba(0, 0, 0, 0.45), 0 0 0 1px var(--border-strong);
+  --shadow-modal:   0 24px 64px rgba(0, 0, 0, 0.55), 0 0 0 1px var(--border-strong);
 
   --focus-ring: 2px solid var(--accent);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Light theme
+   Light theme (paper)
    ═══════════════════════════════════════════════════════════════════════════ */
 body.light-mode {
   color-scheme: light;
 
-  --bg-app:      #EEF0F4;
-  --bg-main:     #FFFFFF;
-  --bg-panel:    #F7F8FA;
-  --bg-elevated: #FFFFFF;
-  --bg-subtle:   #F0F1F5;
-  --bg-inset:    #E8EAF0;
-  --bg-hover:    color-mix(in srgb, #0F1220 5%, transparent);
-  --bg-active:   color-mix(in srgb, #0F1220 9%, transparent);
+  --bg-app:      #F0EDE5;
+  --bg-main:     #FCFBF8;
+  --bg-panel:    #F6F4EE;
+  --bg-elevated: #FFFEFC;
+  --bg-subtle:   #EFECE5;
+  --bg-inset:    #E9E5DC;
+  --bg-hover:    color-mix(in srgb, #2A2518 5%, transparent);
+  --bg-active:   color-mix(in srgb, #2A2518 9%, transparent);
 
-  --border:        #E4E6EC;
-  --border-strong: #C9CDD8;
+  --border:         #E4E0D6;
+  --border-strong:  #CCC6B8;
+  --border-control: #857E71;
 
-  --text-main:      #15171E;
-  --text-muted:     #5B6173;
-  --text-dim:       #666B7F;
-  --text-on-accent: #FFFFFF;
+  --text-main:      #1E1C18;
+  --text-muted:     #514D45;
+  --text-dim:       #5F5A50;
+  --text-on-accent: #FCFBF8;
 
-  --accent:        #5B5EEA;
-  --accent-strong: #4F52DE;
-  --accent-hover:  #4A4DD9;
-  --accent-text:   #4548C9;
+  --accent:        #1F5C46;
+  --accent-strong: #123A2C;
+  --accent-hover:  #184A39;
+  --accent-text:   #1D5742;
+  --switch-on:     #1F5C46;
   --accent-soft:   color-mix(in srgb, var(--accent) 11%, transparent);
   --accent-softer: color-mix(in srgb, var(--accent) 6%, transparent);
 
-  --success: #15803D;
-  --warning: #B45309;
-  --error:   #DC2626;
-  --info:    #2563EB;
+  --success: #2F6417;
+  --warning: #7C4A00;
+  --error:   #AB1F18;
+  --info:    #22548F;
 
-  --success-soft: color-mix(in srgb, var(--success) 11%, transparent);
+  --success-soft: color-mix(in srgb, var(--success) 12%, transparent);
   --warning-soft: color-mix(in srgb, var(--warning) 12%, transparent);
   --error-soft:   color-mix(in srgb, var(--error) 10%, transparent);
   --info-soft:    color-mix(in srgb, var(--info) 10%, transparent);
@@ -192,12 +216,13 @@ body.light-mode {
   --drag-free:     color-mix(in srgb, var(--success) 12%, transparent);
   --drag-conflict: color-mix(in srgb, var(--error) 12%, transparent);
 
-  --shadow-sm:      0 1px 2px rgba(15, 18, 32, 0.06);
-  --shadow-card:    0 1px 2px rgba(15, 18, 32, 0.05), 0 0 0 1px var(--border);
-  --shadow-popover: 0 12px 32px rgba(15, 18, 32, 0.14), 0 0 0 1px var(--border);
-  --shadow-modal:   0 28px 72px rgba(15, 18, 32, 0.2), 0 0 0 1px var(--border);
-  --shadow-toast:   0 10px 28px rgba(15, 18, 32, 0.14);
-  --overlay-scrim:  rgba(15, 18, 32, 0.4);
+  --shadow-sm:      0 1px 1px rgba(46, 38, 20, 0.05);
+  --shadow-card:    0 0 0 1px var(--border);
+  --shadow-popover: 0 10px 28px rgba(46, 38, 20, 0.13), 0 0 0 1px var(--border);
+  --shadow-modal:   0 24px 64px rgba(46, 38, 20, 0.18), 0 0 0 1px var(--border);
+  --shadow-toast:   0 10px 28px rgba(46, 38, 20, 0.13);
+  --shadow-knob:    0 1px 2px rgba(46, 38, 20, 0.22);
+  --overlay-scrim:  rgba(38, 33, 22, 0.36);
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -210,24 +235,31 @@ body.high-contrast {
   --bg-elevated: #161616;
   --bg-subtle:   #1F1F1F;
   --bg-inset:    #000000;
-  --border:        #4A4A4A;
-  --border-strong: #8A8A8A;
+  --bg-hover:    color-mix(in srgb, #FFFFFF 8%, transparent);
+  --bg-active:   color-mix(in srgb, #FFFFFF 14%, transparent);
+  --border:         #4A4A4A;
+  --border-strong:  #8A8A8A;
+  --border-control: #767676;
   --text-main:   #FFFFFF;
   --text-muted:  #E0E0E0;
-  --text-dim:    #B4B4B4;
+  --text-dim:    #C4C4C4;
   --text-on-accent: #000000;
-  --accent:        #C7B6FF;
-  --accent-strong: #B39DFF;
-  --accent-hover:  #D9CDFF;
-  --accent-text:   #D9CDFF;
+  --accent:        #A6E3BE;
+  --accent-strong: #8CD6A9;
+  --accent-hover:  #C0EDD1;
+  --accent-text:   #C0EDD1;
+  --switch-on:     #1F7A54;
   --accent-soft:   color-mix(in srgb, var(--accent) 22%, transparent);
-  --success: #5CE0A8;
+  --success: #B7E67A;
   --warning: #FFC466;
   --error:   #FF8A8A;
   --info:    #7DBBFF;
 }
 
-/* Dyslexia-friendly font (OpenDyslexic, bundled in fonts.css). */
+/* Dyslexia-friendly font (OpenDyslexic, declared in fonts.css). The display,
+   text and reading roles all move to it; numbers follow the text role. */
 body.font-dyslexic {
-  --font-sans: 'OpenDyslexic', 'Inter', -apple-system, sans-serif;
+  --font-sans:    'OpenDyslexic', 'Reddit Sans', 'Segoe UI', -apple-system, sans-serif;
+  --font-display: 'OpenDyslexic', 'Reddit Sans', 'Segoe UI', -apple-system, sans-serif;
+  --font-reading: 'OpenDyslexic', 'Reddit Sans', 'Segoe UI', -apple-system, sans-serif;
 }

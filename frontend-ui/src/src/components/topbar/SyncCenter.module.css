@@ -3,8 +3,8 @@
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: var(--space-control-md);
+  height: var(--space-control-md);
   border: none;
   border-radius: var(--radius-md);
   background: transparent;
@@ -16,7 +16,7 @@
 .trigger:hover { background: var(--bg-hover); color: var(--text-main); }
 .trigger:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .triggerActive,
-.triggerActive:hover { background: var(--accent-soft); color: var(--accent-text); }
+.triggerActive:hover { background: var(--bg-active); color: var(--text-main); }
 
 .dot {
   position: absolute;
@@ -56,7 +56,7 @@
   background: var(--warning);
   color: var(--text-on-accent);
   font-size: var(--text-2xs);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1;
 }
 
@@ -113,8 +113,8 @@
 .connKindIcon {
   display: inline-grid;
   place-items: center;
-  width: 28px;
-  height: 28px;
+  width: var(--space-control-sm);
+  height: var(--space-control-sm);
   border-radius: var(--radius-sm);
   background: var(--bg-subtle);
   color: var(--text-muted);
@@ -154,7 +154,6 @@
   min-width: 0;
 }
 .connEmail {
-  font-family: var(--font-mono);
   overflow: hidden;
   text-overflow: ellipsis;
 }
@@ -166,7 +165,7 @@
 }
 
 .connError {
-  padding-left: calc(28px + var(--space-3));
+  padding-left: calc(var(--space-control-sm) + var(--space-3));
   font-size: var(--text-xs);
   color: var(--error);
   overflow-wrap: anywhere;
@@ -175,7 +174,7 @@
 /* Indeterminate progress while a first sync runs. */
 .progressTrack {
   height: var(--space-1);
-  margin-left: calc(28px + var(--space-3));
+  margin-left: calc(var(--space-control-sm) + var(--space-3));
   background: var(--bg-subtle);
   border-radius: var(--radius-full);
   overflow: hidden;
@@ -205,7 +204,7 @@
   .progressTrack::before {
     content: 'Syncing…';
     font-size: var(--text-2xs);
-    font-weight: 600;
+    font-weight: 500;
     color: var(--accent-text);
   }
 }

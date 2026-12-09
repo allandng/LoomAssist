@@ -17,15 +17,17 @@ body {
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-  font-feature-settings: 'cv11', 'ss01', 'tnum' 0;
+  /* A planner is made of numbers, so figures are tabular and lining
+     everywhere: times, counts and dates line up without a class. */
+  font-variant-numeric: tabular-nums lining-nums;
   overflow: hidden;
 }
 
-/* Times, counts and dates line up when they sit in columns. */
+/* Kept for markup that already asks for it; the body rule covers the rest. */
 .tabular,
 time,
 kbd {
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* Screen-reader-only utility. */
@@ -57,7 +59,7 @@ kbd {
 .loom-event-kbfocus {
   outline: var(--focus-ring);
   outline-offset: 2px;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-xs);
   z-index: 6;
 }
 

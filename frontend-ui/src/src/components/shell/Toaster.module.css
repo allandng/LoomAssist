@@ -37,12 +37,12 @@
 }
 
 @keyframes toastIn {
-  from { opacity: 0; transform: translateY(var(--space-3)) scale(0.98); }
+  from { opacity: 0; transform: translateY(var(--space-3)); }
   to   { opacity: 1; transform: none; }
 }
 @keyframes toastOut {
   from { opacity: 1; transform: none; }
-  to   { opacity: 0; transform: translateY(var(--space-2)) scale(0.98); }
+  to   { opacity: 0; transform: translateY(var(--space-2)); }
 }
 @media (prefers-reduced-motion: reduce) {
   .toast, .leaving { animation: none; }
@@ -103,7 +103,6 @@
   height: 100%;
   background: var(--toast-tone);
   border-radius: var(--radius-full);
-  transition: width var(--motion-slow) var(--ease-standard);
 }
 
 .action { flex-shrink: 0; align-self: center; }

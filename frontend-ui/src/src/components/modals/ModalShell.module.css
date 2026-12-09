@@ -10,7 +10,6 @@
   inset: 0;
   z-index: var(--z-modal);
   background: var(--overlay-scrim);
-  backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
   padding: var(--space-6);
@@ -54,7 +53,7 @@
 }
 
 @keyframes panelIn {
-  from { opacity: 0; transform: translateY(6px) scale(0.985); }
+  from { opacity: 0; transform: translateY(6px); }
   to   { opacity: 1; transform: none; }
 }
 
@@ -72,7 +71,7 @@
 }
 
 @keyframes sheetIn {
-  from { transform: translateX(24px); opacity: 0; }
+  from { transform: translateX(var(--space-6)); opacity: 0; }
   to   { transform: none; opacity: 1; }
 }
 
@@ -100,10 +99,10 @@
 
 .title {
   margin: 0;
-  font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: -0.01em;
-  line-height: var(--leading-snug);
+  font-family: var(--font-display);
+  font-size: var(--text-xl);
+  font-weight: 400;
+  line-height: var(--leading-tight);
   color: var(--text-main);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -141,7 +140,7 @@
   gap: var(--space-3);
   padding: var(--space-4) var(--space-6);
   border-top: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-subtle) 55%, transparent);
+  background: var(--bg-hover);
   flex-shrink: 0;
   flex-wrap: wrap;
   position: relative; /* anchor for footer-scoped popovers */
@@ -173,7 +172,7 @@
 
 .fieldLabel {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
@@ -190,17 +189,17 @@
   gap: var(--space-3);
   padding: var(--space-3) var(--space-4);
   border-radius: var(--radius-md);
-  border-left: 3px solid var(--info);
+  border: 1px solid color-mix(in srgb, var(--info) 30%, transparent);
   background: var(--info-soft);
   font-size: var(--text-sm);
   color: var(--text-main);
   line-height: var(--leading-snug);
 }
 
-.notice_info    { border-left-color: var(--info);    background: var(--info-soft); }
-.notice_warning { border-left-color: var(--warning); background: var(--warning-soft); }
-.notice_error   { border-left-color: var(--error);   background: var(--error-soft); }
-.notice_success { border-left-color: var(--success); background: var(--success-soft); }
+.notice_info    { border-color: color-mix(in srgb, var(--info) 30%, transparent);    background: var(--info-soft); }
+.notice_warning { border-color: color-mix(in srgb, var(--warning) 30%, transparent); background: var(--warning-soft); }
+.notice_error   { border-color: color-mix(in srgb, var(--error) 30%, transparent);   background: var(--error-soft); }
+.notice_success { border-color: color-mix(in srgb, var(--success) 30%, transparent); background: var(--success-soft); }
 
 .noticeText { flex: 1; min-width: 0; }
 

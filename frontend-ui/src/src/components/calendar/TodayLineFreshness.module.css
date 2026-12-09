@@ -7,7 +7,7 @@
 }
 
 .badge {
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
   font-weight: 500;
   background: var(--bg-panel);
   box-shadow: 0 0 0 1px var(--border);

@@ -2,8 +2,7 @@
   width: var(--panel-w);
   max-width: 100%;
   background: var(--bg-elevated);
-  border: 1px solid var(--border);
-  border-left: 3px solid var(--accent);
+  border: 1px solid var(--border-strong);
   border-radius: var(--radius-md);
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   display: flex;
@@ -40,7 +39,8 @@
 }
 
 .counter {
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--text-2xs);
   color: var(--text-dim);
   text-align: right;

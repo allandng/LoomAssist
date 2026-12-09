@@ -47,10 +47,11 @@
 }
 
 .time {
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
   font-size: var(--text-sm);
+  font-weight: 500;
   color: var(--text-main);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
 
