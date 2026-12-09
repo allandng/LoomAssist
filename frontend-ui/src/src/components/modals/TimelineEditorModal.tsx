@@ -37,19 +37,37 @@ export function TimelineEditorModal({ timelineId, onSaved }: TimelineEditorModal
   const [saving, setSaving]       = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
 
+  // Dirty = the fields differ from what was loaded (or the blank form).
+  const snapshot = JSON.stringify([name, description, color.toUpperCase(), isCourse, courseCode, termStart, termEnd]);
+  const [baseline, setBaseline] = useState<string | null>(() => (isEditing ? null : snapshot));
+  const dirty = baseline !== null && snapshot !== baseline;
+
   useEffect(() => {
     if (!isEditing) return;
     listCalendars().then(cals => {
       const found = cals.find(c => c.id === timelineId);
       if (!found) return;
+      const loaded = {
+        name: found.name ?? '',
+        description: found.description ?? '',
+        color: found.color ?? DEFAULT_TIMELINE_COLOR,
+        isCourse: !!found.is_course,
+        courseCode: found.course_code ?? '',
+        termStart: found.term_start ?? '',
+        termEnd: found.term_end ?? '',
+      };
       setTl(found);
-      setName(found.name ?? '');
-      setDescription(found.description ?? '');
-      setColor(found.color ?? DEFAULT_TIMELINE_COLOR);
-      setIsCourse(!!found.is_course);
-      setCourseCode(found.course_code ?? '');
-      setTermStart(found.term_start ?? '');
-      setTermEnd(found.term_end ?? '');
+      setName(loaded.name);
+      setDescription(loaded.description);
+      setColor(loaded.color);
+      setIsCourse(loaded.isCourse);
+      setCourseCode(loaded.courseCode);
+      setTermStart(loaded.termStart);
+      setTermEnd(loaded.termEnd);
+      setBaseline(JSON.stringify([
+        loaded.name, loaded.description, loaded.color.toUpperCase(), loaded.isCourse,
+        loaded.courseCode, loaded.termStart, loaded.termEnd,
+      ]));
     }).catch(() => {});
   }, [timelineId, isEditing]);
 
@@ -116,7 +134,7 @@ export function TimelineEditorModal({ timelineId, onSaved }: TimelineEditorModal
   const isPresetColor = TIMELINE_PALETTE.map(p => p.toUpperCase()).includes(color.toUpperCase());
 
   return (
-    <ModalShell variant="sheet" size="sm" title={isEditing ? 'Edit timeline' : 'New timeline'} onClose={close}>
+    <ModalShell variant="sheet" size="sm" title={isEditing ? 'Edit timeline' : 'New timeline'} onClose={close} confirmOnClose={dirty}>
       <ModalStack>
         <Field label="Name" htmlFor={`${ids}-name`} error={nameError}>
           <Input

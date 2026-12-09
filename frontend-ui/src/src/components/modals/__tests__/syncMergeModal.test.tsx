@@ -40,6 +40,17 @@ describe('SyncMergeModal', () => {
     expect(replaceLocalReview).not.toHaveBeenCalled();
   });
 
+  it('asks before discarding changed picks, and not before', async () => {
+    await renderMerge();
+    const discardBar = () => screen.queryByRole('alertdialog', { name: 'Discard changes?' });
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(discardBar()).toBeNull();
+
+    fireEvent.click(screen.getByRole('cell', { name: 'Use local title' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }));
+    expect(discardBar()).toBeTruthy();
+  });
+
   it('replaces the local event once confirmed', async () => {
     fireEvent.click(await renderMerge());
     await screen.findByRole('alertdialog', { name: 'Replace your local event?' });

@@ -47,6 +47,7 @@ export function SyncMergeModal({ itemId }: { itemId: string }) {
   const [item,        setItem]        = useState<SyncReviewItem | null>(null);
   const [localEvent,  setLocalEvent]  = useState<Partial<LoomEvent> | null>(null);
   const [picks,       setPicks]       = useState<Record<string, Side>>({});
+  const [defaultPicks, setDefaultPicks] = useState<Record<string, Side>>({});
   const [busy,        setBusy]        = useState<'save' | 'approve' | 'replace' | null>(null);
   const [err,         setErr]         = useState<string | null>(null);
 
@@ -75,6 +76,7 @@ export function SyncMergeModal({ itemId }: { itemId: string }) {
           if (!eq(lv, iv)) initialPicks[f.key] = 'incoming';
         }
         setPicks(initialPicks);
+        setDefaultPicks(initialPicks);
       } catch (e) {
         if (!cancelled) setErr(e instanceof Error ? e.message : String(e));
       }
@@ -129,6 +131,8 @@ export function SyncMergeModal({ itemId }: { itemId: string }) {
   };
 
   const differing = MERGE_FIELDS.filter(f => !eq((localEvent as Record<string, unknown> | null)?.[f.key], incoming[f.key])).length;
+  // Picks changed from the defaults are worth a "Discard changes?" before closing.
+  const dirty = MERGE_FIELDS.some(f => (picks[f.key] ?? 'incoming') !== (defaultPicks[f.key] ?? 'incoming'));
 
   return (
     <ModalShell
@@ -136,6 +140,7 @@ export function SyncMergeModal({ itemId }: { itemId: string }) {
       subtitle={item ? item.connection_display_name : undefined}
       size="xl"
       onClose={close}
+      confirmOnClose={dirty && busy === null}
       flush
       headerActions={item?.match_score != null ? <Badge tone="warning" dot>{Math.round(item.match_score * 100)}% match</Badge> : undefined}
     >
