@@ -114,14 +114,18 @@ export function YearView({ occurrences, year, onYearChange, onDayClick, onMonthC
                     const density = dayDensity.get(ds);
                     const dotCount = density ? (density.count >= 5 ? 3 : density.count >= 3 ? 2 : 1) : 0;
                     const dotColor = density ? dotColorFor(density.byCal) : undefined;
+                    const date = new Date(year, m, day);
+                    const n = density?.count ?? 0;
+                    const label = `${date.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' })}, ${n === 0 ? 'no events' : n === 1 ? '1 event' : `${n} events`}`;
                     return (
                       <button
                         key={i}
                         type="button"
                         className={`${styles.day} ${isToday ? styles.today : ''}`}
-                        onClick={() => onDayClick(new Date(year, m, day))}
+                        onClick={() => onDayClick(date)}
                         aria-current={isToday ? 'date' : undefined}
-                        title={density ? `${ds} · ${density.count} event${density.count === 1 ? '' : 's'}` : ds}
+                        aria-label={label}
+                        title={label}
                       >
                         <span className={styles.dayNum}>{day}</span>
                         {dotCount > 0 && (
