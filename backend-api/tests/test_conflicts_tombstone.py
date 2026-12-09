@@ -1,13 +1,3 @@
-"""
-The conflict check skips soft-deleted events.
-
-A voice cancel (and cloud sync) tombstones an event by setting `deleted_at`
-instead of deleting the row. Every list hides it, but get_conflicts still
-counted it, so a slot that looked free was refused with an id nobody could find.
-
-Setup follows tests/test_duration.py: patch the DB engine and stub heavy
-imports before importing main.
-"""
 import sys
 from unittest.mock import MagicMock
 

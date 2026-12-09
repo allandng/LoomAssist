@@ -1,4 +1,3 @@
-// Process and port helpers shared by the Chrome launcher and the app stack.
 import { spawnSync } from 'node:child_process';
 import net from 'node:net';
 
@@ -9,14 +8,13 @@ export function isAlive(pid) {
   try { process.kill(pid, 0); return true; } catch (e) { return e.code === 'EPERM'; }
 }
 
-// Kill a process and every process it started. Never by name: only the pid we spawned.
 export function killTree(pid) {
   if (!isAlive(pid)) return;
   if (process.platform === 'win32') {
     spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], { stdio: 'ignore', windowsHide: true });
     return;
   }
-  try { process.kill(-pid, 'SIGTERM'); } catch { try { process.kill(pid, 'SIGTERM'); } catch { /* gone */ } }
+  try { process.kill(-pid, 'SIGTERM'); } catch { try { process.kill(pid, 'SIGTERM'); } catch {} }
 }
 
 export async function waitUntil(fn, timeoutMs, stepMs = 200) {
@@ -30,7 +28,6 @@ export async function waitUntil(fn, timeoutMs, stepMs = 200) {
   return last;
 }
 
-// True when nothing listens on host:port. Checks by binding, which is what the service will do.
 export function portFree(port, host) {
   return new Promise((resolve) => {
     const srv = net.createServer();
@@ -45,7 +42,6 @@ export async function loopbackFree(port) {
   return (await portFree(port, '127.0.0.1')) && (await portFree(port, '::1'));
 }
 
-// The pid listening on a local TCP port, or null. Windows: netstat. Elsewhere: lsof.
 export function portOwner(port) {
   if (process.platform === 'win32') {
     const out = spawnSync('netstat', ['-ano', '-p', 'TCP'], { encoding: 'utf8', windowsHide: true }).stdout ?? '';
@@ -65,7 +61,6 @@ export function portOwner(port) {
   return Number.isFinite(pid) && pid > 0 ? pid : null;
 }
 
-// Windows: the parent pid of each process, so ownership can be checked through a wrapper.
 export function parentPid(pid) {
   if (process.platform === 'win32') {
     const r = spawnSync('powershell', ['-NoProfile', '-Command', `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").ParentProcessId`],
@@ -78,7 +73,6 @@ export function parentPid(pid) {
   return Number.isFinite(n) && n > 0 ? n : null;
 }
 
-// True when `pid` is `root` or a descendant of it (a launcher may fork the real listener).
 export function descendsFrom(pid, root, depth = 4) {
   let cur = pid;
   for (let i = 0; cur && i <= depth; i++) {

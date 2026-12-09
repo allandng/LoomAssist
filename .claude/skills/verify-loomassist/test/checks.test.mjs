@@ -1,6 +1,3 @@
-// The repaired plan checks against pages that copy the app's markup. Each check must pass on the
-// markup the app renders now and fail on the defect its punch-list id names. Steps are read from
-// plans/*.json by label, so this runs the plan's own text, not a copy of it.
 import assert from 'node:assert/strict';
 import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
@@ -15,8 +12,6 @@ const SEED = '2026-12-09';
 const planDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'plans');
 const plans = Object.fromEntries(['screens', 'flows'].map((n) => [n, fillVars(JSON.parse(readFileSync(path.join(planDir, `${n}.json`), 'utf8')), weekVars(SEED))]));
 
-// The steps of a plan case with these labels, in the order given. Calls the plan makes to the app's
-// API go to /api8000 on the fixture server instead, where a scenario's routes answer them.
 function fromPlan(plan, caseName, ...labels) {
   const c = plans[plan].cases.find((x) => x.name === caseName);
   assert.ok(c, `no case ${caseName} in ${plan}`);
@@ -29,14 +24,11 @@ function fromPlan(plan, caseName, ...labels) {
 
 const pages = new Map();
 const scenarios = [];
-// A page at /<name> and a case that runs `steps` on it. `fails` lists the labels that must fail;
-// without it every check must pass.
 function scenario(name, { body, css = '', script = '', steps, fails, routes }) {
   pages.set(`/${name}`, `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${css}</style></head><body>${body}<script>${script}</script></body></html>`);
   scenarios.push({ name, path: `/${name}`, steps, fails, routes });
 }
 
-// ---- SH5: off a Mac the shortcut sheet has no Mac glyphs
 const sheet = (keys) => `<div role="dialog" aria-modal="true" aria-labelledby="loom-shortcuts-title"><h2 id="loom-shortcuts-title">Keyboard shortcuts</h2>
   <ul><li><span>Undo / redo</span> ${keys.map((k) => `<kbd>${k}</kbd>`).join('')}</li><li><span>Close the top layer</span> <kbd>Esc</kbd></li></ul></div>`;
 const sh5 = () => fromPlan('screens', 'shell-shortcut-sheet', 'off a Mac the sheet writes the mod key as Ctrl and shows no Mac glyphs');
@@ -45,7 +37,6 @@ if (process.platform !== 'darwin') {
   scenario('sh5-mac-glyphs', { body: sheet(['⌘', 'Z']), steps: sh5(), fails: sh5().map((s) => s.label) });
 }
 
-// ---- CA4: the year view counts every occurrence; month names are found whatever their case
 const year = (n) => `<div class="month"><button type="button" style="text-transform:uppercase;background:none;border:0;color:#333"
     title="Open January 2026 in Month view">January</button>
   <button type="button" aria-label="Tuesday, December 8, 2026, ${n} events" title="Tuesday, December 8, 2026, ${n} events">8</button></div>`;
@@ -54,7 +45,6 @@ const ca4 = () => fromPlan('screens', 'calendar-year', 'the seeded Tuesday count
 scenario('ca4-fixed', { body: year(3), steps: ca4() });
 scenario('ca4-series-counted-once', { body: year(2), steps: ca4(), fails: [ca4()[0].label] });
 
-// ---- CA9: agenda day headers are one "Mon, Dec 7" row; today's carries a Today badge
 const cushion = (inner, style = '') => `<table><tr><th><div class="fc-list-day-cushion" style="${style}">${inner}</div></th></tr></table>`;
 const ca9 = () => fromPlan('screens', 'calendar-agenda', 'each day header reads like Mon, Dec 7, with only a Today badge after it',
   "each day header's date and badge sit on one line");
@@ -68,7 +58,6 @@ scenario('ca9-stacked', {
 });
 scenario('ca9-wrapped', { body: cushion('<span>Mon, Dec 7</span>', 'width:40px'), steps: ca9(), fails: [ca9()[1].label] });
 
-// ---- CA5: deleting one date of a series names the date and offers both scopes
 const scopeAsk = (date, buttons) => `<div role="alertdialog" aria-modal="true" aria-labelledby="t" aria-describedby="d">
   <h2 id="t">Delete "Team Standup"?</h2><p id="d">"Team Standup" repeats. Delete only ${date}, or every date? You can undo from the toast.</p>
   ${buttons.map((b) => `<button type="button">${b}</button>`).join('')}</div>`;
@@ -81,7 +70,6 @@ scenario('ca5-no-scope', {
   steps: ca5(), fails: ca5().map((s) => s.label),
 });
 
-// ---- MO7: a template's Edit opens a form that renames it, and the rename is saved
 const tplForm = (field) => `<div role="dialog" aria-label="Templates"><h2>Templates</h2><ul><li><form>
   <label for="n">${field}</label><input id="n" value="Gym Session"><button type="button">Cancel</button><button type="submit">Save template</button>
   </form></li></ul></div>`;
@@ -94,7 +82,6 @@ scenario('mo7-api-renamed', { body: '<p>api</p>', steps: mo7api(), routes: [{ ro
 scenario('mo7-api-not-saved', { body: '<p>api</p>', steps: mo7api(), routes: [{ route: '/api8000/templates/$', json: [{ ...gym, name: 'Gym Session' }] }], fails: mo7api().map((s) => s.label) });
 scenario('mo7-api-title-lost', { body: '<p>api</p>', steps: mo7api(), routes: [{ route: '/api8000/templates/$', json: [{ ...gym, title: 'Verify gym' }] }], fails: mo7api().map((s) => s.label) });
 
-// ---- modals-panel: the panel footer is one Import and share menu; time-block templates sit under New template
 const panelMenus = {
   isBtn: [['Import an .ics file', 'Import a calendar file'], ['Scan a syllabus', 'Scan a syllabus'], ['Share availability', 'Send availability']],
   tplBtn: [['New time-block template', 'New time-block template'], ['Save this week as a template', 'Save week as template']],
@@ -117,8 +104,6 @@ scenario('panel-menus', {
   steps: plans.screens.cases.find((c) => c.name === 'modals-panel').steps,
 });
 
-// ---- TA2: board columns keep a 240px floor, No timeline leads, overflow scrolls where it can be seen
-// ---- TA3: the toolbar and panel counts meet 4.5:1
 const BOARD_CSS = `body { margin: 0; display: flex; height: 100vh; overflow: hidden; font: 14px sans-serif; background: #111; color: #eee }
   aside { width: 280px; flex: none } .main { width: 1000px; overflow: hidden; display: flex; flex-direction: column }
   .scroll { flex: 1; overflow: auto; scrollbar-width: thin } .columns { display: flex; gap: 16px; min-width: min-content }
@@ -143,7 +128,6 @@ scenario('ta2-bar-hidden', { ...board({ css: '.scroll { scrollbar-width: none }'
 scenario('ta2-webkit-bar-hidden', { ...board({ css: '.scroll { scrollbar-width: auto } .scroll::-webkit-scrollbar { display: none }' }), steps: ta2(), fails: [ta2()[0].label] });
 scenario('ta3-dim-counts', { ...board({ dim: '#5c5c66' }), steps: ta3(), fails: ta3().map((s) => s.label) });
 
-// ---- FO3: in both Focus layouts a card is not a button that holds buttons or links
 const goodCard = `<div class="card"><label for="c1"><input id="c1" type="checkbox"><span></span></label>
   <button type="button" aria-pressed="false" aria-label="Read chapter 4. Focus on this task">Read chapter 4</button>
   <button type="button" aria-label="Pin Read chapter 4">pin</button><button type="button" aria-label="Options for Read chapter 4" aria-haspopup="menu">more</button></div>`;
@@ -161,7 +145,6 @@ const focusPage = ({ board = goodCard, list = goodCard } = {}) => ({
     document.querySelectorAll('[role=radio]').forEach((r) => { r.onclick = () => show(r.dataset.v); });
     show('list');`,
 });
-// The layout clicks carry no label, so the six FO3 steps are read by position from the Board click.
 const FO3_STEPS = (() => {
   const c = plans.screens.cases.find((x) => x.name === 'focus-board');
   const at = c.steps.findIndex((x) => x.click?.name === 'Board');
@@ -175,7 +158,6 @@ scenario('fo3-board-card-is-button', fo3({ board: buttonCard }, [fo3Labels()[0]]
 scenario('fo3-list-row-is-button', fo3({ list: buttonCard }, [fo3Labels()[1]]));
 scenario('fo3-link-inside-title', fo3({ board: linkInTitle, list: linkInTitle }, fo3Labels()));
 
-// ---- CO2: past-due work reads "Past due · <date>", never a growing day count
 const co2 = () => fromPlan('screens', 'courses-past-due', 'no badge counts days overdue forever',
   'past-due unscored work reads Past due and its due date, like Past due · Jan 6, 2020', 'scored work reads Graded');
 const assignments = (badge) => `<ul><li>Verify past due <span class="badge"><svg aria-hidden="true" width="10" height="10"></svg>${badge}</span></li>
@@ -185,7 +167,6 @@ scenario('co2-this-year', { body: assignments('Past due · Jan 6'), steps: co2()
 scenario('co2-days-overdue', { body: assignments('2529 days overdue'), steps: co2(), fails: co2().slice(0, 2).map((s) => s.label) });
 scenario('co2-past-due-day-count', { body: assignments('Past due · 2529 days'), steps: co2(), fails: [co2()[1].label] });
 
-// ---- CA1: a drag of one standup date asks, and each answer leaves the API as it should
 const ca1Ask = () => fromPlan('flows', 'flow-recurring-drag', 'dragging one date of the repeating standup asks which dates to move',
   'the question offers this date only', 'and every date');
 scenario('ca1-asks', { body: scopeAsk('Wed, Dec 9', ['Cancel', 'All events', 'This event']).replace('Delete', 'Move').replace('Delete', 'Move'), steps: ca1Ask() });
@@ -205,20 +186,18 @@ const afterCancel = 'after Cancel the API holds the series unchanged: first date
 const afterAll = 'All events moves the series to the 10 AM hour and keeps its first date, Monday, its days and its 30 minutes';
 const afterOne = 'This event skips Wednesday in the series, leaves the series time alone, and adds one 30-minute copy on Wednesday in the 11 AM hour';
 ca1Api(afterCancel, [series('2026-12-07T09:00')]);
-ca1Api(afterCancel, [series('2026-12-09T10:00')], true); // the series was rewritten to start at the dragged date
+ca1Api(afterCancel, [series('2026-12-09T10:00')], true);
 ca1Api(afterCancel, [series('2026-12-07T09:00', { skipped_dates: '2026-12-09' })], true);
 ca1Api(afterAll, [series('2026-12-07T10:00')]);
-ca1Api(afterAll, [series('2026-12-09T10:00')], true); // Monday and Tuesday dropped
+ca1Api(afterAll, [series('2026-12-09T10:00')], true);
 ca1Api(afterAll, [series('2026-12-07T09:00')], true);
 ca1Api(afterAll, [series('2026-12-07T10:00', { recurrence_days: '3' })], true);
 ca1Api(afterOne, [series('2026-12-07T10:00', { skipped_dates: '2026-12-09' }), copy('2026-12-09T11:00')]);
-ca1Api(afterOne, [series('2026-12-07T10:00'), copy('2026-12-09T11:00')], true); // Wednesday drawn twice
+ca1Api(afterOne, [series('2026-12-07T10:00'), copy('2026-12-09T11:00')], true);
 ca1Api(afterOne, [series('2026-12-07T11:00', { skipped_dates: '2026-12-09' }), copy('2026-12-09T11:00')], true);
 ca1Api(afterOne, [series('2026-12-07T10:00', { skipped_dates: '2026-12-09' })], true);
 ca1Api(afterOne, [series('2026-12-07T10:00', { skipped_dates: '2026-12-09' }), copy('2026-12-09T11:00', { calendar_id: 2 })], true);
 
-// ---- The calendar dock's warnings: closed with their buttons before the grid is used, and a
-// report-only check that says whether they covered the grid's centre.
 const REPORT_LABEL = 'report only, never fails: whether warnings cover the grid centre on first load (read the detail)';
 const DISMISS_LABEL = 'close the warnings in the calendar dock with their close buttons, as a user would, before using the grid';
 const [reportStep, dismissStep] = fromPlan('screens', 'calendar-quick-create', REPORT_LABEL, DISMISS_LABEL);
@@ -245,7 +224,6 @@ scenario('dock-warnings', {
 });
 scenario('dock-empty', { css: DOCK_CSS, body: '<div class="fc-view-harness"></div><div class="dock"></div>', steps: [dismissStep, reportStep] });
 
-// ---------------------------------------------------------------- run
 let server, outDir, report;
 
 before(async () => {
@@ -273,7 +251,6 @@ describe('repaired checks', () => {
       const checks = c.checks.filter((k) => k.label);
       const show = (k) => `${k.label}: ${k.status} (${k.detail})`;
       if (s.fails) {
-        // Only the listed checks are held to the defect; the others may go either way.
         for (const l of s.fails) {
           const k = checks.find((x) => x.label === l);
           assert.ok(k, `no check "${l}" ran`);

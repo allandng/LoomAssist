@@ -1,9 +1,3 @@
-"""The storage seam. `Backend` is what the tools need; `HttpBackend` is the only code that makes HTTP calls.
-
-A later migration (for example to Supabase) replaces `HttpBackend` and nothing else.
-Every `BackendError` message is written for the model to read: no stack traces, paths or URLs.
-"""
-
 from __future__ import annotations
 
 import ipaddress
@@ -36,8 +30,6 @@ log = logging.getLogger("loom_mcp.backend")
 PAGE = 500
 MAX_PAGES = 200
 CHANGE_CAP = 120.0
-"""Seconds a change may take before the server stops waiting for its reply. The app finishes a change
-whose caller hung up, so this bounds how long the write lock is held, not whether the change happens."""
 T = TypeVar("T")
 
 UNCONFIRMED = ("so it may still be applied. Before you call again, check with get_event, list_events, "
@@ -45,7 +37,7 @@ UNCONFIRMED = ("so it may still be applied. Before you call again, check with ge
 
 
 class BackendError(Exception):
-    """A failure the model is told about in plain words."""
+    pass
 
 
 class BackendUnavailable(BackendError):
@@ -65,20 +57,16 @@ class BackendFailed(BackendError):
 
 
 class Unconfirmed(BackendError):
-    """A change was sent and no reply came back. It may have been applied."""
+    pass
 
 
 class Applied(BackendError):
-    """A change LoomAssist made whose result could not be read back. The change stands, so it is not an error."""
-
     def __init__(self, what: str):
         super().__init__(f"{what}. The change was made; do not make it again. Check it with get_event, list_events, "
                          f"search_events or list_tasks.")
 
 
 class UnreadableEvent(BackendError):
-    """A stored event whose times cannot be read or used. It can still be deleted by id."""
-
     def __init__(self, event_id: str, repeats: bool):
         self.event_id, self.repeats = event_id, repeats
         series = " with entire_series=true" if repeats else ""
@@ -103,7 +91,6 @@ class Backend(Protocol):
 
 
 def loopback_url(url: str) -> str:
-    """Return `url` without a trailing slash if it points at this machine. Raise ValueError otherwise."""
     parts = urlsplit(url)
     host = parts.hostname or ""
     try:
@@ -121,7 +108,6 @@ MAX_ID = 2**63 - 1
 
 
 def _id(value: str) -> int | None:
-    """The API's integer id for `value`, or None when no stored row can have that id."""
     if not (value.isascii() and value.isdigit()):
         return None
     number = int(value)
@@ -165,7 +151,6 @@ def _recurrence(raw: dict) -> Recurrence | None:
 
 
 def _event(raw: dict) -> Event:
-    """Parse a stored event. Raises when the row cannot be read; `_read` is the only caller."""
     lecture = raw.get("event_type") == "lecture"
     return Event(
         id=str(raw["id"]),
@@ -183,7 +168,6 @@ def _event(raw: dict) -> Event:
 
 
 def _read(raw: dict) -> Event | None:
-    """The one place a stored event row becomes an `Event`. None when any part of it cannot be read."""
     try:
         return _event(raw)
     except Exception as problem:  # noqa: BLE001 - one bad row must never take a whole call down
@@ -212,8 +196,6 @@ def _event_fields(event: Event | EventDraft) -> dict:
 
 
 def _own_not_found(response: httpx.Response) -> bool:
-    """Whether a 404 is LoomAssist saying a record does not exist. Its routes answer {"detail": {"error": {...}}};
-    a route it does not have, or another program on the port, answers otherwise."""
     try:
         detail = response.json().get("detail")
     except (ValueError, AttributeError):
@@ -239,8 +221,6 @@ def _rejection(response: httpx.Response, change: bool) -> str:
 
 
 class HttpBackend:
-    """The LoomAssist HTTP API on loopback. Synchronous; the server calls it from worker threads."""
-
     def __init__(self, base_url: str, timeout: float = 10.0, transport: httpx.BaseTransport | None = None):
         self._http = httpx.Client(base_url=loopback_url(base_url), timeout=timeout, transport=transport,
                                   trust_env=False, follow_redirects=False)
@@ -248,8 +228,6 @@ class HttpBackend:
 
     def _send(self, method: str, path: str, body: Any = None, params: dict | None = None,
               change: bool = False) -> httpx.Response:
-        """`change` marks a request that writes. Once it is sent, a lost reply or a server error means the outcome
-        is unknown."""
         timeout = self._change_timeout if change else httpx.USE_CLIENT_DEFAULT
         try:
             response = self._http.request(method, path, json=body, params=params, timeout=timeout)
@@ -287,15 +265,12 @@ class HttpBackend:
         return response
 
     def _call(self, method: str, path: str, body: Any = None, params: dict | None = None) -> Any:
-        """A read: its parsed JSON answer."""
         try:
             return self._send(method, path, body, params).json()
         except ValueError:
             raise BackendFailed("LoomAssist sent a reply that could not be read. Try again.") from None
 
     def _change(self, what: str, method: str, path: str, body: Any, read: Callable[[Any], T]) -> T:
-        """A write, and `read` applied to its answer. Once LoomAssist has accepted the write, a failure to read
-        the answer is reported as `Applied`, never as if nothing changed."""
         response = self._send(method, path, body, change=True)
         try:
             return read(response.json())
@@ -347,9 +322,8 @@ class HttpBackend:
         if stored is None:
             raise NotFound(f"Event {event.id} no longer exists.")
         body = {key: value for key, value in stored.items() if key != "id"} | _event_fields(event)
-        body["missed_at"] = None  # the app's editor clears a missed mark on every save
+        body["missed_at"] = None
         if body.get("reminder_minutes") is None:
-            # The PUT infers a reminder for null minutes unless the source is "user", which keeps them null.
             body["reminder_source"] = "user"
         return self._change(f"LoomAssist saved event {event.id}", "PUT", f"/events/{event.id}", body,
                             lambda answer: SavedEvent(event=_event(answer["event"]), dependents=tuple(
@@ -391,7 +365,6 @@ class HttpBackend:
         return [_task(raw) for raw in self._call("GET", "/tasks/")]
 
     def create_task(self, draft: TaskDraft) -> Task:
-        """event_id 0 always creates a task. A real event_id returns the task already pinned to it, if any."""
         body = {"event_id": _id(draft.event_id) if draft.event_id else 0, "note": draft.title,
                 "priority": draft.priority, "estimated_minutes": draft.estimated_minutes,
                 "due_date": draft.due_date.isoformat() if draft.due_date else None}

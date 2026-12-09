@@ -222,8 +222,6 @@ class TestWeeklyReviewDateMath:
 
 
 def test_week_start_sent_as_utc_instant_means_local_monday():
-    """The app sends the Monday as `Date.toISOString()`; the week must still be
-    the local Monday-to-Monday window, and the cache key the local date."""
     from datetime import datetime, timezone
 
     local_monday = datetime(2024, 4, 15)

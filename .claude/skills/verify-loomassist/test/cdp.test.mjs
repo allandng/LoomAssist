@@ -1,4 +1,3 @@
-// A Chrome that stops answering must fail a run within its deadline and say what was waited for.
 import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { rmSync } from 'node:fs';
@@ -11,7 +10,6 @@ import { connect, launchChrome } from '../scripts/lib/cdp.mjs';
 const sockets = new Set();
 let mute, stuck;
 
-// A WebSocket server that completes the handshake and then never answers a command.
 function muteServer() {
   const server = http.createServer();
   server.on('upgrade', (req, socket) => {
@@ -22,7 +20,6 @@ function muteServer() {
   return server;
 }
 
-// A server that takes the connection and never finishes the handshake.
 function stuckServer() {
   const server = http.createServer();
   server.on('upgrade', (req, socket) => { sockets.add(socket); });
@@ -60,7 +57,6 @@ describe('deadlines', () => {
 
   it('a browser that never opens its debugging port fails the launch and names the file it waited for', { timeout: 15000 }, async () => {
     const profileDir = path.join(os.tmpdir(), `verify-cdp-test-${process.pid}`);
-    // Node is not Chrome: it exits on Chrome's flags and never writes DevToolsActivePort.
     try {
       await assert.rejects(launchChrome({ chromePath: process.execPath, profileDir, timeoutMs: 500 }),
         (e) => e.message === `Chrome did not write ${path.join(profileDir, 'DevToolsActivePort')} within 0.5s`);

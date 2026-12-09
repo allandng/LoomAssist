@@ -1,4 +1,3 @@
-// Static checks on the plans and the feature map. Runs without the app.
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { ACTIONS, EXPECTS, LOCATOR_KEYS, expandPlan, parseKey, parseVariant } from './driver.mjs';
@@ -74,7 +73,6 @@ export function lintFeatures(featuresDir, planIds, planCases) {
   const featureIds = new Map();
   if (!existsSync(featuresDir)) return { problems: [`missing ${featuresDir}`], featureIds };
   const files = readdirSync(featuresDir).filter((f) => f.endsWith('.md') && f !== 'README.md');
-  // A Windows checkout may hold CRLF line ends (core.autocrlf), so read every file as LF.
   const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
   const readme = existsSync(path.join(featuresDir, 'README.md')) ? read(path.join(featuresDir, 'README.md')) : '';
   if (!readme) problems.push('features/README.md is missing');
@@ -110,7 +108,7 @@ export function lintSkill(skillDir) {
     for (const [id, where] of r.ids) planIds.set(id, [...(planIds.get(id) ?? []), ...where]);
     for (const c of r.cases) { if (planCases.has(c)) problems.push(`case name "${c}" is used in two plans`); planCases.add(c); }
     caseCount += plan.cases?.length ?? 0;
-    try { variantRuns += expandPlan(plan).length; } catch { /* reported above */ }
+    try { variantRuns += expandPlan(plan).length; } catch {}
   }
   const f = lintFeatures(path.join(skillDir, 'features'), planIds, planCases);
   problems.push(...f.problems);

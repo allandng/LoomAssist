@@ -1,13 +1,3 @@
-"""One write at a time, across threads and across every server process that uses the same API.
-
-A write checks the calendar, then changes it. Two Claude clients each run their own
-server process, so a thread lock alone lets both pass the duplicate check and create
-the same event twice. The lock file lives in the user's temp directory.
-
-The lock is not tied to a thread: the server takes it in the caller's thread and the
-thread running the write releases it once the write's outcome is known.
-"""
-
 from __future__ import annotations
 
 import os
@@ -24,15 +14,12 @@ class WriteLockTimeout(Exception):
 
 
 def lock_path(api_url: str) -> Path:
-    """One lock per API. The URL is loopback-only, so its port names the API however the host is spelled."""
     parts = urlsplit(api_url)
     port = parts.port or {"http": 80, "https": 443}.get(parts.scheme, 0)
     return Path(tempfile.gettempdir()) / f"loomassist-mcp-{port}.lock"
 
 
 class ProcessLock:
-    """`path=None` locks this process only."""
-
     def __init__(self, path: Path | None, timeout: float = 30.0):
         self._path, self._timeout = path, timeout
         self._thread = threading.Lock()

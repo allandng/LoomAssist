@@ -1,4 +1,3 @@
-// Lifecycle test with stub services on free ports: launch, doctor, refusal on a busy port, cleanup.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import net from 'node:net';
@@ -31,8 +30,6 @@ const stubService = (name, port, dbArg) => ({
 });
 
 let tmp, home, runDir, realDb, tempDb, services, state;
-// The default home may hold the pointer of a stack someone is running. These tests use their own
-// home and only ever read the default pointer, to prove they left it alone.
 const livePointer = path.join(os.tmpdir(), 'loom-verify', 'current.json');
 const snapshot = () => (existsSync(livePointer) ? readFileSync(livePointer, 'utf8') : null);
 const liveBefore = snapshot();

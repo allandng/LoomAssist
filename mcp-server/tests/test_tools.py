@@ -1,8 +1,3 @@
-"""Every tool through the SDK's in-process client, against the fake backend.
-
-Writes are checked by reading the fake store, not the result text.
-"""
-
 from __future__ import annotations
 
 import time as time_module
@@ -21,7 +16,7 @@ from tests.fake_backend import ExplodingBackend, FakeBackend
 
 pytestmark = pytest.mark.anyio
 
-NOW = datetime(2026, 12, 9, 8, 0)  # a Wednesday
+NOW = datetime(2026, 12, 9, 8, 0)
 
 
 @pytest.fixture
@@ -131,7 +126,6 @@ class TestReads:
         assert result["omitted"] == 0
 
     async def test_list_events_caps_and_counts_what_it_left_out(self, client):
-        # December holds 11 standups (Mon/Wed/Fri from the 7th to the 30th), the dentist and lunch: 13 rows.
         result = await ok(client, "list_events", {"start": "2026-12-01", "end": "2026-12-31", "limit": 2})
         assert len(result["events"]) == 2 and result["omitted"] == 11
 
@@ -168,8 +162,6 @@ class TestReads:
         assert event["title"] == "Standup" and event["repeats"]["days"] == ["monday", "wednesday", "friday"]
 
     async def test_get_event_gives_the_first_date_the_calendar_shows(self, client, store):
-        """Before the fix a series stored on a Wednesday but repeating Monday and Friday was reported as having
-        its first occurrence on that Wednesday."""
         store.events["8"] = Event(id="8", title="Yoga", start=datetime(2026, 12, 16, 7), end=datetime(2026, 12, 16, 8),
                                   calendar_id="1", repeats=Recurrence(days=("monday", "friday"), until=date(2026, 12, 31),
                                                                       skipped_dates=(date(2026, 12, 18),)))
@@ -203,8 +195,7 @@ class TestReads:
                                     "free_from": "2026-12-10T15:00:00", "free_until": "2026-12-10T18:00:00"}]
 
     async def test_a_free_day_says_the_whole_day_is_free(self, client):
-        """Before the fix a free 09:00 to 18:00 day came back as one free hour, with no gap length."""
-        result = await client.call_tool("find_free_time", {"start": "2026-12-13", "end": "2026-12-13"})  # a Sunday
+        result = await client.call_tool("find_free_time", {"start": "2026-12-13", "end": "2026-12-13"})
         assert result.structured_content["slots"] == [{
             "start": "2026-12-13T09:00:00", "end": "2026-12-13T10:00:00",
             "free_from": "2026-12-13T09:00:00", "free_until": "2026-12-13T18:00:00"}]
@@ -313,8 +304,6 @@ class TestCreateEvent:
 
 
 class TestAllDayTimes:
-    """Before the fix clock times on an all-day event answered "Changed: start, end" and changed nothing."""
-
     @pytest.fixture
     def trip(self, store):
         return store.add_event("12", "Trip", "2027-05-04T00:00:00", "2027-05-04T23:59:59", all_day=True)
@@ -410,8 +399,6 @@ class TestDeleteAndCancel:
         assert "Event 3 was deleted" in message and len(store.events) == 2
 
     async def test_a_repeated_delete_does_not_reach_the_event_that_reused_the_id(self):
-        """The app gives a deleted event's id to the next event, here one made in the app's window. Before the
-        fix the repeated delete removed that new event, and the dentist's task looked pinned to it."""
         store = SqliteIds()
         store.add_calendar("1", "Home")
         store.add_calendar("2", "Work")
@@ -425,14 +412,14 @@ class TestDeleteAndCancel:
             assert f"task {task['id']}" in removed["summary"]
             board = store.create_event(EventDraft(title="Board meeting", start=datetime(2027, 2, 1, 15),
                                                   end=datetime(2027, 2, 1, 16), calendar_id="2"))
-            assert board.id == dentist["id"]  # the id came back
+            assert board.id == dentist["id"]
             for name, args in (("delete_event", {}), ("update_event", {"title": "x"}),
                                ("cancel_occurrence", {"date": "2027-02-01"}),
                                ("create_task", {"title": "Print the agenda"})):
                 message = await err(connected, name, {"event_id": board.id} | args)
                 assert f"Event {board.id} was deleted" in message and "get_event" in message, name
             assert store.events[board.id].title == "Board meeting" and len(store.tasks) == 1
-            await ok(connected, "get_event", {"event_id": board.id})  # a read that shows the id lifts the guard
+            await ok(connected, "get_event", {"event_id": board.id})
             await ok(connected, "update_event", {"event_id": board.id, "title": "Board meeting (moved)"})
         assert store.events[board.id].title == "Board meeting (moved)"
 
@@ -444,7 +431,7 @@ class TestDeleteAndCancel:
         store.add_event("1", "Old", "2027-01-05T10:00:00", "2027-01-05T11:00:00")
         async with Client(build_server(store, now=lambda: NOW)) as connected:
             await ok(connected, "delete_event", {"event_id": "1"})
-            store.add_event("1", "Board", "2027-02-01T15:00:00", "2027-02-01T16:00:00")  # in the app's window
+            store.add_event("1", "Board", "2027-02-01T15:00:00", "2027-02-01T16:00:00")
             assert "was deleted" in await err(connected, "update_event", {"event_id": "1", "title": "x"})
             await ok(connected, *read)
             await ok(connected, "update_event", {"event_id": "1", "title": "Board (renamed)"})
@@ -456,8 +443,6 @@ class TestDeleteAndCancel:
         ("get_event", {}, lambda event, text: "Board meeting" in text),
     ])
     async def test_an_event_this_server_created_at_a_deleted_id_takes_changes_at_once(self, name, args, done):
-        """Delete the 3pm, book a new one, then move it. Before the fix every call here was refused until a read
-        showed the new event, though create_event had just returned it."""
         store = SqliteIds()
         store.add_calendar("1", "Home")
         async with Client(build_server(store, now=lambda: NOW)) as connected:
@@ -466,7 +451,7 @@ class TestDeleteAndCancel:
             await ok(connected, "delete_event", {"event_id": three_pm["id"]})
             board = (await ok(connected, "create_event", {"title": "Board meeting", "start": "2027-02-01T15:00:00",
                                                           "end": "2027-02-01T16:00:00", "calendar_id": "1"}))["event"]
-            assert board["id"] == three_pm["id"]  # the id came back
+            assert board["id"] == three_pm["id"]
             result = await call(connected, name, {"event_id": board["id"]} | args)
         text = " ".join(block.text for block in result.content)
         assert "was deleted" not in text and done(store.events.get(board["id"]), text), text
@@ -477,7 +462,7 @@ class TestDeleteAndCancel:
         store.add_event("1", "Dentist", "2027-01-05T10:00:00", "2027-01-05T11:00:00")
         async with Client(build_server(store, now=lambda: NOW)) as connected:
             await ok(connected, "delete_event", {"event_id": "1"})
-            store.add_event("1", "Standup", "2027-02-01T09:00:00", "2027-02-01T09:15:00",  # in the app's window
+            store.add_event("1", "Standup", "2027-02-01T09:00:00", "2027-02-01T09:15:00",
                             repeats=Recurrence(days=("monday",), until=date(2027, 3, 1)))
             same = await ok(connected, "create_event", {"title": "Standup", "start": "2027-02-08T09:00:00",
                                                         "end": "2027-02-08T09:15:00", "calendar_id": "1"})
@@ -508,8 +493,6 @@ class TestDeleteAndCancel:
 
 
 class TestOddInput:
-    """Inputs that used to end in "internal error", with nothing for the model to act on."""
-
     @pytest.mark.parametrize("name, args, field", [
         ("list_events", {"start": "9999-12-30", "end": "9999-12-31"}, "start"),
         ("list_events", {"start": "2026-12-01", "end": "9999-12-31"}, "end"),
@@ -536,9 +519,6 @@ class TestOddInput:
 
 
 class TestRowsTheMathCannotUse:
-    """Measured before the fix: each of these rows made every list, search and free-time call fail with
-    OverflowError or ValueError. A single event that ends in 9999 never failed, so it still lists."""
-
     @pytest.fixture
     def far(self, store):
         weekly = Recurrence(days=("monday", "wednesday", "friday"), until=date(2026, 12, 31))
@@ -577,8 +557,6 @@ class TestRowsTheMathCannotUse:
 
 
 class TestUnreadableRows:
-    """A stored row whose times cannot be read: an ICS import before 1970 with an offset, or 24:00 as an end."""
-
     @pytest.fixture
     def broken(self, store):
         store.unreadable = {"9": False, "11": True}
@@ -613,12 +591,10 @@ class TestUnreadableRows:
 
 
 class TestDependents:
-    """Before the fix moving a parent left its dependents where they were, and the result did not say so."""
-
     @pytest.fixture
     def follower(self, store):
         store.add_event("9", "Write up notes", "2026-12-10T15:30:00", "2026-12-10T16:00:00")
-        store.dependents["3"] = ["9", "404"]  # 404 is tombstoned: the app lists it, list_events does not
+        store.dependents["3"] = ["9", "404"]
 
     async def test_a_move_names_the_dependents_it_left(self, client, follower):
         result = await ok(client, "update_event", {"event_id": "3", "start": "2026-12-10T16:00:00"})
@@ -631,9 +607,6 @@ class TestDependents:
 
 
 class TestOneStory:
-    """Before the fix find_free_time offered a slot on an all-day event's day, create_event refused it because of
-    that event and sent the model back to find_free_time, which offered the same slot again."""
-
     async def test_an_all_day_blocker_is_named_and_find_free_time_is_not_suggested(self, client, store):
         store.add_event("12", "Conference", "2026-12-14T00:00:00", "2026-12-14T23:59:59", all_day=True)
         slot = (await ok(client, "find_free_time", {"start": "2026-12-14", "end": "2026-12-14",
@@ -660,7 +633,6 @@ class TestOneStory:
 
 class TestCrowdedSlot:
     async def test_rows_past_twenty_are_counted(self, client, store):
-        """Before the fix also_in_this_slot stopped at 20 rows and said nothing about the rest."""
         for n in range(25):
             store.add_event(str(100 + n), f"Block {n}", "2026-12-14T09:00:00", "2026-12-14T10:00:00")
         result = await ok(client, "create_event", {"title": "One more", "start": "2026-12-14T09:00:00",
@@ -675,8 +647,6 @@ class TestCrowdedSlot:
 
 
 class TestTaskAlreadySo:
-    """Before the fix complete_task(false) on a task in progress sent it back to the backlog."""
-
     @pytest.mark.parametrize("task_id, status, completed, word", [("22", "doing", False, "open"),
                                                                   ("21", "done", True, "done")])
     async def test_a_value_that_already_matches_writes_nothing(self, client, store, monkeypatch, task_id, status,
@@ -726,8 +696,6 @@ class TestTasks:
 
 
 class SqliteIds(FakeBackend):
-    """Hands out event ids as the app's SQLite table does: one past the highest id in use."""
-
     def create_event(self, draft):
         self._check()
         self._validate(draft.start, draft.end, draft.calendar_id)
@@ -737,8 +705,6 @@ class SqliteIds(FakeBackend):
 
 
 class SlowBackend(FakeBackend):
-    """Holds each read open long enough for a second call to arrive in between."""
-
     def list_events(self):
         events = super().list_events()
         time_module.sleep(0.2)
@@ -762,8 +728,6 @@ class TestConcurrency:
 
 
 class SlowCreate(FakeBackend):
-    """Takes a second to create, like the app inferring a reminder before it commits."""
-
     def create_event(self, draft):
         time_module.sleep(1.0)
         return super().create_event(draft)
@@ -782,8 +746,6 @@ class TestSlowChange:
 
 
 class AnswerLost(FakeBackend):
-    """Makes each change, then cannot read LoomAssist's answer."""
-
     def create_event(self, draft):
         super().create_event(draft)
         raise Applied("LoomAssist created the event, but its answer could not be read back")
@@ -825,8 +787,6 @@ class TestSkippedHour:
 
 
 class TestDatesWithATime:
-    """A date argument sent as a timestamp keeps the date written, wherever the computer is."""
-
     async def test_cancel_occurrence(self, client, store):
         await ok(client, "cancel_occurrence", {"event_id": "7", "date": "2026-12-14T00:00:00+14:00"})
         assert store.events["7"].repeats.skipped_dates == (date(2026, 12, 14),)
@@ -843,8 +803,6 @@ class TestDatesWithATime:
 
 
 class TestAppliedChanges:
-    """An error result means nothing changed. A change that was made is never reported as an error."""
-
     @pytest.fixture
     async def lost(self):
         store = AnswerLost()

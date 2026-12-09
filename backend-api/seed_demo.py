@@ -72,7 +72,6 @@ def dt(d: date, h: int, m: int = 0) -> str:
     return datetime(d.year, d.month, d.day, h, m).isoformat()
 
 def day(offset: int) -> date:
-    """Days from the demo week's Saturday: day(-5) is its Monday."""
     return SATURDAY + timedelta(days=offset)
 
 # ── Calendars ────────────────────────────────────────────────────────────────
@@ -91,8 +90,6 @@ print(f"Calendars: Work={W}, Personal={P}, School={S}, Fitness={F}")
 
 # ── Events ───────────────────────────────────────────────────────────────────
 events_data = [
-
-    # ── The demo week, Monday to Friday ───────────────────────────────────
 
     # Recurring standup Mon-Fri (stored as single recurring row)
     dict(title="Team Standup", start_time=dt(MONDAY, 9), end_time=dt(MONDAY, 9, 30),
@@ -151,8 +148,6 @@ events_data = [
     dict(title="Retrospective", start_time=dt(day(-1), 15), end_time=dt(day(-1), 16),
          calendar_id=W, description="Sprint 8 retro — what went well, what didn't"),
 
-    # ── Saturday ───────────────────────────────────────────────────────────
-
     dict(title="Morning Yoga", start_time=dt(SATURDAY, 8), end_time=dt(SATURDAY, 9),
          calendar_id=F, description="Vinyasa flow — YouTube channel: Yoga with Adriene",
          reminder_minutes=10, reminder_source="user"),
@@ -169,8 +164,6 @@ events_data = [
 
     dict(title="Deep Work Block", start_time=dt(SATURDAY, 14), end_time=dt(SATURDAY, 17),
          calendar_id=W, description="Focus time — MATH 401 problem set due Monday"),
-
-    # ── The week after ─────────────────────────────────────────────────────
 
     dict(title="Sprint 9 Kickoff", start_time=dt(day(2), 10), end_time=dt(day(2), 11),
          calendar_id=W, description="Begin Q2 sprint 9 — auth service migration",

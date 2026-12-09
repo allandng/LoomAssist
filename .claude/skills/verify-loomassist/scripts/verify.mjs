@@ -1,6 +1,4 @@
 #!/usr/bin/env node
-// Use LoomAssist like a user: launch it on a seeded temp database, drive it in Chrome, keep the evidence.
-// node verify.mjs <doctor|up|run|down|all|lint> [options]. Run with --help for the options.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -50,7 +48,6 @@ let opt = {};
 const localDate = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const stamp = () => new Date().toISOString().replace(/[-:]/g, '').replace(/\..*/, '').replace('T', '-');
 
-// Plan strings may name the seeded week: {{TODAY}}, {{MON}} ... {{SUN}} as YYYY-MM-DD.
 export function weekVars(seedToday) {
   const [y, m, d] = seedToday.split('-').map(Number);
   const today = new Date(y, m - 1, d);
@@ -73,19 +70,13 @@ function loadPlans(names) {
   const pick = names ? names.split(',').map((s) => s.trim()) : all;
   for (const n of pick) if (!all.includes(n)) throw new Error(`no plan "${n}" in ${dir}. Plans: ${all.join(', ')}`);
   const loaded = pick.map((n) => ({ file: path.join(dir, `${n}.json`), plan: JSON.parse(readFileSync(path.join(dir, `${n}.json`), 'utf8')) }));
-  // Without --plans, a plan's "order" decides: read-only screens run before the flows that change data.
   return names ? loaded : loaded.sort((a, b) => (a.plan.order ?? 99) - (b.plan.order ?? 99) || a.file.localeCompare(b.file));
 }
 
-// The launch check opens "/" as the desktop window does, under every plan-level setting of the screens
-// plan: its storage marks onboarding done (without loom:onboarded a first launch goes to /onboarding),
-// and its allow list covers the requests the app is known to fail.
 export function smokePlan() {
   return { ...loadPlans('screens')[0].plan, cases: [{ name: 'smoke', path: '/', steps: [{ expect: 'visible', target: { role: 'navigation', name: 'App navigation' }, timeout: 30000, label: 'the shell renders' }] }] };
 }
 
-// The real today, except on a Sunday. The seed lays out Monday to Sunday, the calendar shows Sunday to
-// Saturday, so on a Sunday the calendar would open on the week after the seeded Monday.
 export function defaultSeedDay(now = new Date()) {
   return localDate(now.getDay() === 0 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1) : now);
 }

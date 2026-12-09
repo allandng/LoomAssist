@@ -1,5 +1,3 @@
-// Launch, doctor and cleanup for the app under test. Services are data, so the lifecycle can be
-// unit-tested with stub servers. The real database is only ever hashed, never opened.
 import { spawn, spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync, statSync, writeFileSync } from 'node:fs';
@@ -8,8 +6,6 @@ import path from 'node:path';
 import { findChrome } from './cdp.mjs';
 import { descendsFrom, isAlive, killTree, loopbackFree, portOwner, waitUntil } from './proc.mjs';
 
-// Run folders and the pointer to the current run live here. LOOM_VERIFY_DIR moves them, so a test
-// that starts and stops its own stack never touches the pointer of a stack someone else is running.
 export const verifyHome = () => process.env.LOOM_VERIFY_DIR || path.join(os.tmpdir(), 'loom-verify');
 export const pointerPath = () => path.join(verifyHome(), 'current.json');
 
@@ -23,7 +19,6 @@ export function repoPaths(repo) {
   };
 }
 
-// The backend venv lives in the main checkout; a git worktree borrows it.
 export function findPython(repo, explicit) {
   const rel = process.platform === 'win32' ? ['backend-api', 'venv', 'Scripts', 'python.exe'] : ['backend-api', 'venv', 'bin', 'python'];
   const tried = [explicit, process.env.LOOM_PYTHON, path.join(repo, ...rel)].filter(Boolean);
@@ -33,7 +28,6 @@ export function findPython(repo, explicit) {
   return tried.find((p) => existsSync(p)) ?? null;
 }
 
-// Hash a SQLite file and its -wal/-shm companions by reading bytes. No SQLite connection.
 export function fileState(p) {
   const out = {};
   for (const suffix of ['', '-wal', '-shm']) {
@@ -47,10 +41,8 @@ export function fileState(p) {
 
 export const sameFileState = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 
-// Identity of a database's event set: id, start and last_modified of every live event.
 const fingerprint = (rows) => createHash('sha256').update(rows.map((r) => `${r.id}|${r.start_time}|${r.last_modified}`).sort().join('\n')).digest('hex').slice(0, 16);
 
-// Read-only query on the temp database. Never pass the real database here.
 async function readDb(dbPath, fn) {
   const warn = process.emitWarning;
   process.emitWarning = (w, ...rest) => (String(w).includes('SQLite') ? undefined : warn.call(process, w, ...rest));
@@ -65,7 +57,6 @@ export const dbFingerprint = (dbPath) => readDb(dbPath, (db) => {
   return { events: rows.length, fingerprint: fingerprint(rows) };
 });
 
-// The demo seed puts Sprint Planning on the Monday of LOOM_SEED_TODAY's week (40900b9).
 export const seedWeek = (dbPath) => readDb(dbPath, (db) => {
   const row = db.prepare("SELECT start_time FROM event WHERE title = 'Sprint Planning' AND deleted_at IS NULL ORDER BY id LIMIT 1").get();
   return { monday: row ? row.start_time.slice(0, 10) : null };
@@ -96,16 +87,12 @@ export function appEnv(runDir, seedToday) {
     LOOM_SECRETS_DIR: path.join(data, 'secrets'),
     LOOM_LOG_DIR: path.join(runDir, 'evidence', 'logs', 'app'),
     LOOM_SEED_TODAY: seedToday,
-    // Every OS keyring call fails, so connection secrets go to the file fallback in LOOM_SECRETS_DIR
-    // and the user's real credential store is never read or written.
     PYTHON_KEYRING_BACKEND: 'keyring.backends.fail.Keyring',
     PYTHONUTF8: '1',
     PYTHONUNBUFFERED: '1',
   };
 }
 
-// The two LoomAssist processes. Ports are fixed by the app: the UI calls localhost:8000, and the
-// backend's CORS list allows only http://localhost:5173.
 export function loomServices({ repo, python, env }) {
   const p = repoPaths(repo);
   return [
@@ -158,8 +145,6 @@ export function currentRunDir(explicit) {
   return JSON.parse(readFileSync(pointer, 'utf8')).runDir;
 }
 
-// Start every service on a seeded temp database and wait until each is usable.
-// Returns the state record; stops whatever it started if any step fails.
 export async function up({ runDir, repo, realDb, services, seed, api, base, seedToday = localDate(), extra = {} }) {
   const evidence = path.join(runDir, 'evidence');
   const logDir = path.join(evidence, 'logs');
@@ -187,8 +172,6 @@ export async function up({ runDir, repo, realDb, services, seed, api, base, seed
   return state;
 }
 
-// Stop only the processes this run started, check the real database, delete scratch state.
-// Evidence stays. Safe to run twice.
 export async function down({ runDir }) {
   const statePath = path.join(runDir, 'state.json');
   if (!existsSync(statePath)) return { stopped: [], realDbUnchanged: null, evidence: path.join(runDir, 'evidence') };
@@ -215,8 +198,6 @@ export async function down({ runDir }) {
   return { stopped, realDbUnchanged, evidence: state.evidence };
 }
 
-// Read-only checks. Before launch: tools and free ports. After launch: each process is ours,
-// answers, and the backend serves the temp database while the real one is unchanged.
 export async function doctor({ state, repo, python, services }) {
   const out = [];
   const add = (status, name, detail) => out.push({ status, name, detail });

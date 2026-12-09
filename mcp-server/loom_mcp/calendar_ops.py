@@ -1,5 +1,3 @@
-"""Calendar logic with no I/O: list, search, find a duplicate, merge an update, find free time."""
-
 from __future__ import annotations
 
 from collections.abc import Iterable, Mapping
@@ -14,11 +12,10 @@ DESCRIPTION_LIMIT = 500
 SLOT_STEP = timedelta(minutes=15)
 SECOND = timedelta(seconds=1)
 LONGEST_OCCURRENCE = timedelta(hours=24)
-"""A repeating event's occurrence must be shorter than this. Its stored end sets where each occurrence ends."""
 
 
 class ChangeError(ValueError):
-    """An update the model asked for that cannot be applied. The message says what to send instead."""
+    pass
 
 
 def _row(event: Event, span: Span) -> Occurrence:
@@ -29,7 +26,6 @@ def _row(event: Event, span: Span) -> Occurrence:
 
 
 def expand(events: Iterable[Event], start: datetime, end: datetime, calendar_id: str | None = None) -> list[Occurrence]:
-    """Every occurrence overlapping [start, end), in time order."""
     rows = [_row(event, span)
             for event in events if calendar_id is None or event.calendar_id == calendar_id
             for span in occurrences(event, start, end)]
@@ -47,8 +43,6 @@ def search(events: Iterable[Event], query: str, start: datetime, end: datetime,
 
 
 def find_same(events: Iterable[Event], draft: EventDraft) -> Event | None:
-    """The event a repeated create_event would duplicate: same calendar and title, with an occurrence the
-    calendar shows at the same start and end. A series' stored first date counts only if it is one."""
     for event in events:
         if (event.calendar_id, event.title) == (draft.calendar_id, draft.title) and (
                 (draft.start, draft.end) in occurrences(event, draft.start, max(draft.end, draft.start + SECOND))):
@@ -57,7 +51,6 @@ def find_same(events: Iterable[Event], draft: EventDraft) -> Event | None:
 
 
 def merge_update(event: Event, changes: Mapping[str, Any]) -> Event:
-    """Apply changed fields. A new start without a new end keeps the event's duration."""
     if "start" in changes and "end" not in changes:
         changes = {**changes, "end": changes["start"] + (event.end - event.start)}
     updated = event.model_copy(update=dict(changes))
@@ -95,7 +88,6 @@ def merge_update(event: Event, changes: Mapping[str, Any]) -> Event:
 
 
 def _held(event: Event, start: datetime, end: datetime) -> list[Span]:
-    """The spans `event` keeps busy near [start, end): each occurrence, from the start of its travel and prep."""
     lead = timedelta(minutes=event.travel_minutes + event.prep_minutes)
     return [(first - lead, last) for first, last in occurrences(event, start - timedelta(days=1),
                                                                  end + lead + timedelta(days=1))]
@@ -106,20 +98,13 @@ def _busy(events: Iterable[Event], start: datetime, end: datetime) -> list[Span]
 
 
 def counts_as_busy(event: Event, start: datetime, end: datetime) -> bool:
-    """Whether find_free_time counts `event` as busy anywhere in [start, end)."""
     return any(first < end and last > start for first, last in _busy([event], start, end))
 
 
 _EDGES = ((datetime(1970, 1, 1), datetime(1970, 1, 1, 0, 0, 1)), (datetime(3000, 1, 1), datetime(3000, 1, 1, 0, 0, 1)))
-"""Both ends of the range a tool can look at, with a day to spare. Inputs are held to 1970-01-02 to 2999-12-31."""
 
 
 def usable(event: Event) -> bool:
-    """Whether the calendar math runs on `event` everywhere a tool can look.
-
-    It does not on a series that starts in year 9999 or whose occurrences run for thousands of years, or on an
-    event whose travel time reaches past year 1. Each of those used to take every list and search down.
-    """
     try:
         for start, end in _EDGES:
             _held(event, start, end)
@@ -152,11 +137,6 @@ def _gaps(lo: datetime, hi: datetime, busy: list[Span]) -> list[Span]:
 
 def free_slots(events: Iterable[Event], start: datetime, end: datetime, *, duration: timedelta,
                day_start_hour: int, day_end_hour: int, max_slots: int, now: datetime) -> list[tuple[Span, Span]]:
-    """The earliest free slot in each free gap, inside the daily hours, never before `now`, with that gap.
-
-    Timed occurrences are busy, plus their travel and lecture prep time.
-    All-day events are not busy. A slot never starts, ends or runs across a change of the clocks.
-    """
     busy = _busy(events, start, end)
     start = max(start, now)
     slots: list[tuple[Span, Span]] = []
@@ -167,7 +147,7 @@ def free_slots(events: Iterable[Event], start: datetime, end: datetime, *, durat
         for gap_start, gap_end in _gaps(lo, hi, busy):
             slot_start = _ceil_to_step(gap_start)
             while slot_start + duration <= gap_end and not runs_straight(slot_start, slot_start + duration):
-                slot_start += SLOT_STEP  # never offer a time the clock skips, or a slot shorter than it looks
+                slot_start += SLOT_STEP
             if slot_start + duration <= gap_end:
                 slots.append(((slot_start, slot_start + duration), (gap_start, gap_end)))
                 if len(slots) == max_slots:

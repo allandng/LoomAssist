@@ -99,7 +99,6 @@ class TestHelpers:
     @pytest.mark.parametrize("text", ["2026-12-11T00:00:00+14:00", "2026-12-11T23:59:59-12:00", "2026-12-11T00:00:00Z",
                                       "2026-12-11 08:30", "2026-12-11"])
     def test_a_date_argument_keeps_the_date_written(self, text):
-        """Before the fix a time with an offset was moved to local time first, so it could land a day off."""
         assert timeutil.day(text, "date") == date(2026, 12, 11)
 
     def test_timed_requires_a_time(self):
@@ -158,5 +157,5 @@ class TestFormat:
     @pytest.mark.parametrize("now", [datetime(2026, 12, 11, 13, 0), datetime(2026, 7, 11, 13, 0)])
     def test_zone_label_names_the_zone_and_its_offset(self, now):
         aware = now.astimezone()
-        offset = aware.strftime("%z")  # e.g. -0500
+        offset = aware.strftime("%z")
         assert timeutil.zone_label(now) == f"{aware.tzname()} (UTC{offset[:3]}:{offset[3:]})"

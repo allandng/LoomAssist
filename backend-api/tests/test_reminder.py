@@ -183,10 +183,7 @@ def test_existing_event_reminder_unchanged_on_update():
     assert _ollama_mod.chat.call_count == calls_after_create
 
 
-# ── Ollama unreachable ────────────────────────────────────────────────────────
-
 def test_event_writes_fail_fast_while_ollama_is_down():
-    """One refused connection must not cost every later save another attempt."""
     import ollama as _ollama_mod
     from services.ai import ollama_client
 
@@ -205,7 +202,6 @@ def test_event_writes_fail_fast_while_ollama_is_down():
         assert second.json()["event"]["reminder_source"] == "none"
         assert down.call_count == 1
 
-        # Once the retry window has passed, Ollama is consulted again.
         ollama_client._unreachable_until = 0.0
         _ollama_mod.chat.return_value = {
             "message": {"content": '{"minutes": 10, "rationale": "ok"}'}

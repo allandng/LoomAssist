@@ -12,7 +12,7 @@ router = APIRouter(prefix="/tasks")
 
 
 class TaskCreate(BaseModel):
-    event_id: int = 0  # 0 means a standalone task with no event
+    event_id: int = 0
     note: Optional[str] = None
     status: Optional[str] = None
     priority: Optional[str] = None
@@ -34,15 +34,12 @@ class TaskUpdate(BaseModel):
     deadline: Optional[str] = None
 
 
-# Columns the board always expects a value in; a null for these is ignored.
 _REQUIRED_FIELDS = {"is_complete", "status", "priority"}
-# The board clears a date by sending an empty string.
 _DATE_FIELDS = {"due_date", "deadline"}
 
 
 @router.post("/", response_model=models.TaskRead)
 def create_task(task: TaskCreate, db: Session = Depends(get_db)):
-    # Pinning an event is idempotent: return the task already pinned to it.
     if task.event_id > 0:
         existing = db.query(models.Task).filter(models.Task.event_id == task.event_id).first()
         if existing:

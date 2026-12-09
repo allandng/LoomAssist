@@ -1,4 +1,3 @@
-// Chrome over the DevTools protocol with no dependencies: Node's built-in WebSocket and fetch.
 import { spawn } from 'node:child_process';
 import { existsSync, mkdirSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -21,11 +20,8 @@ export function findChrome() {
   return candidates.find((p) => existsSync(p)) ?? null;
 }
 
-// Every wait on Chrome has a deadline, so a stuck browser fails the run and names what it waited for.
 export const CDP_TIMEOUT_MS = 30000;
 
-// Launch Chrome with its own profile folder and a debugging port the OS picks.
-// The port is read back from DevToolsActivePort, so two runs never collide.
 export async function launchChrome({ chromePath = findChrome(), profileDir, headless = true, args = [], timeoutMs = CDP_TIMEOUT_MS } = {}) {
   if (!chromePath) throw new Error('Chrome not found. Set CHROME_PATH to chrome.exe.');
   mkdirSync(profileDir, { recursive: true });
@@ -58,7 +54,7 @@ export async function launchChrome({ chromePath = findChrome(), profileDir, head
   return {
     proc, conn, version: version.product, profileDir,
     async close() {
-      try { await Promise.race([conn.send('Browser.close'), sleep(3000)]); } catch { /* already closing */ }
+      try { await Promise.race([conn.send('Browser.close'), sleep(3000)]); } catch {}
       conn.close();
       if (!(await waitUntil(() => !isAlive(proc.pid), 5000))) killTree(proc.pid);
       await waitUntil(() => { try { rmSync(profileDir, { recursive: true, force: true }); return true; } catch { return false; } }, 5000, 250);
@@ -66,7 +62,6 @@ export async function launchChrome({ chromePath = findChrome(), profileDir, head
   };
 }
 
-// One browser-level socket. Page sessions are flattened: each message carries its sessionId.
 export async function connect(wsUrl, { timeoutMs = CDP_TIMEOUT_MS } = {}) {
   const ws = new WebSocket(wsUrl);
   await new Promise((res, rej) => {
@@ -103,6 +98,6 @@ export async function connect(wsUrl, { timeoutMs = CDP_TIMEOUT_MS } = {}) {
       });
     },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },
-    close() { try { ws.close(); } catch { /* closed */ } },
+    close() { try { ws.close(); } catch {} },
   };
 }

@@ -1,21 +1,5 @@
 #!/usr/bin/env python3
-"""Run the per-tool test matrix against the LoomAssist MCP server over stdio, with a read-back for every write.
-
-    python run_matrix.py                       # the default matrix, against the running verify-loomassist backend
-    python run_matrix.py --era legacy          # the same rows over the initialize handshake
-    python run_matrix.py --only create_event   # rows whose id contains the text
-    python run_matrix.py --lint                # check the matrix and the feature map, start nothing
-
-Each row is one or more tools/call requests sent through mcp_probe.py's client, each with checks on what came
-back. Calls marked "readback" read the state a write changed, so a write passes only when the change is really
-there. Variables: {{MON}} to {{SUN}} and {{TODAY}} are the seeded week, {{MON+7}} moves a date by days,
-{{RUN}} is a token unique to this run, and "save" stores a value from a result for later calls.
-
-The matrix creates, edits and deletes records. It refuses to run unless the API is the backend a live
-verify-loomassist run started on its temp database, or --test-backend says the API is a stand-in.
-
-Standard library only. Python 3.11+.
-"""
+"""Run the per-tool test matrix against the LoomAssist MCP server over stdio, with a read-back for every write."""
 
 from __future__ import annotations
 
@@ -48,10 +32,8 @@ CHECK_KEYS = {"isError", "text", "notText", "summaryNot", "path", "where", "equa
 
 
 class PlanError(Exception):
-    """The matrix itself is wrong: an unknown variable, a bad path, a check with no condition."""
+    pass
 
-
-# ---------------------------------------------------------------- variables and paths
 
 def week_vars(seed_today: str) -> dict[str, str]:
     day = date.fromisoformat(seed_today)
@@ -112,8 +94,6 @@ def short(value, limit: int = 160) -> str:
     return text if len(text) <= limit else text[:limit] + "..."
 
 
-# ---------------------------------------------------------------- checks
-
 def run_check(check: dict, result: dict) -> tuple[bool, str]:
     unknown = set(check) - CHECK_KEYS
     if unknown:
@@ -163,11 +143,7 @@ def run_check(check: dict, result: dict) -> tuple[bool, str]:
     raise PlanError(f"the check on {check['path']} has no condition (equals, count, min, max, matches, isNull, notNull)")
 
 
-# ---------------------------------------------------------------- the run
-
 class Client:
-    """One server process for the whole run, started again if it dies."""
-
     def __init__(self, command: str, era: str | None, timeout: float):
         self.command, self.era, self.timeout = command, era, timeout
         self.session: Session | None = None
@@ -229,8 +205,6 @@ def format_row(entry: dict) -> str:
         lines.append(f"        {entry['error']}")
     return "\n".join(lines)
 
-
-# ---------------------------------------------------------------- safety and defaults
 
 def verify_state() -> dict | None:
     try:
@@ -362,7 +336,6 @@ def main() -> int:
         command = f"uv run --quiet --directory {shlex.quote(mcp_dir.resolve().as_posix())} python -m loom_mcp"
     os.environ["LOOM_API_URL"] = args.api
 
-    # A var may be a plain value or {"modern": ..., "legacy": ...}, so the two eras can use different dates.
     variables = {**week_vars(seed_today), "RUN": secrets.token_hex(3), "ERA": args.era or "auto"}
     for name, value in (matrix.get("vars") or {}).items():
         variables[name] = fill(value.get(variables["ERA"], value.get("auto")) if isinstance(value, dict) else value, variables)
@@ -374,7 +347,6 @@ def main() -> int:
     started = time.monotonic()
     report = {"api": args.api, "server": command, "seedToday": seed_today, "run": variables["RUN"], "rows": []}
     try:
-        # setup always runs, even with --only, because rows read the ids it saves.
         if matrix.get("setup"):
             entry = run_row({"id": "setup", "calls": matrix["setup"]}, client, variables)
             report["setup"] = entry

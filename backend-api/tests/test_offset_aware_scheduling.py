@@ -1,14 +1,3 @@
-"""
-Find-free, autopilot and inbox propose with offset-aware times.
-
-Stored events are naive local, but drag, resize and quick create used to send
-JavaScript's toISOString() ("...T16:00:00.000Z"), and those rows are still in
-users' databases. Every time here is written as a local wall-clock time and
-converted the way the UI converts it, so the tests pass in any time zone.
-
-Run in isolation:
-    cd backend-api && pytest tests/test_offset_aware_scheduling.py -v
-"""
 import sys
 from datetime import datetime, timedelta, timezone
 from unittest.mock import MagicMock
@@ -40,7 +29,7 @@ import pytest
 app.dependency_overrides[get_db] = lambda: (yield Session(_TEST_ENGINE))
 client = TestClient(app)
 
-DAY = "2030-05-15"  # a Wednesday, away from any DST change
+DAY = "2030-05-15"
 
 
 @pytest.fixture(autouse=True)
@@ -51,18 +40,15 @@ def reset_db():
 
 
 def as_utc_z(local: str) -> str:
-    """What `new Date(local).toISOString()` sends for a local wall time."""
     return datetime.fromisoformat(local).astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
 
 
 def as_offset(local: str, hours: float) -> str:
-    """The same instant written with a fixed UTC offset, e.g. +05:30."""
     tz = timezone(timedelta(hours=hours))
     return datetime.fromisoformat(local).astimezone(tz).isoformat()
 
 
 def store_event(start: str, end: str) -> None:
-    """Insert a row exactly as given, the way a PUT with Z strings stored it."""
     with Session(_TEST_ENGINE) as s:
         cal = s.query(models.Calendar).first()
         if cal is None:
@@ -87,8 +73,6 @@ def hours(*pairs: tuple[int, int]) -> list[tuple[str, str]]:
     return [(f"{DAY}T{a:02d}:00:00", f"{DAY}T{b:02d}:00:00") for a, b in pairs]
 
 
-# ── find-free ────────────────────────────────────────────────────────────────
-
 def test_find_free_reads_a_z_window_as_local_time():
     slots = find_free(as_utc_z(f"{DAY}T00:00:00"), as_utc_z(f"{DAY}T23:59:00"))
     assert slots == hours((9, 10), (10, 11), (11, 12), (12, 13), (13, 14))
@@ -107,8 +91,6 @@ def test_find_free_with_mixed_stored_times_and_a_z_window():
     slots = find_free(as_utc_z(f"{DAY}T00:00:00"), as_utc_z(f"{DAY}T23:59:00"))
     assert slots == hours((10, 11), (12, 13), (14, 15), (15, 16), (16, 17))
 
-
-# ── autopilot ────────────────────────────────────────────────────────────────
 
 def autopilot(window_start: str, window_end: str) -> dict:
     r = client.post("/schedule/autopilot", json={
@@ -140,11 +122,7 @@ def test_autopilot_places_tasks_around_mixed_stored_times():
     assert data["overflow"] == []
 
 
-# ── inbox propose ────────────────────────────────────────────────────────────
-
 def test_inbox_propose_treats_a_stored_z_event_as_busy():
-    """Propose searches the next 7 days. One Z event covering all of them
-    leaves no free slot, so nothing can be proposed."""
     now = datetime.now().replace(microsecond=0)
     store_event(as_utc_z((now - timedelta(hours=1)).isoformat()),
                 as_utc_z((now + timedelta(days=8)).isoformat()))

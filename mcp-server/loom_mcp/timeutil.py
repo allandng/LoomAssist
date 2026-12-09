@@ -1,11 +1,3 @@
-"""Naive local time: the only time shape LoomAssist stores.
-
-Every stored start and end is `YYYY-MM-DDTHH:MM:SS` wall-clock time on this
-machine, with no `Z` and no offset. Input from a tool may be a date, a naive
-timestamp or an offset-aware one; all three become naive local here, before
-anything reaches the backend.
-"""
-
 from __future__ import annotations
 
 import re
@@ -26,7 +18,7 @@ _SHAPE = re.compile(
 
 
 class TimeInputError(ValueError):
-    """A time argument the model can fix. The message names the argument."""
+    pass
 
 
 def _to_local(moment: datetime) -> datetime:
@@ -36,7 +28,6 @@ def _to_local(moment: datetime) -> datetime:
 
 
 def parse_input(value: str, field: str) -> date | datetime:
-    """A date for date-only input, else a naive local datetime, between EARLIEST and LATEST."""
     text = value.strip()
     problem = (f"{field} is not a date or time LoomAssist understands. Got {value!r}. "
                f"Use local time like {EXAMPLE}.")
@@ -64,19 +55,15 @@ def window_start(value: str, field: str) -> datetime:
 
 
 def window_end(value: str, field: str) -> datetime:
-    """A date means the whole of that day, so the window ends at the next midnight."""
     parsed = parse_input(value, field)
     return parsed if isinstance(parsed, datetime) else datetime.combine(parsed + timedelta(days=1), time())
 
 
 def on_the_clock(moment: datetime) -> bool:
-    """Whether this computer's clock shows the local time `moment`. It skips an hour when clocks spring forward."""
     return moment.astimezone().astimezone().replace(tzinfo=None) == moment
 
 
 def runs_straight(start: datetime, end: datetime) -> bool:
-    """Whether the clock shows `start` and `end` and skips or repeats no time between them, so the span lasts as
-    long as its times say."""
     return on_the_clock(start) and on_the_clock(end) and end.astimezone() - start.astimezone() == end - start
 
 
@@ -85,7 +72,6 @@ _DAY_MINUTES = 24 * 60
 
 
 def _skipped_around(moment: datetime) -> tuple[datetime, datetime]:
-    """The local times the clock skips around `moment`, as [first, last)."""
     first = last = moment.replace(second=0, microsecond=0)
     for _ in range(_DAY_MINUTES):
         if on_the_clock(first - _MINUTE):
@@ -99,7 +85,6 @@ def _skipped_around(moment: datetime) -> tuple[datetime, datetime]:
 
 
 def timed(value: str, field: str, other: str = "") -> datetime:
-    """A local time the clock shows. `other` is the tool's way to an all-day event, if it has one, for the error."""
     parsed = parse_input(value, field)
     if not isinstance(parsed, datetime):
         raise TimeInputError(f"{field} needs a time of day for a timed event. Got {value!r}. "
@@ -113,15 +98,11 @@ def timed(value: str, field: str, other: str = "") -> datetime:
 
 
 def day(value: str, field: str) -> date:
-    """The calendar date written in `value`. A time after it, and its offset, are ignored: a date argument names a
-    day on the user's calendar, so 2026-12-11T00:00:00Z is 11 December wherever the computer is."""
     parse_input(value, field)
     return date.fromisoformat(value.strip()[:10])
 
 
 def all_day_date(value: str, field: str, advice: str) -> date:
-    """The day `value` names, for an all-day event. A clock time other than midnight is refused: the event has
-    no time of day, and dropping the time unseen would hide that nothing moved."""
     when = day(value, field)
     clock = re.split(r"[Z+-]", value.strip()[11:])[0]
     if clock.strip("0:."):
@@ -131,12 +112,10 @@ def all_day_date(value: str, field: str, advice: str) -> date:
 
 
 def all_day_bounds(first: date, last: date) -> tuple[datetime, datetime]:
-    """All-day events run from T00:00:00 on the first day to T23:59:59 on the last, as the editor stores them."""
     return datetime.combine(first, time()), datetime.combine(last, time(23, 59, 59))
 
 
 def parse_stored(value: str) -> datetime:
-    """Parse a time the backend stored. Tolerates a `Z` or offset from older UI drags. Raises ValueError."""
     text = value.strip()
     if len(text) == 10:
         return datetime.combine(date.fromisoformat(text), time())
@@ -155,7 +134,6 @@ def describe(moment: datetime) -> str:
 
 
 def zone_label(now: datetime) -> str:
-    """The machine's zone name and UTC offset at `now`, e.g. `Pacific Standard Time (UTC-08:00)`."""
     aware = now.astimezone()
     offset = aware.utcoffset() or timedelta()
     sign = "-" if offset < timedelta() else "+"

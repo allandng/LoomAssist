@@ -1,4 +1,3 @@
-// Static server for the driver fixture on a free port: pages from ./fixture plus three API routes.
 import { readFileSync } from 'node:fs';
 import http from 'node:http';
 import path from 'node:path';

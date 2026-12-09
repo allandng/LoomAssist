@@ -1,15 +1,9 @@
-"""
-Task board — PUT /tasks/{id} partial-update semantics.
-Run in isolation:
-    cd backend-api && pytest tests/test_tasks.py -v
-"""
 import sys
 from unittest.mock import MagicMock
 from sqlmodel import create_engine, Session, SQLModel
 from sqlalchemy.pool import StaticPool
 from sqlalchemy.orm import sessionmaker
 
-# ── Patch DB before importing main ────────────────────────────────────────────
 import database.database as _db
 _TEST_ENGINE = create_engine(
     "sqlite://", connect_args={"check_same_thread": False}, poolclass=StaticPool
@@ -48,7 +42,6 @@ def _make_task(**extra):
 
 
 def test_completing_a_task_keeps_its_note():
-    """The board's done toggle sends only {is_complete, status}."""
     task = _make_task()
     r = client.put(f"/tasks/{task['id']}", json={"is_complete": True, "status": "done"})
     assert r.status_code == 200
@@ -66,7 +59,6 @@ def test_completing_a_task_keeps_its_note():
     {"estimated_minutes": 45},
 ])
 def test_single_field_edits_are_accepted(patch_body):
-    """Each inline edit on the board sends just the field it changed."""
     task = _make_task()
     r = client.put(f"/tasks/{task['id']}", json=patch_body)
     assert r.status_code == 200
@@ -101,7 +93,6 @@ def test_unknown_task_is_404():
 
 
 def test_each_standalone_task_is_created():
-    """The board and Focus add standalone tasks with event_id 0."""
     first = client.post("/tasks/", json={"event_id": 0, "note": "Buy stamps"})
     second = client.post("/tasks/", json={"event_id": 0, "note": "Call the bank"})
     assert first.status_code == second.status_code == 200
@@ -118,7 +109,6 @@ def test_task_with_no_event_id_is_created():
 
 
 def test_pinning_an_event_twice_returns_the_first_task():
-    """The event editor's "add to task board" relies on this."""
     first = client.post("/tasks/", json={"event_id": 7, "note": ""}).json()
     again = client.post("/tasks/", json={"event_id": 7, "note": "second click"}).json()
     assert again["id"] == first["id"]
@@ -127,7 +117,6 @@ def test_pinning_an_event_twice_returns_the_first_task():
 
 @pytest.mark.parametrize("sent, stored", [("2026-06-01", "2026-06-01"), ("", None)])
 def test_new_task_keeps_its_due_date(sent, stored):
-    """Adding to the board's Today group sends the group's due date."""
     r = client.post("/tasks/", json={"event_id": 0, "note": "Pay rent", "due_date": sent})
     assert r.status_code == 200
     assert r.json()["due_date"] == stored

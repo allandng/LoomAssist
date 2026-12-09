@@ -1,5 +1,3 @@
-"""An in-memory Backend with the same rules and errors as the LoomAssist API, for logic and tool tests."""
-
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
@@ -15,9 +13,7 @@ class FakeBackend:
         self.tasks: dict[str, Task] = {}
         self.fail_with: Exception | None = None
         self.unreadable: dict[str, bool] = {}
-        """Stored rows whose times cannot be read: id to whether the row repeats."""
         self.dependents: dict[str, list[str]] = {}
-        """Event id to the ids the app lists as depending on it, as its PUT answers."""
         self._next = 100
 
     def _new_id(self) -> str:
@@ -28,7 +24,6 @@ class FakeBackend:
         if self.fail_with is not None:
             raise self.fail_with
 
-    # seeding helpers
     def add_calendar(self, id: str, name: str, color: str = "#6366f1") -> Calendar:
         self.calendars[id] = Calendar(id=id, name=name, color=color)
         return self.calendars[id]
@@ -42,7 +37,6 @@ class FakeBackend:
         self.tasks[id] = Task(id=id, title=title, **kwargs)
         return self.tasks[id]
 
-    # Backend
     def list_calendars(self) -> list[Calendar]:
         self._check()
         return list(self.calendars.values())
@@ -135,8 +129,6 @@ class FakeBackend:
 
 
 class ExplodingBackend(FakeBackend):
-    """Raises something no tool anticipates, to prove crashes stay inside the server."""
-
     def list_calendars(self) -> list[Calendar]:
         raise RuntimeError(r"secret detail C:\Users\someone\loom.sqlite3")
 

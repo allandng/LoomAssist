@@ -1,4 +1,3 @@
-// Stand-in for the backend or Vite in the lifecycle test: node stub-service.mjs <port> <sqlite path or ->
 import http from 'node:http';
 
 const [port, dbPath] = process.argv.slice(2);

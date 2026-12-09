@@ -46,7 +46,7 @@ def get_conflicts(
         return []
     candidates = (db.query(models.Event)
                   .filter(models.Event.calendar_id == calendar_id)
-                  .filter(models.Event.deleted_at.is_(None))  # tombstoned rows are hidden everywhere else too
+                  .filter(models.Event.deleted_at.is_(None))
                   .all())
     conflicts: list[tuple] = []
     for ev in candidates:

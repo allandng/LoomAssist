@@ -1,4 +1,3 @@
-// The launch check of "up" against a page that gates its first launch the way App.tsx does.
 import assert from 'node:assert/strict';
 import { mkdtempSync, rmSync } from 'node:fs';
 import http from 'node:http';
@@ -8,8 +7,6 @@ import { after, before, describe, it } from 'node:test';
 import { runPlans } from '../scripts/lib/driver.mjs';
 import { smokePlan } from '../scripts/verify.mjs';
 
-// A first launch without loom:onboarded goes to /onboarding, as Shell's first-launch redirect does.
-// The shell then asks for a weekly review that does not exist yet, a 404 the screens plan allows.
 const ROOT = `<!doctype html><html lang="en"><body><script>
   if (!localStorage.getItem('loom:onboarded')) location.replace('/onboarding');
   else { document.body.innerHTML = '<nav aria-label="App navigation"><button>Calendar</button></nav>'; fetch('/reviews/weekly?week_start=2026-11-30'); }
@@ -39,7 +36,6 @@ after(() => {
 const failed = (c) => c.checks.filter((k) => k.status !== 'pass');
 const runSmoke = async (plan) => (await runPlans([{ file: 'smoke', plan }], { outDir, base, log: () => {} })).cases[0];
 
-// Each Chrome command has its own deadline (cdp.mjs); this caps a whole run.
 const CAPPED = { timeout: 120000 };
 
 describe('the launch check', () => {

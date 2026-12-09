@@ -1,19 +1,3 @@
-"""Expand an event into its occurrences inside a window.
-
-A port of `toFCEvents` in frontend-ui/src/src/lib/eventUtils.ts, so the
-tools see the same occurrences the calendar shows:
-
-- A repeating event is one stored row. Its days are weekday numbers, 0 = Sunday.
-- Occurrences run from the start date to `until` (inclusive), or to one year
-  after the start when there is no `until`.
-- Each occurrence takes the start's hour and minute and the stored duration,
-  unless `per_day_times` sets that weekday's start and end.
-- `skipped_dates` hide single dates.
-
-One difference: the frontend names an occurrence by its UTC date, which is
-the local date only at or west of UTC. This module uses the local date.
-"""
-
 from __future__ import annotations
 
 from datetime import date, datetime, timedelta
@@ -45,7 +29,6 @@ def _weekday_name(day: date):
 
 
 def is_scheduled_on(event: Event, day: date) -> bool:
-    """Whether a repeating event has an occurrence on `day`, ignoring skipped dates."""
     rule = event.repeats
     return (rule is not None and event.start.date() <= day <= _last_day(event)
             and _weekday_name(day) in rule.days)
@@ -61,8 +44,6 @@ def _span_on(event: Event, day: date) -> Span:
 
 
 def first_span(event: Event) -> Span | None:
-    """The first occurrence the calendar shows, or None when it shows none. A series' stored start is not
-    one when it falls on another weekday or its date is skipped."""
     rule = event.repeats
     if rule is None:
         return event.start, event.end
@@ -78,7 +59,6 @@ def first_span(event: Event) -> Span | None:
 
 
 def occurrences(event: Event, start: datetime, end: datetime) -> list[Span]:
-    """Occurrences of `event` that overlap [start, end), in time order."""
     rule = event.repeats
     if rule is None:
         span = (event.start, event.end)

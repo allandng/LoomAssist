@@ -1,10 +1,3 @@
-"""The real server process over stdio, against the stub API on a free loopback port.
-
-This is the protocol layer of the test matrix: each row of references/test-matrix.md
-that applies, sent the way a client sends it, in both protocol eras. Every write is
-read back from the stub's store; repeats are judged by the store, not by result text.
-"""
-
 from __future__ import annotations
 
 import http.server
@@ -200,8 +193,6 @@ class TestUnknownId:
 
 class TestReusedId:
     async def test_an_event_this_server_created_at_a_deleted_id_takes_changes_at_once(self, client, stub):
-        """Delete the 3pm, book a new one, then move it. The app gives the deleted id to the new event. Before the
-        fix each call below was refused until a read showed the new event, though create_event had just returned it."""
         async def deleted_then_given_back(day: str) -> str:
             slot = {"start": f"{day}T15:00:00", "end": f"{day}T16:00:00"}
             three_pm = (await ok(client, "create_event", NEW | slot))["event"]["id"]
@@ -234,7 +225,7 @@ class TestNotFoundAndMany:
                                              "start_time": "2027-02-01T09:00:00", "end_time": "2027-02-01T09:30:00"})
         result = await ok(client, "list_events", {"start": "2027-02-01", "end": "2027-02-01", "limit": 200})
         assert len(result["events"]) == 200 and result["omitted"] == 1000
-        assert len([p for p in stub.requests if p[1] == "/events/"]) >= 3  # paged past 500 rows
+        assert len([p for p in stub.requests if p[1] == "/events/"]) >= 3
 
 
 class TestRepeat:
@@ -251,7 +242,7 @@ class TestRepeat:
         await ok(client, "update_event", change)
         assert events(stub)[3] == after_first and len(events(stub)) == 3
         assert (after_first["start_time"], after_first["end_time"]) == ("2026-12-10T16:00:00", "2026-12-10T17:00:00")
-        assert after_first["checklist"] == '[{"text":"insurance card","done":false}]'  # untouched fields survive
+        assert after_first["checklist"] == '[{"text":"insurance card","done":false}]'
 
     async def test_cancel_occurrence_twice_is_one_skip(self, client, stub):
         await ok(client, "cancel_occurrence", {"event_id": "7", "date": "2026-12-11"})
@@ -278,8 +269,6 @@ class TestRepeat:
 
 class TestConcurrent:
     async def test_the_same_create_from_two_processes_at_once_is_one_record(self, stub):
-        """Two Claude clients mean two server processes. Without the shared lock file, about half of these
-        rounds ended with two events (measured: 5 of 10)."""
         for _ in range(5):
             stub.reset()
             statuses: list[str] = []
@@ -300,14 +289,11 @@ class TestConcurrent:
 
 class TestSlowChange:
     async def test_a_create_that_outlives_the_wait_is_made_once(self, stub):
-        """The app keeps working on a create after its caller hangs up (it infers a reminder before it commits).
-        Before the fix the timeout said "try again", the retry went out while the first create was in flight,
-        and the store ended with two events."""
         stub.slow[("POST", "/events/")] = 3.0
         async with Client(params(stub.url, LOOM_MCP_TIMEOUT="1")) as connected:
             first = await connected.call_tool("create_event", NEW)
             second = await connected.call_tool("create_event", NEW)
-            await anyio.sleep(4)  # every create still in flight lands by now
+            await anyio.sleep(4)
         assert len([e for e in events(stub).values() if e["title"] == "Team lunch"]) == 1
         assert [r for r in stub.requests if r == ("POST", "/events/")] == [("POST", "/events/")]
         text = first.content[0].text
@@ -350,7 +336,6 @@ class TestStoreFails:
         assert "internal error" in message and "Traceback" not in message
 
     async def test_another_program_on_the_port_is_named_as_such(self):
-        """Before the fix every tool answered "LoomAssist refused the change (HTTP 404)"."""
         class NotFoundHandler(http.server.BaseHTTPRequestHandler):
             def answer(self):
                 self.send_error(404)
@@ -383,8 +368,6 @@ class TestStoreFails:
 
 class TestUnreadableRows:
     async def test_rows_with_unreadable_times_are_named_and_the_rest_still_works(self, client, stub):
-        """Before the fix the 1969 row (an ICS import with an offset) made ten tools fail on Windows, and the
-        24:00 row vanished from every list while its hours were offered as free."""
         lunch = stub.state["events"][1]
         with stub.lock:
             stub.state["events"] += [
@@ -406,9 +389,6 @@ class TestUnreadableRows:
 @pytest.mark.skipif(sys.platform != "win32" or "TZ" in os.environ,
                     reason="Windows reads TZ in its C runtime; this run must itself be on the computer's zone")
 class TestTzOnWindows:
-    """Before the fix TZ=UTC put the server on UTC, and TZ=America/New_York on a zone "Ame" at UTC+00:00, while
-    LoomAssist keeps the computer's local time."""
-
     @pytest.mark.parametrize("tz", ["UTC", "America/New_York", "PST8PDT"])
     async def test_local_time_is_the_computer_s(self, stub, tz):
         from loom_mcp.timeutil import zone_label
@@ -427,7 +407,6 @@ class TestTzOnWindows:
 
 class TestReminderKept:
     async def test_a_location_change_adds_no_reminder(self, client, stub):
-        """Like an event from the app's ICS import, which stores no reminder."""
         with stub.lock:
             stub.state["events"][0] |= {"reminder_minutes": None, "reminder_source": None}
         await ok(client, "update_event", {"event_id": "3", "location": "Room 4"})
@@ -474,10 +453,7 @@ class TestPerDayTimes:
 
 class TestPutADateBack:
     async def test_a_cancelled_date_can_be_created_again(self, client, stub):
-        """Before the fix create_event answered already_exists and created nothing on an empty date."""
         await ok(client, "cancel_occurrence", {"event_id": "7", "date": "2026-12-07"})
-        # The app's conflict check still counts the series' stored first date. The refusal says so and does not
-        # send the model to find_free_time, which counts that date as free.
         refused = await err(client, "create_event", {"title": "Standup", "start": "2026-12-07T09:00:00",
                                                      "end": "2026-12-07T09:15:00", "calendar_id": "2"})
         assert "does not show" in refused and "Pick another time with find_free_time" not in refused
@@ -491,14 +467,11 @@ class TestPutADateBack:
 
 class TestRowsTheMathCannotUse:
     async def test_a_series_stored_with_a_far_end_does_not_break_the_other_tools(self, client, stub):
-        """An earlier update_event could store end 9999 on a series. Before the fix every list, search and
-        free-time call failed after that, and every later write reported an error after it was applied."""
         with stub.lock:
             stub.state["events"][2]["end_time"] = "9999-12-31T09:15:00"
         listed = await ok(client, "list_events", {"start": "2026-12-10", "end": "2026-12-11"})
         assert [e["event_id"] for e in listed["events"]] == ["3", "5"] and listed["unreadable_event_ids"] == ["7"]
         assert (await ok(client, "find_free_time", {"start": "2026-12-14", "end": "2026-12-14"}))["slots"]
-        # The app's conflict check sees the broken series running to 9999, so the move needs allow_conflicts.
         moved = await ok(client, "update_event", {"event_id": "5", "start": "2026-12-11T15:00:00",
                                                   "allow_conflicts": True})
         assert moved["status"] == "updated" and events(stub)[5]["start_time"] == "2026-12-11T15:00:00"
@@ -521,7 +494,7 @@ class TestProcess:
             await client.call_tool("drop_everything", {})
 
     def test_stdout_carries_only_protocol_and_the_process_exits_on_eof(self, stub):
-        stub.garbage = True  # forces the logged crash path
+        stub.garbage = True
         env = os.environ | {"LOOM_API_URL": stub.url, "LOOM_MCP_LOG": "DEBUG"}
         process = subprocess.Popen([sys.executable, "-m", "loom_mcp"], cwd=SERVER_DIR, env=env,
                                    stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.PIPE,
@@ -557,7 +530,6 @@ class TestProcess:
         assert any("tool list_calendars failed" in line for line in stderr)
 
     def test_a_request_the_sdk_cannot_read_still_gets_an_answer(self, stub):
-        """Before the fix a tools/call holding half an emoji (a lone surrogate) got no reply at all."""
         before = len(tasks(stub))
         process = subprocess.Popen([sys.executable, "-m", "loom_mcp"], cwd=SERVER_DIR,
                                    env=os.environ | {"LOOM_API_URL": stub.url}, stdin=subprocess.PIPE,
@@ -600,7 +572,6 @@ class TestProcess:
         ("LOOM_MCP_TIMEOUT", "1e300"), ("LOOM_MCP_TIMEOUT", "ten"),
     ])
     def test_refuses_a_setting_it_cannot_use_in_one_line(self, setting, value):
-        """Before the fix a bad log level printed a traceback, and nan, -1 and inf were taken as timeouts."""
         finished = subprocess.run([sys.executable, "-m", "loom_mcp"], cwd=SERVER_DIR,
                                   env=os.environ | {"LOOM_API_URL": "http://127.0.0.1:9", setting: value},
                                   stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)

@@ -1,19 +1,3 @@
-"""Run the server over stdio: `python -m loom_mcp`.
-
-Settings come from the environment:
-  LOOM_API_URL      LoomAssist's API, loopback only. Default http://127.0.0.1:8000.
-  LOOM_MCP_TIMEOUT  Seconds to wait for each read, and for each change before the tool
-                    says it may still be applied. Above 0, at most 3600. Default 10.
-  LOOM_MCP_LOG      Log level on stderr: DEBUG, INFO, WARNING, ERROR or CRITICAL. Default WARNING.
-
-A setting it cannot use stops it at start with exit code 2 and one line on stderr.
-On Windows a TZ variable is dropped: LoomAssist keeps the computer's local time, and
-Windows' C runtime would read TZ, misreading zone names such as America/New_York.
-
-stdout carries protocol messages only; logs go to stderr. The server starts even
-when LoomAssist is not running, and each tool says so until it is.
-"""
-
 from __future__ import annotations
 
 import ctypes
@@ -47,7 +31,7 @@ def _timeout(text: str) -> float:
         seconds = float(text)
     except ValueError:
         seconds = math.nan
-    if not 0 < seconds <= LONGEST_TIMEOUT:  # also refuses nan
+    if not 0 < seconds <= LONGEST_TIMEOUT:
         raise ValueError(f"LOOM_MCP_TIMEOUT must be a number of seconds above 0 and at most "
                          f"{LONGEST_TIMEOUT:g}. Got {text!r}.")
     return seconds

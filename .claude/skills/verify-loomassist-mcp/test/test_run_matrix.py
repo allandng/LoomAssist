@@ -1,11 +1,3 @@
-"""Prove run_matrix.py against the real MCP server process and mcp-server/tests/stub_api.py.
-
-    $env:LOOM_MCP_DIR = "C:/path/to/LoomAssist/mcp-server"     # default: <repo>/mcp-server
-    python .claude/skills/verify-loomassist-mcp/test/test_run_matrix.py
-
-Needs uv on PATH. The stub listens on a free loopback port, so nothing here touches port 8000 or a database.
-"""
-
 from __future__ import annotations
 
 import os
@@ -46,7 +38,6 @@ class Refusal(unittest.TestCase):
 @unittest.skipUnless((MCP_DIR / "loom_mcp").is_dir(), f"no mcp-server at {MCP_DIR}; set LOOM_MCP_DIR")
 class AgainstStub(unittest.TestCase):
     def setUp(self):
-        # Reports go to a folder of this test's own, not the %TEMP%\loom-verify home a live stack uses.
         self.out = tempfile.mkdtemp(prefix="verify-mcp-test-")
         self.addCleanup(shutil.rmtree, self.out, ignore_errors=True)
         self.stub = subprocess.Popen([sys.executable, str(MCP_DIR / "tests" / "stub_api.py")], stdin=subprocess.PIPE,

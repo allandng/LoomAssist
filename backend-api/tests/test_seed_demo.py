@@ -1,11 +1,3 @@
-"""
-seed_demo.py lays its demo week out on the week that holds today, or the
-day given in LOOM_SEED_TODAY. Each case seeds a throwaway database in a
-subprocess and reads the rows back.
-
-Run in isolation:
-    cd backend-api && pytest tests/test_seed_demo.py -v
-"""
 import os
 import sqlite3
 import subprocess
@@ -52,10 +44,10 @@ def assert_week_starts(days: dict[str, date], monday: date) -> None:
 
 
 @pytest.mark.parametrize("today, monday", [
-    ("2026-04-25", "2026-04-20"),  # Saturday: the layout the fixed date produced
-    ("2026-12-09", "2026-12-07"),  # Wednesday
-    ("2027-01-10", "2027-01-04"),  # Sunday ends a Monday-based week
-    ("2027-03-01", "2027-03-01"),  # Monday
+    ("2026-04-25", "2026-04-20"),
+    ("2026-12-09", "2026-12-07"),
+    ("2027-01-10", "2027-01-04"),
+    ("2027-03-01", "2027-03-01"),
 ])
 def test_events_land_in_the_week_of_the_seed_day(tmp_path, today, monday):
     r = seed(tmp_path, today)

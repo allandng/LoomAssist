@@ -664,12 +664,6 @@ class CloudSyncConfig(SQLModel, table=True):
     last_synced_at: Optional[str] = None              # ISO datetime of last successful run
 
 
-# --- LAST-MODIFIED STAMPING ---
-# Both sync paths (LAN exchange and the cloud engine) find local changes by
-# `last_modified`, but most routes that write these rows never set it, and the
-# event PUT round-trips a null over it. Stamping at flush makes every local
-# write count. A caller that assigns its own timestamp in the same flush (the
-# sync apply paths, carrying the remote one) keeps it.
 _STAMPED_MODELS = (Event, Calendar, Task)
 
 

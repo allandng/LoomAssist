@@ -41,14 +41,11 @@ def compute_autopilot_proposals(
     proposals: list[dict] = []
     overflow:  list[dict] = []
 
-    # Slots already proposed in this run, so tasks don't overlap each other
     local_busy: list[tuple[datetime, datetime]] = []
 
     for task in tasks:
         dur = task.estimated_minutes or 60
 
-        # Stored events are excluded by _find_free_slots_internal; drop the
-        # slots that collide with this run's earlier proposals.
         slots = _find_free_slots_internal(
             db, window_start, window_end, dur,
             working_hours_start, working_hours_end,

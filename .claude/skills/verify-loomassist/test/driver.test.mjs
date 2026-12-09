@@ -1,5 +1,3 @@
-// Drives the fixture page through the real driver in a real headless Chrome and reads the report back.
-// Run: node --test .claude/skills/verify-loomassist/test/
 import assert from 'node:assert/strict';
 import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import os from 'node:os';
@@ -16,7 +14,6 @@ const check = (caseId, label) => {
   return k;
 };
 
-// Runs cases of its own against the fixture server and returns them by name.
 async function runCases(cases) {
   const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-cases-test-'));
   try {
@@ -30,7 +27,6 @@ const checkOf = (c, label) => {
   return k;
 };
 
-// Every Chrome command has its own deadline (cdp.mjs). These caps catch anything else that waits.
 before(async () => {
   ({ server, base } = await startFixtureServer());
   outDir = mkdtempSync(path.join(os.tmpdir(), 'verify-driver-test-'));
@@ -199,7 +195,6 @@ describe('typing', () => {
   });
 });
 
-// Add item sits below the sheet's scrolling body, inside the window, where the footer is.
 describe('clicking a control that something covers', () => {
   const addItem = { role: 'button', name: 'Add item' };
   let cases;

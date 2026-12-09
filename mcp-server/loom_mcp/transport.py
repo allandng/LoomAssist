@@ -55,7 +55,6 @@ def _holds_half_a_character(value: Any) -> bool:
 
 
 def unanswered(problem: Exception) -> tuple[types.RequestId, types.ErrorData] | None:
-    """The id and error reply for a line that failed validation, when the line names a request."""
     if not isinstance(problem, ValidationError):
         return None
     frame = _frame(problem)
@@ -63,7 +62,7 @@ def unanswered(problem: Exception) -> tuple[types.RequestId, types.ErrorData] | 
         return None
     request_id = frame.get("id")
     if isinstance(request_id, bool) or not isinstance(request_id, (int, str)):
-        return None  # a notification, or an id no reply could carry
+        return None
     if _holds_half_a_character(frame):
         return request_id, types.ErrorData(code=types.INVALID_PARAMS, message=HALF_A_CHARACTER)
     if any(error["type"] == "json_invalid" for error in problem.errors()):
@@ -72,8 +71,6 @@ def unanswered(problem: Exception) -> tuple[types.RequestId, types.ErrorData] | 
 
 
 class AnswerUnreadable:
-    """A read stream that passes every item on, and first answers each unreadable request."""
-
     def __init__(self, read: ReadStream[SessionMessage | Exception], write: WriteStream[SessionMessage]):
         self._read, self._write = read, write
 

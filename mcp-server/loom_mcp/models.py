@@ -131,11 +131,6 @@ class TaskDraft(Frozen):
     estimated_minutes: int | None = None
 
 
-# ---------------------------------------------------------------- tool arguments
-#
-# Strict and closed: a string for a number, or an argument that does not exist,
-# is an error the model reads, not something coerced or ignored.
-
 ID_RULES = {"min_length": 1, "max_length": 64}
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=300)]
 Notes = Annotated[str, StringConstraints(max_length=5000)]
@@ -241,9 +236,6 @@ class CreateTaskArgs(Args):
 class CompleteTaskArgs(Args):
     task_id: str = arg("Id from list_tasks.", "7", **ID_RULES)
     completed: bool = arg("true marks the task done, false opens it again.", True, default=True)
-
-
-# ---------------------------------------------------------------- tool results
 
 
 class CalendarList(Frozen):

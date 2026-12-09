@@ -1,7 +1,3 @@
-// Plan runner: drives Chrome like a user (real mouse and key events) and checks what the user would see.
-// A plan is JSON: cases expanded over variants (theme@WxH), each a list of steps. A step is an action
-// (goto, click, dblclick, rightclick, type, press, hover, drag, scroll, wait, route, screenshot) or an
-// assertion ({ "expect": kind, ... }). See SKILL.md for the full step reference.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -14,7 +10,6 @@ export const LOCATOR_KEYS = ['role', 'text', 'css', 'label', 'placeholder', 'tes
 const ROLE_ALIASES = { button: ['button', 'toggleButton', 'popUpButton'] };
 
 export const stepKind = (s) => (s.expect ? `expect:${s.expect}` : ACTIONS.find((a) => a in s) ?? 'unknown');
-// "/source/flags" is a regex. Names and text match exactly otherwise; URL patterns are regex source either way.
 const REGEX_FORM = /^\/(.+)\/([dgimsuvy]*)$/s;
 const isRegex = (v) => typeof v === 'string' && REGEX_FORM.test(v);
 const fromForm = (v) => { const m = REGEX_FORM.exec(v); return new RegExp(m[1], m[2]); };
@@ -52,8 +47,6 @@ export function expandPlan(plan, { only, variants } = {}) {
 
 const stepApplies = (s, v) => !s.only || [].concat(s.only).some((t) => t === v.theme || t === v.size || t === v.key);
 
-// ---------------------------------------------------------------- page-side library
-// Every in-page call runs LIB first, so helpers are shared without touching the app's globals.
 const LIB = String.raw`
 const norm = (s) => String(s ?? '').replace(/\s+/g, ' ').trim();
 const rx = (v) => { const m = typeof v === 'string' && /^\/(.+)\/([dgimsuvy]*)$/s.exec(v); return m ? new RegExp(m[1], m[2]) : null; };
@@ -61,7 +54,6 @@ const matches = (v, s) => { const r = rx(v); return r ? r.test(s) : s === v; };
 const area = (r) => r.width * r.height;
 const vw = () => document.documentElement.clientWidth || innerWidth;
 const vh = () => document.documentElement.clientHeight || innerHeight;
-// A hidden native input styled through its label is seen and clicked through that label.
 const effective = (el) => {
   if (!(el instanceof Element)) return el;
   const r = el.getBoundingClientRect();
@@ -128,8 +120,6 @@ const coveredBy = (raw, x, y) => {
   if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return null;
   return describe(hit);
 };
-// The nearest box around el that a user could scroll, and the axes they could scroll it on. Below the page
-// only overflow auto or scroll counts, since nobody can scroll a box whose overflow is hidden.
 const userScroller = (el) => {
   for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
     const cs = getComputedStyle(a);
@@ -228,7 +218,6 @@ const findAll = (root, loc) => {
 
 const pageFn = (body) => `function(arg) { ${LIB}\n return (${body}).call(this, arg); }`;
 
-// ---------------------------------------------------------------- keys
 const NAMED_KEYS = {
   Enter: [13, 'Enter', '\r'], Escape: [27, 'Escape'], Tab: [9, 'Tab'], Backspace: [8, 'Backspace'], Delete: [46, 'Delete'],
   ArrowLeft: [37, 'ArrowLeft'], ArrowUp: [38, 'ArrowUp'], ArrowRight: [39, 'ArrowRight'], ArrowDown: [40, 'ArrowDown'],
@@ -264,7 +253,6 @@ export function parseKey(combo) {
   return { key: ch, code, vk, text: modifiers & 7 ? undefined : ch, modifiers };
 }
 
-// ---------------------------------------------------------------- one page session
 class Page {
   constructor(conn, sessionId, opts) {
     this.conn = conn; this.sessionId = sessionId; this.opts = opts;
@@ -352,7 +340,6 @@ class Page {
     const r = await this.send('Runtime.evaluate', { expression: 'document' });
     return r.result.objectId;
   }
-  // Every element matching the locator, in document order, as object ids.
   async findAll(loc) {
     let rootId = await this.documentObject();
     if (loc.within) {
@@ -379,7 +366,7 @@ class Page {
       }
       const out = [];
       for (const backendNodeId of ids) {
-        try { out.push((await this.send('DOM.resolveNode', { backendNodeId })).object.objectId); } catch { /* node went away */ }
+        try { out.push((await this.send('DOM.resolveNode', { backendNodeId })).object.objectId); } catch {}
       }
       if (roles.length > 1 && out.length > 1) {
         const r = await this.send('Runtime.callFunctionOn', {
@@ -415,9 +402,6 @@ class Page {
     await this.send('Input.dispatchKeyEvent', { type: k.text ? 'keyDown' : 'rawKeyDown', ...base, ...(k.text ? { text: k.text, unmodifiedText: k.text } : {}) });
     await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
   }
-  // Scroll into view only when needed, then return a point a click would land on, or why it cannot.
-  // A covered point gets one more look after the scroll a user would make, which reaches a control under
-  // a sheet's footer. A scrim stays on top and still fails. A "through" click wants its cover, so it never scrolls.
   async pointFor(id, { through = false } = {}) {
     await this.call(id, `function() { const el = effective(this); const r = el.getBoundingClientRect();
       if (r.top < 0 || r.left < 0 || r.bottom > vh() || r.right > vw()) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }`);
@@ -431,15 +415,12 @@ class Page {
 }
 const stripWithin = (loc) => { const { within, ...rest } = loc; void within; return rest; };
 
-// ---------------------------------------------------------------- actions
 async function target(page, loc, timeout) {
   const found = await page.waitVisible(loc, timeout);
   if (!found.length) throw new Error(`no visible element for ${describeLocator(loc)}`);
   return found[0];
 }
 
-// "through" clicks the element's spot even when another element covers it, the way a user clicks a
-// calendar slot that sits under the day columns. The covering element gets the event.
 async function clickAt(page, loc, { button = 'left', count = 1, through = false }, timeout) {
   await clickId(page, await target(page, loc, timeout), loc, { button, count, through });
 }
@@ -454,8 +435,6 @@ async function clickId(page, id, loc, { button = 'left', count = 1, through = fa
   }
 }
 
-// A click with "all" clicks each visible match in turn until none is left, and none at all is fine:
-// the way a user closes however many warnings the day brought. A match still there after 20 clicks fails.
 async function clickEvery(page, loc) {
   for (let i = 0; ; i++) {
     const found = await page.findVisible(loc);
@@ -474,7 +453,6 @@ async function runAction(page, s, ctx) {
     const r = await page.send('Page.navigate', { url });
     if (r.errorText) throw new Error(`navigation to ${url} failed: ${r.errorText}`);
     await loaded;
-    // "after" caps the wait for the network to go quiet, so a check can see a held request's loading state.
     await page.idle(400, s.after ?? 10000);
     await sleep(s.settle ?? ctx.plan.settle ?? 300);
     return;
@@ -490,8 +468,6 @@ async function runAction(page, s, ctx) {
   } else if ('type' in s) {
     if (s.into) await clickAt(page, s.into, {}, t);
     if (s.clear) await page.evaluate(`(() => { const a = document.activeElement; if (a && a.select) a.select(); else document.execCommand('selectAll'); })()`);
-    // A character on the US keyboard is its key, with Shift where the keyboard needs it. Anything else
-    // (an accented letter, an emoji) arrives as text, the way an input method delivers it.
     for (const ch of String(s.type)) {
       const k = US_KEYS[ch];
       if (ch === '\n') await page.key(parseKey('Enter'));
@@ -559,7 +535,6 @@ async function capture(page, ctx, name) {
   ctx.shots.push(path.relative(ctx.outDir, file));
 }
 
-// ---------------------------------------------------------------- assertions
 const countOk = (n, s) => (s.count !== undefined ? n === s.count : n >= (s.min ?? 1)) && (s.max === undefined || n <= s.max);
 const countWant = (s) => (s.count !== undefined ? `exactly ${s.count}` : `at least ${s.min ?? 1}${s.max !== undefined ? ` and at most ${s.max}` : ''}`);
 function textOk(actual, s) {
@@ -681,8 +656,6 @@ async function runExpect(page, s, ctx) {
   return r;
 }
 
-// ---------------------------------------------------------------- case and plan runners
-// Move the page's clock to another calendar day, keeping the time of day and letting it run.
 export function clockShiftMs(day, now = new Date()) {
   if (!day) return 0;
   const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
@@ -783,7 +756,6 @@ export function formatCase(e) {
   return lines.join('\n');
 }
 
-// Run plans in one Chrome, one fresh browser context per case. Writes report.json and summary.txt.
 export async function runPlans(plans, { outDir, base, chromePath, headless = true, only, variants, profileDir, clockDate, log = (s) => console.log(s) }) {
   const shotsDir = path.join(outDir, 'shots');
   mkdirSync(shotsDir, { recursive: true });

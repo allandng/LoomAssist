@@ -30,8 +30,6 @@ def raw_event(id: int, **fields) -> dict:
 
 
 class FakeApi:
-    """Answers like the LoomAssist API and records every request."""
-
     def __init__(self, events=(), tasks=(), calendars=()):
         self.events = list(events)
         self.tasks = list(tasks)
@@ -78,7 +76,6 @@ class FakeApi:
         if key == ("GET", "/tasks/"):
             return httpx.Response(200, json=self.tasks)
         if key == ("POST", "/tasks/"):
-            # As fixed in 52b5c11: event_id <= 0 always creates; due_date is stored.
             event_id = body.get("event_id") or 0
             pinned = next((t for t in self.tasks if event_id > 0 and t["event_id"] == event_id), None)
             if pinned:
@@ -143,7 +140,7 @@ class TestReadEvents:
     def test_rows_that_cannot_be_read_are_counted_by_id_and_the_rest_still_list(self):
         api = FakeApi(events=[raw_event(1, start_time="garbage"), raw_event(2),
                               raw_event(3, end_time="2026-12-11T24:00:00"),
-                              raw_event(4, start_time="0001-01-01T00:00:00+05:00"),  # converts to year 0
+                              raw_event(4, start_time="0001-01-01T00:00:00+05:00"),
                               raw_event(5, start_time=None), raw_event(6, start_time={"at": 9}),
                               raw_event(7, is_recurring=True, recurrence_days="1", per_day_times=[1, 2])])
         rows = backend_for(api).list_events()
@@ -152,7 +149,6 @@ class TestReadEvents:
 
     @pytest.mark.skipif(sys.platform != "win32", reason="Windows cannot convert an aware time before 1970")
     def test_an_aware_time_before_1970_is_unreadable_on_windows(self):
-        """An ICS import stores the offset. Before the fix, astimezone raised OSError and ten tools failed."""
         api = FakeApi(events=[raw_event(1, start_time="1969-07-20T20:17:00+00:00",
                                         end_time="1969-07-20T21:17:00+00:00"), raw_event(2)])
         rows = backend_for(api).list_events()
@@ -206,8 +202,6 @@ class TestWriteEvents:
 
     @pytest.mark.parametrize("source", [None, "none", "inferred"])
     def test_replace_holds_an_empty_reminder(self, source):
-        """The PUT infers a reminder when minutes are null and the source is not "user". Before the fix a
-        location change gave an event imported with no reminder a 30-minute one."""
         api = FakeApi(events=[raw_event(5, reminder_minutes=None, reminder_source=source)])
         backend = backend_for(api)
         backend.replace_event(backend.get_event("5").model_copy(update={"location": "Room 4"}))
@@ -225,7 +219,6 @@ class TestWriteEvents:
         assert saved.event.title == "Moved" and saved.dependents == ("9",)
 
     def test_replace_clears_a_missed_mark_as_the_editor_s_save_does(self):
-        """Before the fix a moved event stayed on the app's missed list."""
         api = FakeApi(events=[raw_event(5, missed_at="2026-12-02T08:00:00")])
         backend = backend_for(api)
         backend.replace_event(backend.get_event("5").model_copy(update={"start": datetime(2026, 12, 14, 9),
@@ -320,15 +313,13 @@ class TestTasks:
 
 
 class TestAnotherProgram:
-    """Before the fix a 404 from another program on the port read "LoomAssist refused the change", even for a read."""
-
     @staticmethod
     def other(answer: httpx.Response) -> HttpBackend:
         return HttpBackend("http://127.0.0.1:8000", transport=httpx.MockTransport(lambda request: answer))
 
     @pytest.mark.parametrize("answer", [
         httpx.Response(404, text="<html><body>404 Not Found</body></html>"),
-        httpx.Response(404, json={"detail": "Not Found"}),  # a web app without LoomAssist's routes
+        httpx.Response(404, json={"detail": "Not Found"}),
         httpx.Response(404, text=""),
     ])
     @pytest.mark.parametrize("call", [
@@ -397,13 +388,12 @@ class TestErrors:
          lambda b: b.set_task_completed("1", True)),
     ])
     def test_a_change_whose_answer_cannot_be_read_says_it_was_made(self, key, answer, write):
-        """Before the fix each of these raised an error, or crashed, after LoomAssist had made the change."""
         api = FakeApi(events=[raw_event(1, is_recurring=True, recurrence_days="1")],
                       tasks=[{"id": 1, "event_id": 0, "note": "x", "is_complete": False, "status": "backlog",
                               "priority": "low"}])
         backend = backend_for(api)
         if key == ("PUT", "/events/1"):
-            backend.get_event("1")  # replace_event reads the row first; only the PUT's answer is broken
+            backend.get_event("1")
         api.override[key] = answer
         with pytest.raises(Applied) as caught:
             write(backend)
@@ -459,7 +449,6 @@ class TestErrors:
 class TestIds:
     @pytest.mark.parametrize("bad", ["²", "٣", "9" * 30, str(2**63), "-1", "1.0", " 1"])
     def test_an_id_the_api_cannot_take_sends_nothing_and_is_not_found(self, bad):
-        """A superscript digit passed str.isdigit and int() then raised; a 30-digit id made the app answer 500."""
         api = FakeApi(events=[raw_event(1)], tasks=[{"id": 1, "event_id": 0, "note": "x", "is_complete": False,
                                                      "status": "backlog", "priority": "low"}])
         backend = backend_for(api)

@@ -102,8 +102,6 @@ class Deps:
 Outcome = tuple[str, BaseModel]
 
 
-# ---------------------------------------------------------------- shared steps
-
 def _plural(count: int, word: str) -> str:
     return f"{count} {word}{'' if count == 1 else 's'}"
 
@@ -268,8 +266,6 @@ def _left_out(omitted: int) -> str:
     return f" {omitted} more were left out; narrow the window or raise limit." if omitted else ""
 
 
-# ---------------------------------------------------------------- reads
-
 def list_calendars(d: Deps, a: ListCalendarsArgs) -> Outcome:
     calendars = d.backend.list_calendars()
     return f"{_plural(len(calendars), 'calendar')}.", CalendarList(calendars=calendars)
@@ -364,8 +360,6 @@ def list_tasks(d: Deps, a: ListTasksArgs) -> Outcome:
     return summary, TaskList(tasks=rows, omitted=omitted)
 
 
-# ---------------------------------------------------------------- writes
-
 def create_event(d: Deps, a: CreateEventArgs) -> Outcome:
     start, end = _event_times(a.start, a.end, a.all_day)
     _require_calendar(d, a.calendar_id)
@@ -419,7 +413,7 @@ def update_event(d: Deps, a: UpdateEventArgs) -> Outcome:
     saved = d.backend.replace_event(updated)
     with _after(f"Updated event {event.id}"):
         moved = (saved.event.start, saved.event.end) != (event.start, event.end)
-        listed = {row.id for row in stored.events} | set(stored.unreadable)  # the app also names tombstoned rows
+        listed = {row.id for row in stored.events} | set(stored.unreadable)
         left = [dependent for dependent in saved.dependents if moved and dependent in listed]
         summary = (f"Updated event {event.id}: now {_span(saved.event)} in calendar {saved.event.calendar_id}. "
                    f"Changed: {', '.join(changed)}.")
@@ -437,7 +431,7 @@ def delete_event(d: Deps, a: DeleteEventArgs) -> Outcome:
     try:
         event: Event | None = _event_to_change(d, event_id)
         repeats = event.repeats is not None
-    except UnreadableEvent as row:  # its times cannot be read, but it can still go
+    except UnreadableEvent as row:
         event, repeats = None, row.repeats
     if repeats and not a.entire_series:
         raise ToolFailure(f"Event {event_id} repeats. To remove one date call cancel_occurrence with that date. "
@@ -511,7 +505,7 @@ def complete_task(d: Deps, a: CompleteTaskArgs) -> Outcome:
     if current is None:
         raise ToolFailure(missing)
     word = "done" if a.completed else "open"
-    if current.completed == a.completed:  # reopening a task in progress would send it back to the backlog
+    if current.completed == a.completed:
         summary = f"Task {current.id} is already {word} (status {current.status}). Nothing changed."
         return summary, TaskChange(summary=summary, task=current)
     try:
@@ -521,8 +515,6 @@ def complete_task(d: Deps, a: CompleteTaskArgs) -> Outcome:
     summary = f"Marked task {task.id} {word}."
     return summary, TaskChange(summary=summary, task=task)
 
-
-# ---------------------------------------------------------------- registry
 
 READ = types.ToolAnnotations(read_only_hint=True, open_world_hint=False)
 
@@ -638,8 +630,6 @@ SPECS: tuple[Spec, ...] = (
 TOOL_NAMES = tuple(spec.name for spec in SPECS)
 
 
-# ---------------------------------------------------------------- validation and dispatch
-
 def _clean(node: Any) -> Any:
     """Tidy a pydantic schema for a model to read: drop titles, and show `X | None` as plain `X`."""
     if isinstance(node, list):
@@ -732,7 +722,7 @@ def _run(spec: Spec, deps: Deps, arguments: dict[str, Any]) -> types.CallToolRes
             summary, result = spec.handler(deps, parsed)
         else:
             summary, result = _change(spec, deps, parsed)
-    except Applied as applied:  # made, so not an error; the summary says it could not be read back
+    except Applied as applied:
         if spec.applied is None:
             return _error(str(applied))
         summary = str(applied)
