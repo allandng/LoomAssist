@@ -109,11 +109,11 @@ export function AssignmentsTab({ course, assignments, loading, error, onReload, 
         {!loading && !error && rows.length > 0 && (
           <div role="table" aria-label="Assignments" className={styles.table}>
             <div role="row" className={[styles.tr, styles.thead].join(' ')}>
-              <span role="columnheader" className={styles.th}>Assignment</span>
-              <span role="columnheader" className={styles.th}>Due</span>
-              <span role="columnheader" className={styles.th}>Category</span>
-              <span role="columnheader" className={[styles.th, styles.numeric].join(' ')}>Score</span>
-              <span role="columnheader" className={styles.th}><span className="sr-only">Actions</span></span>
+              <span role="columnheader" className={[styles.th, styles.cellTitle].join(' ')}>Assignment</span>
+              <span role="columnheader" className={[styles.th, styles.cellDue, styles.thStacked].join(' ')}>Due</span>
+              <span role="columnheader" className={[styles.th, styles.cellCat, styles.thStacked].join(' ')}>Category</span>
+              <span role="columnheader" className={[styles.th, styles.numeric, styles.cellScore].join(' ')}>Score</span>
+              <span role="columnheader" className={[styles.th, styles.cellActions].join(' ')}><span className="sr-only">Actions</span></span>
             </div>
             {rows.map(a => {
               const graded = isGraded(a);
@@ -121,26 +121,26 @@ export function AssignmentsTab({ course, assignments, loading, error, onReload, 
               const pct = scorePercent(a);
               return (
                 <div role="row" key={a.id} className={[styles.tr, graded ? styles.trGraded : '', due.overdue ? styles.trOverdue : ''].join(' ')}>
-                  <span role="cell" className={styles.tdTitle}>
+                  <span role="cell" className={[styles.tdTitle, styles.cellTitle].join(' ')}>
                     <span className={[styles.statusDot, graded ? styles.statusDone : due.overdue ? styles.statusOverdue : ''].join(' ')} aria-hidden="true">
                       {graded && <Icon d={Icons.check} size={10} strokeWidth={3} />}
                     </span>
                     <span className={styles.titleText}>{a.title}</span>
                     {a.event_id != null && <Icon d={Icons.calendar} size={12} className={styles.linkedIcon} aria-label="On the calendar" />}
                   </span>
-                  <span role="cell">
+                  <span role="cell" className={styles.cellDue}>
                     <Badge tone={due.tone} size="sm" outline={due.tone === 'neutral'} title={a.due_date}>{due.label}</Badge>
                   </span>
-                  <span role="cell">
+                  <span role="cell" className={styles.cellCat}>
                     {a.weight_category
                       ? <Badge tone="neutral" size="sm">{a.weight_category}</Badge>
                       : <span className={styles.dim}>Unweighted</span>}
                   </span>
-                  <span role="cell" className={[styles.numeric, styles.mono].join(' ')}>
+                  <span role="cell" className={[styles.numeric, styles.mono, styles.cellScore].join(' ')}>
                     {scoreLabel(a)}
                     {pct != null && <span className={styles.pct}>{pct}%</span>}
                   </span>
-                  <span role="cell" className={styles.rowActions}>
+                  <span role="cell" className={[styles.rowActions, styles.cellActions].join(' ')}>
                     <IconButton size="sm" icon={Icons.pencil} label="Edit assignment" onClick={() => setForm({ mode: 'edit', assignment: a })} />
                     <IconButton size="sm" icon={Icons.trash} label="Delete assignment" disabled={deletingId === a.id} onClick={() => handleDelete(a)} />
                   </span>

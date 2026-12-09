@@ -82,6 +82,10 @@
   gap: var(--space-5);
 }
 
+@container (max-width: 640px) {
+  .detailInner { padding-inline: var(--space-5); }
+}
+
 .detailHead {
   display: flex;
   align-items: flex-end;
