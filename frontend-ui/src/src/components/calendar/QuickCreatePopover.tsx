@@ -66,8 +66,14 @@ export function QuickCreatePopover({
   const [calendarId, setCalendarId] = useState<number>(
     defaultTimelineId || timelines[0]?.id || 0,
   );
-  // End can shift when a template with a duration is applied.
+  // End can shift when a template with a duration is applied, and follows a
+  // new selection made while the card stays open.
   const [endDate, setEndDate] = useState<Date>(end);
+  const [prevEnd, setPrevEnd] = useState<Date>(end);
+  if (end.getTime() !== prevEnd.getTime()) {
+    setPrevEnd(end);
+    setEndDate(end);
+  }
   const [busy, setBusy] = useState(false);
   const [pos, setPos] = useState<{ top: number; left: number }>({
     top: anchor.top,
@@ -92,9 +98,14 @@ export function QuickCreatePopover({
     (inputRef.current ?? newTimelineRef.current)?.focus();
   }, []);
 
-  // Click-outside closes (discard). mousedown so it beats the input blur.
+  // Click-outside closes (discard), but only while the title is empty: a
+  // stray click must not throw away typed text. Esc and Discard still close.
+  // mousedown so it beats the input blur.
+  const titleRef = useRef(title);
+  useEffect(() => { titleRef.current = title; }, [title]);
   useEffect(() => {
     function onDown(e: MouseEvent) {
+      if (titleRef.current.trim()) return;
       if (ref.current && !ref.current.contains(e.target as Node)) onDiscard();
     }
     window.addEventListener('mousedown', onDown, true);
