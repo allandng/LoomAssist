@@ -22,6 +22,7 @@ from core.deps import get_db
 from database import models
 from services.exam_cluster import detect_exam_clusters as _detect_exam_clusters
 from services.scheduling.autopilot import compute_autopilot_proposals
+from services.scheduling.conflicts import parse_local
 from services.scheduling.duration_stats import compute_duration_stats
 from services.scheduling.find_free import _find_free_slots_internal
 from services.scheduling.procrastination import compute_procrastination_warnings
@@ -45,8 +46,8 @@ class FindFreeRequest(BaseModel):
 def find_free_slots(req: FindFreeRequest, db: Session = Depends(get_db)):
     """Return up to 5 free slots of duration_minutes within the search window."""
     try:
-        search_start = datetime.fromisoformat(req.window_start)
-        search_end   = datetime.fromisoformat(req.window_end)
+        search_start = parse_local(req.window_start)
+        search_end   = parse_local(req.window_end)
     except ValueError:
         raise HTTPException(status_code=422,
             detail={"error": {"code": "invalid_window",
@@ -60,8 +61,8 @@ def find_free_slots(req: FindFreeRequest, db: Session = Depends(get_db)):
     busy = []
     for ev in events:
         try:
-            ev_s = datetime.fromisoformat(ev.start_time)
-            ev_e = datetime.fromisoformat(ev.end_time)
+            ev_s = parse_local(ev.start_time)
+            ev_e = parse_local(ev.end_time)
         except ValueError:
             continue
         if ev_s < search_end and ev_e > search_start:
@@ -124,8 +125,8 @@ class AutopilotResponse(BaseModel):
 @router.post("/schedule/autopilot", response_model=AutopilotResponse)
 def run_autopilot(req: AutopilotRequest, db: Session = Depends(get_db)):
     try:
-        window_start = datetime.fromisoformat(req.window_start)
-        window_end   = datetime.fromisoformat(req.window_end)
+        window_start = parse_local(req.window_start)
+        window_end   = parse_local(req.window_end)
     except ValueError:
         raise HTTPException(status_code=422, detail={"error": {"code": "invalid_window"}})
 

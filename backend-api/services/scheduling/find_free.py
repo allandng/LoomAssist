@@ -11,6 +11,7 @@ from datetime import datetime, timedelta
 from sqlalchemy.orm import Session
 
 from database import models
+from services.scheduling.conflicts import parse_local
 
 
 def _find_free_slots_internal(
@@ -27,8 +28,8 @@ def _find_free_slots_internal(
     busy: list[tuple[datetime, datetime]] = []
     for ev in events:
         try:
-            ev_s = datetime.fromisoformat(ev.start_time)
-            ev_e = datetime.fromisoformat(ev.end_time)
+            ev_s = parse_local(ev.start_time)
+            ev_e = parse_local(ev.end_time)
         except ValueError:
             continue
         if ev_s < window_end and ev_e > window_start:
