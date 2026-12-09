@@ -1,4 +1,6 @@
 .bar {
+  container: topbar / inline-size;
+  position: relative;
   height: var(--topbar-h);
   display: flex;
   align-items: center;
@@ -15,6 +17,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-4);
+  flex: 0 1 auto;
   min-width: 0;
 }
 
@@ -30,7 +33,9 @@
   background: transparent;
   color: var(--text-main);
   cursor: pointer;
-  min-width: 0;
+  flex: 0 1 auto;
+  /* The title shrinks last and never below a short month name. */
+  min-width: calc(var(--space-8) * 3);
   transition: background var(--motion-fast) var(--ease-standard);
 }
 .dateTitle:hover { background: var(--bg-hover); }
@@ -93,7 +98,8 @@
   border: 1px solid var(--border);
   border-radius: var(--radius-md);
   cursor: text;
-  flex-shrink: 0;
+  flex: 0 1 auto;
+  min-width: 160px;
   transition: border-color var(--motion-fast) var(--ease-standard), box-shadow var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard);
 }
 .searchWrap:hover { border-color: var(--border-strong); }
@@ -117,62 +123,19 @@
 }
 .searchInput::placeholder { color: var(--text-dim); }
 .searchInput::-webkit-search-cancel-button { display: none; }
+.searchKbd { display: contents; }
 
-/* ── AI quick-add ────────────────────────────────────────────────────────── */
-.aiBar {
-  display: flex;
-  align-items: center;
-  gap: var(--space-3);
-  width: 240px;
-  height: 32px;
-  padding: 0 var(--space-3);
-  background: var(--bg-subtle);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: border-color var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard);
-}
-.aiBar:hover { border-color: var(--border-strong); background: var(--bg-elevated); }
-.aiBar:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-.aiBarActive,
-.aiBarActive:hover { border-color: var(--error); background: var(--error-soft); }
-
-.micBubble {
-  width: var(--space-6);
-  height: var(--space-6);
-  border-radius: var(--radius-full);
-  background: var(--accent-soft);
-  color: var(--accent-text);
-  display: grid;
-  place-items: center;
-  flex-shrink: 0;
-}
-.micBubbleActive {
-  background: var(--error);
-  color: var(--text-on-accent);
-  animation: micPulse 1.2s var(--ease-standard) infinite;
-}
+/* ── AI by voice ─────────────────────────────────────────────────────────── */
+.micActive,
+.micActive:hover { background: var(--error-soft); color: var(--error); }
+.micActive { animation: micPulse var(--motion-pulse) var(--ease-standard) infinite; }
 @keyframes micPulse {
   0%, 100% { box-shadow: 0 0 0 0 var(--error-soft); }
-  50%      { box-shadow: 0 0 0 6px var(--error-soft); }
+  50%      { box-shadow: 0 0 0 4px var(--error-soft); }
 }
 @media (prefers-reduced-motion: reduce) {
-  .micBubbleActive { animation: none; }
+  .micActive { animation: none; }
 }
-
-.aiPrompt {
-  flex: 1;
-  min-width: 0;
-  font-size: var(--text-sm);
-  color: var(--text-dim);
-  text-align: left;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-.aiExample { color: var(--text-muted); }
-.aiListening { color: var(--error); font-weight: 500; }
 
 /* ── Bell ────────────────────────────────────────────────────────────────── */
 .bellWrap { position: relative; flex-shrink: 0; }
@@ -201,4 +164,40 @@
   align-items: center;
   gap: var(--space-2);
   flex-shrink: 0;
+}
+
+/* ── Narrow bars ─────────────────────────────────────────────────────────── */
+/* 1280 window with the full sidebar: the segmented key hints go first. They
+   stay in aria-keyshortcuts and the shortcut sheet. */
+@container topbar (max-width: 1200px) {
+  .viewSwitcher kbd { display: none; }
+}
+
+/* Search folds to an icon. The input stays in the DOM, so "/" and Tab still
+   reach it, and it opens over the right cluster while it has focus. */
+@container topbar (max-width: 1100px) {
+  .searchWrap {
+    width: 32px;
+    min-width: 32px;
+    padding: 0;
+    justify-content: center;
+    gap: 0;
+    background: transparent;
+    border-color: transparent;
+    cursor: pointer;
+  }
+  .searchWrap:hover:not(:focus-within) { background: var(--bg-hover); border-color: transparent; }
+  .searchWrap .searchInput { flex: 0 0 0; width: 0; }
+  .searchWrap .searchKbd { display: none; }
+  .searchWrap:focus-within {
+    position: absolute;
+    right: var(--space-5);
+    z-index: 1;
+    width: min(320px, calc(100cqw - var(--space-7) * 2));
+    padding: 0 var(--space-3);
+    gap: var(--space-3);
+    justify-content: flex-start;
+    cursor: text;
+  }
+  .searchWrap:focus-within .searchInput { flex: 1; width: auto; }
 }
