@@ -1,10 +1,9 @@
 import { useCallback, useEffect, useMemo, useState, Fragment } from 'react';
-import { Card, CardHeader, CardBody, Button, Badge, Kbd } from '../ui';
+import { Card, CardHeader, CardBody, Button, Badge, Kbd, confirm } from '../ui';
 import {
-  loadKeybinds, saveKeybind, resetKeybinds, KEYBIND_DEFAULTS,
+  loadKeybinds, saveKeybind, resetKeybinds, formatKeyParts, KEYBIND_DEFAULTS,
   type KeybindAction, type KeybindDef, type KeybindContext,
 } from '../../lib/keybindConfig';
-import { modKey } from './util';
 import styles from './settings.module.css';
 
 const CONTEXTS: KeybindContext[] = ['Global', 'Calendar'];
@@ -14,16 +13,6 @@ const KEY_LABELS: Record<string, string> = {
   arrowright: '→', arrowleft: '←', arrowup: '↑', arrowdown: '↓',
   ' ': 'Space', delete: 'Del', backspace: '⌫', escape: 'Esc', enter: '↵', tab: 'Tab',
 };
-
-function keyParts(def: KeybindDef): string[] {
-  const parts: string[] = [];
-  if (def.ctrl)  parts.push('Ctrl');
-  if (def.meta)  parts.push(modKey());
-  if (def.shift) parts.push('Shift');
-  const k = def.key.toLowerCase();
-  parts.push(KEY_LABELS[k] ?? def.label ?? def.key.toUpperCase());
-  return parts;
-}
 
 function signature(def: KeybindDef): string {
   return `${def.ctrl ? 'c' : ''}${def.meta ? 'm' : ''}${def.shift ? 's' : ''}|${def.key.toLowerCase()}`;
@@ -81,6 +70,17 @@ export function KeyboardSection() {
   const conflicts = useMemo(() => findConflicts(keybinds), [keybinds]);
   const changedCount = ALL_ACTIONS.filter(a => signature(keybinds[a]) !== signature(KEYBIND_DEFAULTS[a])).length;
 
+  async function resetAll() {
+    setCapturing(null);
+    const ok = await confirm({
+      title: 'Reset all shortcuts?',
+      description: `Your ${changedCount === 1 ? 'custom shortcut goes' : `${changedCount} custom shortcuts go`} back to the defaults.`,
+      confirmLabel: 'Reset',
+      destructive: true,
+    });
+    if (ok) resetKeybinds();
+  }
+
   return (
     <Card as="section" id="keybindings" flush aria-labelledby="settings-keyboard-title">
       <CardHeader
@@ -89,7 +89,7 @@ export function KeyboardSection() {
         actions={
           <>
             {conflicts.size > 0 && <Badge tone="warning" dot>{conflicts.size} conflicting</Badge>}
-            <Button size="sm" variant="ghost" disabled={changedCount === 0} onClick={() => { resetKeybinds(); setCapturing(null); }}>
+            <Button size="sm" variant="ghost" disabled={changedCount === 0} onClick={resetAll}>
               Reset to defaults
             </Button>
           </>
@@ -119,7 +119,7 @@ export function KeyboardSection() {
                     {isCapturing ? (
                       <span className={styles.kbCapture}>Press a key…</span>
                     ) : (
-                      keyParts(def).map((p, i) => (
+                      formatKeyParts(def).map((p, i) => (
                         <Fragment key={i}>
                           {i > 0 && <span className={styles.kbPlus} aria-hidden="true">+</span>}
                           <Kbd>{p}</Kbd>
