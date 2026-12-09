@@ -83,8 +83,12 @@
   max-width: 100%;
 }
 
+/* "More options", Discard and Create are wider than the popover in most
+   locales, so Discard and Create wrap onto a second line at the right
+   instead of running out of the popover. */
 .footer {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: var(--space-3);
@@ -95,6 +99,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-2);
+  margin-left: auto;
 }
 
 .noTlText {
