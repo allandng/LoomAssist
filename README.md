@@ -118,6 +118,17 @@ A ground-up UI/UX rebuild informed by Mobbin research across the best calendar a
 
 ---
 
+## 🤖 Use it from Claude (MCP server)
+
+`mcp-server/` is an optional [Model Context Protocol](https://modelcontextprotocol.io) server. With it, Claude can read and edit this calendar: list and search events, add, move and delete them, cancel one date of a repeating event, find free time, and add or finish tasks. It is a thin adapter over the same local HTTP API the app uses, so its writes go through the same checks as the event editor, including the conflict check. It never opens the database file.
+
+- **Off unless you register it.** Nothing in the app starts the server. It runs only while a client you registered it with has it open: Claude Code, which asks before it enables the server from `.mcp.json`, or Claude Desktop, after you add it to its config file. LoomAssist must be running for the tools to work.
+- **What the tools return is sent to Claude.** Event titles, times, descriptions, locations, calendar names and task text become part of the conversation. With Claude Code or Claude Desktop that conversation goes to Anthropic. Do not connect the server if your calendar holds anything you would not paste into a chat.
+
+Setup for Claude Code and Claude Desktop, the tool list and the limits are in [mcp-server/README.md](mcp-server/README.md).
+
+---
+
 ## 🛠️ Tech Stack
 
 ### Backend (`backend-api/`)
