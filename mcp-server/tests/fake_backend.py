@@ -4,8 +4,8 @@ from __future__ import annotations
 
 from datetime import date, datetime, timedelta
 
-from loom_mcp.backend import BackendError, NotFound, Rejected
-from loom_mcp.models import Calendar, Conflict, Event, EventDraft, Recurrence, Task, TaskDraft
+from loom_mcp.backend import BackendError, NotFound, Rejected, UnreadableEvent
+from loom_mcp.models import Calendar, Conflict, Event, EventDraft, EventRows, Recurrence, Task, TaskDraft
 
 
 class FakeBackend:
@@ -14,6 +14,8 @@ class FakeBackend:
         self.events: dict[str, Event] = {}
         self.tasks: dict[str, Task] = {}
         self.fail_with: Exception | None = None
+        self.unreadable: dict[str, bool] = {}
+        """Stored rows whose times cannot be read: id to whether the row repeats."""
         self._next = 100
 
     def _new_id(self) -> str:
@@ -43,12 +45,14 @@ class FakeBackend:
         self._check()
         return list(self.calendars.values())
 
-    def list_events(self) -> list[Event]:
+    def list_events(self) -> EventRows:
         self._check()
-        return list(self.events.values())
+        return EventRows(events=list(self.events.values()), unreadable=tuple(self.unreadable))
 
     def get_event(self, event_id: str) -> Event | None:
         self._check()
+        if event_id in self.unreadable:
+            raise UnreadableEvent(event_id, self.unreadable[event_id])
         return self.events.get(event_id)
 
     def _validate(self, start: datetime, end: datetime, calendar_id: str) -> None:
@@ -76,6 +80,8 @@ class FakeBackend:
 
     def delete_event(self, event_id: str) -> bool:
         self._check()
+        if self.unreadable.pop(event_id, None) is not None:
+            return True
         return self.events.pop(event_id, None) is not None
 
     def skip_occurrence(self, event_id: str, day: date) -> Event:

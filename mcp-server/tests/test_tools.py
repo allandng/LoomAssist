@@ -394,6 +394,42 @@ class TestDeleteAndCancel:
         assert "monday, wednesday, friday" in message and store.events["7"].repeats.skipped_dates == ()
 
 
+class TestUnreadableRows:
+    """A stored row whose times cannot be read: an ICS import before 1970 with an offset, or 24:00 as an end."""
+
+    @pytest.fixture
+    def broken(self, store):
+        store.unreadable = {"9": False, "11": True}
+        return store
+
+    @pytest.mark.parametrize("name, args", [("list_events", {"start": "2026-12-11", "end": "2026-12-11"}),
+                                            ("search_events", {"query": "lunch"}),
+                                            ("find_free_time", {"start": "2026-12-14", "end": "2026-12-14"}),
+                                            ("create_event", LUNCH_FRIDAY)])
+    async def test_the_rest_still_work_and_the_result_names_them(self, client, broken, name, args):
+        result = await call(client, name, args)
+        assert not result.is_error, result.content[0].text
+        assert result.structured_content["unreadable_event_ids"] == ["9", "11"]
+        assert "2 stored events could not be read" in result.content[0].text and "ids 9, 11" in result.content[0].text
+
+    async def test_a_clean_store_reports_none(self, client):
+        result = await ok(client, "list_events", {"start": "2026-12-11", "end": "2026-12-11"})
+        assert result["unreadable_event_ids"] == []
+
+    async def test_get_event_says_the_times_cannot_be_read(self, client, broken):
+        message = await err(client, "get_event", {"event_id": "9"})
+        assert "cannot be read" in message and "delete_event" in message and "internal error" not in message
+
+    async def test_it_can_still_be_deleted(self, client, broken):
+        result = await ok(client, "delete_event", {"event_id": "9"})
+        assert "9" not in broken.unreadable and result["event"] is None and "Deleted event 9" in result["summary"]
+
+    async def test_a_repeating_one_still_needs_entire_series(self, client, broken):
+        assert "entire_series=true" in await err(client, "delete_event", {"event_id": "11"})
+        await ok(client, "delete_event", {"event_id": "11", "entire_series": True})
+        assert "11" not in broken.unreadable
+
+
 class TestTasks:
     async def test_create_without_an_event(self, client, store):
         result = await ok(client, "create_task", {"title": "Buy milk", "priority": "med", "due_date": "2026-12-12"})

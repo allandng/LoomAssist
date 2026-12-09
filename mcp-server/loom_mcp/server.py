@@ -26,7 +26,7 @@ from pydantic import BaseModel, ValidationError
 
 from loom_mcp import __version__, timeutil
 from loom_mcp import calendar_ops as ops
-from loom_mcp.backend import UNCONFIRMED, Backend, BackendError, NotFound
+from loom_mcp.backend import UNCONFIRMED, Backend, BackendError, NotFound, UnreadableEvent
 from loom_mcp.locking import ProcessLock, WriteLockTimeout
 from loom_mcp.models import (
     Args,
@@ -40,6 +40,7 @@ from loom_mcp.models import (
     EventDraft,
     EventList,
     EventRemoval,
+    EventRows,
     EventWrite,
     FindFreeTimeArgs,
     FreeTime,
@@ -185,9 +186,23 @@ def _guard_conflicts(d: Deps, events: list[Event], start: datetime, end: datetim
                       f"or call again with allow_conflicts=true.")
 
 
-def _event_write(status: str, summary: str, event: Event, events: list[Event]) -> Outcome:
-    nearby = [row for row in ops.expand(events, event.start, event.end) if row.event_id != event.id]
-    return summary, EventWrite(status=status, summary=summary, event=event, also_in_this_slot=nearby[:SLOT_ROWS])
+def _unreadable(ids: tuple[str, ...], effect: str = "") -> str:
+    """The summary's note on stored rows whose times could not be read, so a result never looks complete when
+    it is not."""
+    if not ids:
+        return ""
+    one = len(ids) == 1
+    shown = ", ".join(ids[:20]) + (f" and {len(ids) - 20} more" if len(ids) > 20 else "")
+    return (f" {_plural(len(ids), 'stored event')} could not be read and {'is' if one else 'are'} left out "
+            f"({'id' if one else 'ids'} {shown}){effect}. get_event says why; delete_event can remove "
+            f"{'it' if one else 'them'}.")
+
+
+def _event_write(status: str, summary: str, event: Event, rows: EventRows) -> Outcome:
+    nearby = [row for row in ops.expand(rows.events, event.start, event.end) if row.event_id != event.id]
+    summary += _unreadable(rows.unreadable)
+    return summary, EventWrite(status=status, summary=summary, event=event, also_in_this_slot=nearby[:SLOT_ROWS],
+                               unreadable_event_ids=list(rows.unreadable))
 
 
 def _capped(rows: list, limit: int) -> tuple[list, int]:
@@ -209,11 +224,14 @@ def list_events(d: Deps, a: ListEventsArgs) -> Outcome:
     start, end = _window(a.start, a.end)
     if a.calendar_id is not None:
         _require_calendar(d, a.calendar_id)
-    rows, omitted = _capped(ops.expand(d.backend.list_events(), start, end, a.calendar_id), a.limit)
+    stored = d.backend.list_events()
+    rows, omitted = _capped(ops.expand(stored.events, start, end, a.calendar_id), a.limit)
     _shown(d, {row.event_id for row in rows})
     now = d.now()
-    summary = f"{_plural(len(rows) + omitted, 'event')} from {describe(start)} to {describe(end)}.{_left_out(omitted)}"
-    return summary, EventList(events=rows, omitted=omitted, now=now, timezone=zone_label(now))
+    summary = (f"{_plural(len(rows) + omitted, 'event')} from {describe(start)} to {describe(end)}."
+               f"{_left_out(omitted)}{_unreadable(stored.unreadable)}")
+    return summary, EventList(events=rows, omitted=omitted, now=now, timezone=zone_label(now),
+                              unreadable_event_ids=list(stored.unreadable))
 
 
 def search_events(d: Deps, a: SearchEventsArgs) -> Outcome:
@@ -229,13 +247,16 @@ def search_events(d: Deps, a: SearchEventsArgs) -> Outcome:
         raise ToolFailure(f"end must be after start. Got start={describe(start)}, end={describe(end)}.")
     if a.calendar_id is not None:
         _require_calendar(d, a.calendar_id)
-    rows, omitted = _capped(ops.search(d.backend.list_events(), query, start, end, a.calendar_id), a.limit)
+    stored = d.backend.list_events()
+    rows, omitted = _capped(ops.search(stored.events, query, start, end, a.calendar_id), a.limit)
     _shown(d, {row.event_id for row in rows})
     if rows:
         summary = f"{_plural(len(rows) + omitted, 'occurrence')} match between {describe(start)} and {describe(end)}."
     else:
         summary = f"No events match between {describe(start)} and {describe(end)}."
-    return summary + _left_out(omitted), EventList(events=rows, omitted=omitted, now=now, timezone=zone_label(now))
+    summary += _left_out(omitted) + _unreadable(stored.unreadable)
+    return summary, EventList(events=rows, omitted=omitted, now=now, timezone=zone_label(now),
+                              unreadable_event_ids=list(stored.unreadable))
 
 
 def get_event(d: Deps, a: GetEventArgs) -> Outcome:
@@ -258,7 +279,8 @@ def find_free_time(d: Deps, a: FindFreeTimeArgs) -> Outcome:
         raise ToolFailure(f"The window is shorter than duration_minutes={a.duration_minutes}. "
                           f"Widen start and end or the daily hours, or shorten the duration.")
     now = d.now()
-    spans = ops.free_slots(d.backend.list_events(), start, end, duration=duration, day_start_hour=a.day_start_hour,
+    stored = d.backend.list_events()
+    spans = ops.free_slots(stored.events, start, end, duration=duration, day_start_hour=a.day_start_hour,
                            day_end_hour=a.day_end_hour, max_slots=a.max_slots, now=now)
     hours = f"{a.day_start_hour:02d}:00 to {a.day_end_hour:02d}:00"
     if spans:
@@ -267,7 +289,10 @@ def find_free_time(d: Deps, a: FindFreeTimeArgs) -> Outcome:
     else:
         summary = (f"No free slot of {a.duration_minutes} minutes between {describe(start)} and {describe(end)} "
                    f"within {hours}. Try a wider window, other hours or a shorter duration.")
-    return summary, FreeTime(slots=[Slot(start=s, end=e) for s, e in spans], now=now, timezone=zone_label(now))
+    one = len(stored.unreadable) == 1
+    summary += _unreadable(stored.unreadable, f", so a slot may overlap {'it' if one else 'one of them'}")
+    return summary, FreeTime(slots=[Slot(start=s, end=e) for s, e in spans], now=now, timezone=zone_label(now),
+                             unreadable_event_ids=list(stored.unreadable))
 
 
 def list_tasks(d: Deps, a: ListTasksArgs) -> Outcome:
@@ -284,15 +309,15 @@ def create_event(d: Deps, a: CreateEventArgs) -> Outcome:
     _require_calendar(d, a.calendar_id)
     draft = EventDraft(title=a.title, start=start, end=end, calendar_id=a.calendar_id, all_day=a.all_day,
                        description=a.description or None, location=a.location or None)
-    events = d.backend.list_events()
-    same = ops.find_same(events, draft)
+    stored = d.backend.list_events()
+    same = ops.find_same(stored.events, draft)
     if same is not None:
         return _event_write("already_exists", f"Event {same.id} already has this calendar, title, start and end. "
-                                              f"Nothing was created.", same, events)
-    _guard_conflicts(d, events, start, end, a.calendar_id, None, a.allow_conflicts, "Not created")
+                                              f"Nothing was created.", same, stored)
+    _guard_conflicts(d, stored.events, start, end, a.calendar_id, None, a.allow_conflicts, "Not created")
     created = d.backend.create_event(draft)
     return _event_write("created", f"Created event {created.id} on {_span(created)} in calendar "
-                                   f"{created.calendar_id}.", created, events)
+                                   f"{created.calendar_id}.", created, stored)
 
 
 EVENT_FIELDS = ("title", "start", "end", "calendar_id", "description", "location")
@@ -318,31 +343,40 @@ def update_event(d: Deps, a: UpdateEventArgs) -> Outcome:
             else:
                 changes[key] = timeutil.timed(given[key], key)
     updated = ops.merge_update(event, changes)
-    events = d.backend.list_events()
+    stored = d.backend.list_events()
     if (updated.start, updated.end, updated.calendar_id) != (event.start, event.end, event.calendar_id):
-        _guard_conflicts(d, events, updated.start, updated.end, updated.calendar_id, event.id, a.allow_conflicts,
-                         "Not updated")
+        _guard_conflicts(d, stored.events, updated.start, updated.end, updated.calendar_id, event.id,
+                         a.allow_conflicts, "Not updated")
     saved = d.backend.replace_event(updated)
     return _event_write("updated", f"Updated event {saved.id}: now {_span(saved)} in calendar {saved.calendar_id}. "
-                                   f"Changed: {', '.join(given)}.", saved, events)
+                                   f"Changed: {', '.join(given)}.", saved, stored)
 
 
 def delete_event(d: Deps, a: DeleteEventArgs) -> Outcome:
-    event = _event_to_change(d, a.event_id)
-    if event.repeats is not None and not a.entire_series:
-        raise ToolFailure(f"Event {event.id} repeats. To remove one date call cancel_occurrence with that date. "
+    event_id = a.event_id
+    try:
+        event: Event | None = _event_to_change(d, event_id)
+        repeats = event.repeats is not None
+    except UnreadableEvent as row:  # its times cannot be read, but it can still go
+        event, repeats = None, row.repeats
+    if repeats and not a.entire_series:
+        raise ToolFailure(f"Event {event_id} repeats. To remove one date call cancel_occurrence with that date. "
                           f"To delete every occurrence call delete_event again with entire_series=true.")
-    pinned = [task for task in d.backend.list_tasks() if task.event_id == event.id]
-    if not d.backend.delete_event(event.id):
-        raise ToolFailure(f"No event with id {event.id}. It may have been deleted already. "
+    pinned = [task for task in d.backend.list_tasks() if task.event_id == event_id]
+    if not d.backend.delete_event(event_id):
+        raise ToolFailure(f"No event with id {event_id}. It may have been deleted already. "
                           f"Call search_events or list_events to check.")
-    d.deleted.add(event.id)
-    every = ", every occurrence" if event.repeats else ""
-    summary = (f"Deleted event {event.id} ({_span(event)}{every}). This cannot be undone; the deleted event is "
-               f"in this result if it has to be created again.")
+    d.deleted.add(event_id)
+    every = ", every occurrence" if repeats else ""
+    if event is not None:
+        summary = (f"Deleted event {event_id} ({_span(event)}{every}). This cannot be undone; the deleted event is "
+                   f"in this result if it has to be created again.")
+    else:
+        summary = (f"Deleted event {event_id}{every}. This cannot be undone. Its stored times could not be read, "
+                   f"so this result cannot carry it.")
     if pinned:
         names = _and([f"task {task.id}" for task in pinned])
-        summary += (f" LoomAssist keeps {names} pinned to id {event.id}, so a new event that is given that id "
+        summary += (f" LoomAssist keeps {names} pinned to id {event_id}, so a new event that is given that id "
                     f"would show {'it' if len(pinned) == 1 else 'them'} as its task.")
     return summary, EventRemoval(status="deleted", summary=summary, event=event, pinned_tasks=pinned)
 
@@ -434,6 +468,7 @@ SPECS: tuple[Spec, ...] = (
          "date. Use it for a time range (\"what's on tomorrow\", \"my 3pm\"); to find an event by name use "
          "search_events. Returns rows in time order with event_id and date, plus now and timezone; at most limit "
          "rows, and omitted counts the rest. Descriptions are cut to 500 characters; get_event has the full text. "
+         "unreadable_event_ids names stored events whose times could not be read, which no list can show. "
          "Changes nothing.",
          ListEventsArgs, EventList, READ, list_events),
     Spec("search_events",

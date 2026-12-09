@@ -1,4 +1,5 @@
 import json
+import sys
 from datetime import date, datetime, time
 
 import httpx
@@ -11,6 +12,7 @@ from loom_mcp.backend import (
     HttpBackend,
     NotFound,
     Rejected,
+    UnreadableEvent,
     loopback_url,
 )
 from loom_mcp.models import DayTimes, Event, EventDraft, TaskDraft
@@ -102,14 +104,14 @@ def backend_for(api: FakeApi) -> HttpBackend:
 class TestReadEvents:
     def test_pages_through_every_event(self):
         api = FakeApi(events=[raw_event(i) for i in range(1, 503)])
-        events = backend_for(api).list_events()
+        events = backend_for(api).list_events().events
         assert len(events) == 502
         assert [(r.url.params["skip"], r.url.params["limit"]) for r in api.requests] == [("0", "500"), ("500", "500")]
 
     def test_parses_a_single_event(self):
         api = FakeApi(events=[raw_event(3, title="Dentist", description="", location="Main St",
                                         travel_time_minutes=20)])
-        [event] = backend_for(api).list_events()
+        [event] = backend_for(api).list_events().events
         assert event == Event(id="3", title="Dentist", start=datetime(2026, 12, 11, 13), end=datetime(2026, 12, 11, 14),
                               calendar_id="1", location="Main St", travel_minutes=20)
 
@@ -118,7 +120,7 @@ class TestReadEvents:
             7, is_recurring=True, recurrence_days="1,3,9,x", recurrence_end="2026-12-31",
             skipped_dates="2026-12-14,bad", per_day_times=json.dumps({"1": {"start": "08:00", "end": "09:30"},
                                                                       "3": ["10:00", "11:00"]}))])
-        [event] = backend_for(api).list_events()
+        [event] = backend_for(api).list_events().events
         assert event.repeats.days == ("monday", "wednesday")
         assert event.repeats.until == date(2026, 12, 31)
         assert event.repeats.skipped_dates == (date(2026, 12, 14),)
@@ -128,17 +130,38 @@ class TestReadEvents:
     def test_prep_time_counts_only_for_lectures(self):
         api = FakeApi(events=[raw_event(1, event_type="lecture", prep_minutes=15),
                               raw_event(2, event_type="lab", prep_minutes=15)])
-        assert [e.prep_minutes for e in backend_for(api).list_events()] == [15, 0]
+        assert [e.prep_minutes for e in backend_for(api).list_events().events] == [15, 0]
 
     def test_a_stored_z_timestamp_reads_as_local(self):
         api = FakeApi(events=[raw_event(1, start_time="2026-12-11T18:00:00.000Z", end_time="2026-12-11T19:00:00Z")])
-        [event] = backend_for(api).list_events()
+        [event] = backend_for(api).list_events().events
         expected = datetime.fromisoformat("2026-12-11T18:00:00+00:00").astimezone().replace(tzinfo=None)
         assert event.start == expected
 
-    def test_rows_with_unreadable_times_are_skipped(self):
-        api = FakeApi(events=[raw_event(1, start_time="garbage"), raw_event(2)])
-        assert [e.id for e in backend_for(api).list_events()] == ["2"]
+    def test_rows_that_cannot_be_read_are_counted_by_id_and_the_rest_still_list(self):
+        api = FakeApi(events=[raw_event(1, start_time="garbage"), raw_event(2),
+                              raw_event(3, end_time="2026-12-11T24:00:00"),
+                              raw_event(4, start_time="0001-01-01T00:00:00+05:00"),  # converts to year 0
+                              raw_event(5, start_time=None), raw_event(6, start_time={"at": 9}),
+                              raw_event(7, is_recurring=True, recurrence_days="1", per_day_times=[1, 2])])
+        rows = backend_for(api).list_events()
+        assert [e.id for e in rows.events] == ["2"]
+        assert rows.unreadable == ("1", "3", "4", "5", "6", "7")
+
+    @pytest.mark.skipif(sys.platform != "win32", reason="Windows cannot convert an aware time before 1970")
+    def test_an_aware_time_before_1970_is_unreadable_on_windows(self):
+        """An ICS import stores the offset. Before the fix, astimezone raised OSError and ten tools failed."""
+        api = FakeApi(events=[raw_event(1, start_time="1969-07-20T20:17:00+00:00",
+                                        end_time="1969-07-20T21:17:00+00:00"), raw_event(2)])
+        rows = backend_for(api).list_events()
+        assert [e.id for e in rows.events] == ["2"] and rows.unreadable == ("1",)
+
+    def test_get_event_on_an_unreadable_row_says_its_times_cannot_be_read(self):
+        api = FakeApi(events=[raw_event(1, start_time="garbage", is_recurring=True, recurrence_days="1")])
+        with pytest.raises(UnreadableEvent) as caught:
+            backend_for(api).get_event("1")
+        assert caught.value.repeats is True
+        assert "cannot be read" in str(caught.value) and "delete_event" in str(caught.value)
 
     def test_get_event_by_id(self):
         api = FakeApi(events=[raw_event(i) for i in range(1, 600)])

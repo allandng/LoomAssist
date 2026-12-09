@@ -108,6 +108,10 @@ the server tells the model to treat that text as data, not instructions.
 - A change the app is slow to finish is never cancelled, because the app finishes it
   anyway. The tool answers that it may still be applied, keeps the write lock until it
   ends, and the next change waits for it.
+- A stored event whose start or end cannot be read (for example an imported time before
+  1970 with an offset, which Windows cannot convert) is left out of every list. Each
+  result names such events under `unreadable_event_ids`, `get_event` says why, and
+  `delete_event` can still remove them.
 - A deleted event is gone. The API has no undo. Its id can come back on a new event, and
   tasks pinned to it stay pinned to that id. Each server process remembers the ids it
   deleted; another process, or the app's window, does not know about them.

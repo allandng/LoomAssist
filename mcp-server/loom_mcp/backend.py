@@ -23,6 +23,7 @@ from loom_mcp.models import (
     DayTimes,
     Event,
     EventDraft,
+    EventRows,
     Recurrence,
     Task,
     TaskDraft,
@@ -64,9 +65,20 @@ class Unconfirmed(BackendError):
     """A change was sent and no reply came back. It may have been applied."""
 
 
+class UnreadableEvent(BackendError):
+    """A stored event whose times cannot be read. It can still be deleted by id."""
+
+    def __init__(self, event_id: str, repeats: bool):
+        self.event_id, self.repeats = event_id, repeats
+        series = " with entire_series=true" if repeats else ""
+        super().__init__(f"Event {event_id} is stored with a start or end time that cannot be read, so it cannot be "
+                         f"shown or changed here. delete_event can still remove it{series}, or the user can fix its "
+                         f"times in the LoomAssist app.")
+
+
 class Backend(Protocol):
     def list_calendars(self) -> list[Calendar]: ...
-    def list_events(self) -> list[Event]: ...
+    def list_events(self) -> EventRows: ...
     def get_event(self, event_id: str) -> Event | None: ...
     def create_event(self, draft: EventDraft) -> Event: ...
     def replace_event(self, event: Event) -> Event: ...
@@ -134,7 +146,7 @@ def _recurrence(raw: dict) -> Recurrence | None:
 
 
 def _event(raw: dict) -> Event:
-    """Parse a stored event. Raises ValueError when its times cannot be read."""
+    """Parse a stored event. Raises when the row cannot be read; `_read` is the only caller."""
     lecture = raw.get("event_type") == "lecture"
     return Event(
         id=str(raw["id"]),
@@ -149,6 +161,15 @@ def _event(raw: dict) -> Event:
         travel_minutes=raw.get("travel_time_minutes") or 0,
         prep_minutes=(raw.get("prep_minutes") or 0) if lecture else 0,
     )
+
+
+def _read(raw: dict) -> Event | None:
+    """The one place a stored event row becomes an `Event`. None when any part of it cannot be read."""
+    try:
+        return _event(raw)
+    except Exception as problem:  # noqa: BLE001 - one bad row must never take a whole call down
+        log.warning("event %s cannot be read: %s: %s", raw.get("id"), type(problem).__name__, problem)
+        return None
 
 
 def _task(raw: dict) -> Task:
@@ -240,14 +261,15 @@ class HttpBackend:
         rows = self._call("GET", "/calendars/", params={"limit": 1000})
         return [Calendar(id=str(r["id"]), name=r.get("name") or "", color=r.get("color")) for r in rows]
 
-    def list_events(self) -> list[Event]:
-        events = []
+    def list_events(self) -> EventRows:
+        events, unreadable = [], []
         for raw in self._raw_events():
-            try:
-                events.append(_event(raw))
-            except (ValueError, KeyError, TypeError):
-                log.warning("skipping event %s: its stored times cannot be read", raw.get("id"))
-        return events
+            event = _read(raw)
+            if event is None:
+                unreadable.append(str(raw.get("id")))
+            else:
+                events.append(event)
+        return EventRows(events=events, unreadable=tuple(unreadable))
 
     def _find_raw(self, event_id: str) -> dict | None:
         return next((raw for raw in self._raw_events() if str(raw.get("id")) == event_id), None)
@@ -256,7 +278,12 @@ class HttpBackend:
         if _id(event_id) is None:
             return None
         raw = self._find_raw(event_id)
-        return _event(raw) if raw else None
+        if raw is None:
+            return None
+        event = _read(raw)
+        if event is None:
+            raise UnreadableEvent(event_id, bool(raw.get("is_recurring")))
+        return event
 
     def create_event(self, draft: EventDraft) -> Event:
         return _event(self._call("POST", "/events/", _event_fields(draft), change=True)["event"])

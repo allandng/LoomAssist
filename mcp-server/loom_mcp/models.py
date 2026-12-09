@@ -83,6 +83,13 @@ class Occurrence(Frozen):
     description: str | None = None
 
 
+class EventRows(Frozen):
+    """Every stored event, and the ids of stored rows whose times could not be read."""
+
+    events: list[Event]
+    unreadable: tuple[str, ...] = ()
+
+
 class EventDraft(Frozen):
     title: str
     start: datetime
@@ -241,6 +248,8 @@ class EventList(Frozen):
     omitted: int
     now: LocalTime
     timezone: str
+    unreadable_event_ids: list[str] = Field(default_factory=list, description=(
+        "Stored events whose times could not be read. They are left out of this result; get_event says why."))
 
 
 class EventWrite(Frozen):
@@ -248,12 +257,15 @@ class EventWrite(Frozen):
     summary: str
     event: Event
     also_in_this_slot: list[Occurrence]
+    unreadable_event_ids: list[str] = Field(default_factory=list, description=(
+        "Stored events whose times could not be read. They are left out of this result; get_event says why."))
 
 
 class EventRemoval(Frozen):
     status: Literal["deleted", "cancelled", "already_cancelled"]
     summary: str
-    event: Event
+    event: Event | None
+    """None only when a deleted event's stored times could not be read."""
     pinned_tasks: list[Task] = []
     """Tasks still pinned to a deleted event's id. LoomAssist keeps them."""
 
@@ -267,6 +279,8 @@ class FreeTime(Frozen):
     slots: list[Slot]
     now: LocalTime
     timezone: str
+    unreadable_event_ids: list[str] = Field(default_factory=list, description=(
+        "Stored events whose times could not be read. They are left out of this result; get_event says why."))
 
 
 class TaskList(Frozen):
