@@ -62,12 +62,9 @@ export function JournalRecorder({ onSaved, saveAudio = false }: Props) {
     return () => {
       alive.current = false;
       if (timerRef.current) window.clearInterval(timerRef.current);
+      // Leaving mid-recording stops it; onstop hands the take to the draft store.
       const r = recorderRef.current;
-      if (r && r.state !== 'inactive') {
-        r.onstop = null;
-        r.stop();
-        r.stream.getTracks().forEach(t => t.stop());
-      }
+      if (r && r.state !== 'inactive') r.stop();
     };
   }, []);
 
@@ -86,12 +83,13 @@ export function JournalRecorder({ onSaved, saveAudio = false }: Props) {
         stream.getTracks().forEach(t => t.stop());
         if (timerRef.current) window.clearInterval(timerRef.current);
         timerRef.current = null;
-        if (!alive.current) return;
-        setRecording(false);
-        setSecondsLeft(MAX_SECONDS);
         const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
-        if (blob.size === 0) { setError('Nothing was recorded.'); return; }
-        journalDraft.transcribe(blob);
+        if (alive.current) {
+          setRecording(false);
+          setSecondsLeft(MAX_SECONDS);
+          if (blob.size === 0) setError('Nothing was recorded.');
+        }
+        if (blob.size > 0) journalDraft.transcribe(blob);
       };
       recorder.start();
       recorderRef.current = recorder;

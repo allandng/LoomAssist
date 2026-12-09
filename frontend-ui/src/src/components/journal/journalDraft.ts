@@ -15,12 +15,37 @@ export interface JournalDraft {
 }
 
 const EMPTY: JournalDraft = { text: '', mood: null, take: null };
+/** Text and mood survive a reload. A recording cannot go in storage, so it lives for the session only. */
+const STORAGE_KEY = 'loom:journal:draft';
+const MOODS: readonly Mood[] = ['great', 'ok', 'rough'];
 
-let draft: JournalDraft = EMPTY;
+function restore(): JournalDraft {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? 'null') as { text?: unknown; mood?: unknown } | null;
+    if (!saved) return EMPTY;
+    return {
+      text: typeof saved.text === 'string' ? saved.text : '',
+      mood: MOODS.includes(saved.mood as Mood) ? saved.mood as Mood : null,
+      take: null,
+    };
+  } catch {
+    return EMPTY;
+  }
+}
+
+function persist({ text, mood }: JournalDraft) {
+  try {
+    if (!text && !mood) sessionStorage.removeItem(STORAGE_KEY);
+    else sessionStorage.setItem(STORAGE_KEY, JSON.stringify({ text, mood }));
+  } catch { /* storage unavailable */ }
+}
+
+let draft: JournalDraft = restore();
 const listeners = new Set<() => void>();
 
 function update(patch: Partial<JournalDraft>) {
   draft = { ...draft, ...patch };
+  if ('text' in patch || 'mood' in patch) persist(draft);
   listeners.forEach(l => l());
 }
 
