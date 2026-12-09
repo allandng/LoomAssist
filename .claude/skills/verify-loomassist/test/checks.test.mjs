@@ -175,6 +175,16 @@ scenario('fo3-board-card-is-button', fo3({ board: buttonCard }, [fo3Labels()[0]]
 scenario('fo3-list-row-is-button', fo3({ list: buttonCard }, [fo3Labels()[1]]));
 scenario('fo3-link-inside-title', fo3({ board: linkInTitle, list: linkInTitle }, fo3Labels()));
 
+// ---- CO2: past-due work reads "Past due · <date>", never a growing day count
+const co2 = () => fromPlan('screens', 'courses-past-due', 'no badge counts days overdue forever',
+  'past-due unscored work reads Past due and its due date, like Past due · Jan 6, 2020', 'scored work reads Graded');
+const assignments = (badge) => `<ul><li>Verify past due <span class="badge"><svg aria-hidden="true" width="10" height="10"></svg>${badge}</span></li>
+  <li>Verify graded <span class="badge">Graded</span></li></ul>`;
+scenario('co2-fixed', { body: assignments('Past due · Jan 6, 2020'), steps: co2() });
+scenario('co2-this-year', { body: assignments('Past due · Jan 6'), steps: co2() });
+scenario('co2-days-overdue', { body: assignments('2529 days overdue'), steps: co2(), fails: co2().slice(0, 2).map((s) => s.label) });
+scenario('co2-past-due-day-count', { body: assignments('Past due · 2529 days'), steps: co2(), fails: [co2()[1].label] });
+
 // ---------------------------------------------------------------- run
 let server, outDir, report;
 

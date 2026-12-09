@@ -5,7 +5,7 @@ The courses page at /courses: a course list in the left panel and, for the selec
 ## Sub-features
 
 - At 960 the assignment table keeps its Edit, Delete and Score cells on screen (`CO1`).
-- No badge counts days overdue. Past-due unscored work reads Past due and scored work reads Graded (`CO2`).
+- No badge counts days overdue. Past-due unscored work reads Past due and its due date, like Past due · Jan 6 (with the year when it is not this year). Scored work reads Graded (`CO2`).
 - The empty Grades and Syllabus states each offer an action (`CO3`).
 
 ## How to get to it (user POV)

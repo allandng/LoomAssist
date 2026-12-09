@@ -539,7 +539,7 @@
       "steps": [
         { "expect": "visible", "target": { "text": "Verify past due" }, "label": "the mocked assignments render" },
         { "expect": "hidden", "target": { "text": "/\\d+ days? overdue/" }, "ids": ["CO2"], "label": "no badge counts days overdue forever" },
-        { "expect": "visible", "target": { "text": "Past due" }, "ids": ["CO2"], "label": "past-due unscored work reads Past due" },
+        { "expect": "visible", "target": { "text": "/^Past due · [A-Z][a-z]{2} \\d{1,2}(, \\d{4})?$/" }, "ids": ["CO2"], "label": "past-due unscored work reads Past due and its due date, like Past due · Jan 6, 2020" },
         { "expect": "visible", "target": { "text": "Graded" }, "ids": ["CO2"], "label": "scored work reads Graded" }
       ]
     },
