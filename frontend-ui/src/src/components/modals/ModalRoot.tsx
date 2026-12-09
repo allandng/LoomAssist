@@ -28,13 +28,15 @@ import type { Calendar, Event, TimeBlockDef, AutopilotProposal, AutopilotOverflo
 export function ModalRoot({ onSaved }: { onSaved: () => void }) {
   const { modal } = useModal();
   const [timelines, setTimelines] = useState<Calendar[]>([]);
+  // False until the first list arrives, so "no timelines" isn't shown while loading.
+  const [timelinesReady, setTimelinesReady] = useState(false);
 
   // Refresh the timeline list each time a modal opens so a timeline created a
   // moment ago is available in the editor's picker.
   useEffect(() => {
     if (!modal.name) return;
     let cancelled = false;
-    listCalendars().then(cals => { if (!cancelled) setTimelines(cals); }).catch(() => {});
+    listCalendars().then(cals => { if (!cancelled) { setTimelines(cals); setTimelinesReady(true); } }).catch(() => {});
     return () => { cancelled = true; };
   }, [modal.name]);
 
@@ -58,7 +60,7 @@ export function ModalRoot({ onSaved }: { onSaved: () => void }) {
     case 'availability':
       return <AvailabilityModal />;
     case 'ics-import':
-      return <ICSImportModal timelines={timelines} onSaved={onSaved} />;
+      return <ICSImportModal timelines={timelines} timelinesReady={timelinesReady} onSaved={onSaved} />;
     case 'syllabus':
       return <SyllabusModal onSaved={onSaved} />;
     case 'availability-response':
