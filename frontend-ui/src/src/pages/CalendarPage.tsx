@@ -38,7 +38,7 @@ import {
   changeFromFC, planDelete, planDuplicate, planOccurrenceChange, planSnooze,
   type EventOp, type OccurrenceChange, type RecurrenceScope,
 } from '../components/calendar/recurrenceEdit';
-import { applyOps } from '../components/calendar/eventOps';
+import { applyOps, undoableBatch } from '../components/calendar/eventOps';
 import { useScopeDialog } from '../components/calendar/useScopeDialog';
 import { deletePrompt, nextSelection } from '../components/calendar/selection';
 import { initialPanelOpen, PANEL_MIN_WIDTH } from '../components/calendar/panelState';
@@ -57,7 +57,7 @@ import { useIsVisibleRef } from '../hooks/usePageVisibility';
 import { TakeawayToast } from '../components/calendar/TakeawayToast';
 import { buildFCEvents, parseChecklist, timelineColor, toFCEvents } from '../lib/eventUtils';
 import {
-  listEvents, createEvent, updateEvent, deleteEvent, clockEvent,
+  listEvents, createEvent, updateEvent, clockEvent,
   listCalendars, createCalendar, updateCalendar, deleteCalendar,
   listTemplates, createTemplate, deleteTemplate,
   analyzeSchedule,
@@ -1088,19 +1088,15 @@ export function CalendarPage() {
     localStorage.setItem('loom_last_timeline', String(calendarId));
     const payload = buildQuickPayload(title, calendarId, quickCreate.start, end, quickCreate.allDay);
     try {
-      const { event: created } = await createEvent(payload);
-      pushUndo({
-        label: `Create "${title}"`,
-        undo: async () => { await deleteEvent(created.id); await loadAll(); },
-        redo: async () => { /* re-create not directly reversible */ },
-      });
+      // Through runOps so redo re-creates the event (it used to do nothing).
+      // The card stays open until the write lands, so a failure keeps the title.
+      await runOps([{ kind: 'create', payload }], `Create "${title}"`);
       setQuickCreate(null);
       calRef.current?.getApi().unselect();
-      await loadAll();
     } catch {
       addNotification({ type: 'error', title: 'Could not create event', message: title });
     }
-  }, [quickCreate, buildQuickPayload, pushUndo, loadAll, addNotification]);
+  }, [quickCreate, buildQuickPayload, runOps, addNotification]);
 
   const handleQuickCreateMore = useCallback((title: string, calendarId: number, end: Date) => {
     if (!quickCreate) return;
@@ -1420,11 +1416,14 @@ export function CalendarPage() {
 
     try {
       const { applied_count, events: newEvents } = await applyTimeBlockTemplate(tplId, weekMondayDate);
-      const ids = newEvents.map(e => e.id);
+      const batch = undoableBatch(
+        async () => (await applyTimeBlockTemplate(tplId, weekMondayDate)).events.map(e => e.id),
+        newEvents.map(e => e.id),
+      );
       pushUndo({
         label: `Apply time block template (${applied_count} block${applied_count !== 1 ? 's' : ''})`,
-        undo: async () => { await Promise.all(ids.map(id => deleteEvent(id))); await loadAll(); },
-        redo: async () => { await applyTimeBlockTemplate(tplId, weekMondayDate); await loadAll(); },
+        undo: async () => { await batch.undo(); await loadAll(); },
+        redo: async () => { await batch.redo(); await loadAll(); },
       });
       await loadAll();
       addNotification({ type: 'success', title: `${applied_count} block${applied_count !== 1 ? 's' : ''} added`, message: `Week of ${weekLabel}`, autoRemoveMs: 3000 });

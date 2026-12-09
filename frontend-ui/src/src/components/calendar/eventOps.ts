@@ -58,3 +58,16 @@ export async function applyOps(ops: EventOp[]): Promise<AppliedOps> {
     redo: runForward,
   };
 }
+
+/**
+ * Undo and redo for a batch of events the server created in one call (applying
+ * a time-block template). Undo deletes the batch; redo runs the call again and
+ * keeps the new ids, so the next undo removes what the redo made.
+ */
+export function undoableBatch(apply: () => Promise<number[]>, firstIds: number[]): AppliedOps {
+  let ids = firstIds;
+  return {
+    undo: async () => { await Promise.all(ids.map(id => deleteEvent(id))); },
+    redo: async () => { ids = await apply(); },
+  };
+}
