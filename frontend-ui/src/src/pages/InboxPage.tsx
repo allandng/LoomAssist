@@ -98,7 +98,7 @@ export function InboxPage() {
         />
       </div>
 
-      <Card flush className={styles.listCard}>
+      <Card flush>
         {inbox.loading && (
           <div aria-busy="true">
             {[0, 1, 2].map(i => (

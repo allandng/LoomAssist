@@ -16,7 +16,6 @@
   margin-bottom: var(--space-4);
 }
 
-.listCard { min-height: 120px; }
 .items { margin: 0; padding: 0; list-style: none; }
 
 .skeletonRow {
