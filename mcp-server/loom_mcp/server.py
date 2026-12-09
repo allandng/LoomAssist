@@ -565,7 +565,8 @@ SPECS: tuple[Spec, ...] = (
          "change applies to every occurrence: start and end are the series' stored start and end, start must stay "
          "on its date, and end must leave each occurrence shorter than 24 hours. A series whose weekdays have their "
          "own times takes no new start or end. An all-day event takes dates, not times. A move runs the same "
-         "conflict check as create_event. Changed lists the fields whose value changed; if none would, nothing is "
+         "conflict check as create_event. Like a save in the app, it clears a missed mark. Changed lists the "
+         "fields whose value changed; if none would, nothing is "
          "written and status is unchanged. The old values are not kept, so it cannot be undone.",
          UpdateEventArgs, EventWrite, _write(destructive=True, idempotent=True), update_event,
          lambda s: EventWrite(status="updated", summary=s, event=None, also_in_this_slot=[])),

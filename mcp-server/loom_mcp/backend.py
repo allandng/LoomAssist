@@ -346,6 +346,7 @@ class HttpBackend:
         if stored is None:
             raise NotFound(f"Event {event.id} no longer exists.")
         body = {key: value for key, value in stored.items() if key != "id"} | _event_fields(event)
+        body["missed_at"] = None  # the app's editor clears a missed mark on every save
         if body.get("reminder_minutes") is None:
             # The PUT infers a reminder for null minutes unless the source is "user", which keeps them null.
             body["reminder_source"] = "user"

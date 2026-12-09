@@ -411,6 +411,14 @@ class TestReminderKept:
         assert stored["location"] == "Room 4" and stored["reminder_minutes"] is None
 
 
+class TestMissedMark:
+    async def test_moving_a_missed_event_clears_the_mark(self, client, stub):
+        with stub.lock:
+            stub.state["events"][0]["missed_at"] = "2026-12-02T08:00:00"
+        await ok(client, "update_event", {"event_id": "3", "start": "2026-12-15T14:00:00"})
+        assert events(stub)[3]["missed_at"] is None and events(stub)[3]["start_time"] == "2026-12-15T14:00:00"
+
+
 class TestTaskInProgress:
     async def test_reopening_a_task_in_progress_leaves_it_in_progress(self, client, stub):
         with stub.lock:

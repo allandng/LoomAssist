@@ -214,6 +214,15 @@ class TestWriteEvents:
         [body] = api.bodies("PUT", "/events/5")
         assert (body["reminder_minutes"], body["reminder_source"]) == (None, "user")
 
+    def test_replace_clears_a_missed_mark_as_the_editor_s_save_does(self):
+        """Before the fix a moved event stayed on the app's missed list."""
+        api = FakeApi(events=[raw_event(5, missed_at="2026-12-02T08:00:00")])
+        backend = backend_for(api)
+        backend.replace_event(backend.get_event("5").model_copy(update={"start": datetime(2026, 12, 14, 9),
+                                                                         "end": datetime(2026, 12, 14, 10)}))
+        [body] = api.bodies("PUT", "/events/5")
+        assert body["missed_at"] is None
+
     def test_replace_keeps_a_set_reminder_and_its_source(self):
         api = FakeApi(events=[raw_event(5, reminder_minutes=15, reminder_source="inferred")])
         backend = backend_for(api)
