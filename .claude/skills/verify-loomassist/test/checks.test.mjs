@@ -67,6 +67,19 @@ scenario('ca9-stacked', {
 });
 scenario('ca9-wrapped', { body: cushion('<span>Mon, Dec 7</span>', 'width:40px'), steps: ca9(), fails: [ca9()[1].label] });
 
+// ---- CA5: deleting one date of a series names the date and offers both scopes
+const scopeAsk = (date, buttons) => `<div role="alertdialog" aria-modal="true" aria-labelledby="t" aria-describedby="d">
+  <h2 id="t">Delete "Team Standup"?</h2><p id="d">"Team Standup" repeats. Delete only ${date}, or every date? You can undo from the toast.</p>
+  ${buttons.map((b) => `<button type="button">${b}</button>`).join('')}</div>`;
+const ca5 = () => fromPlan('screens', 'calendar-select', 'the delete confirm names the one date it would delete (the clicked Wednesday)',
+  'the confirm offers this date only', 'and every date');
+scenario('ca5-fixed', { body: scopeAsk('Wed, Dec 9', ['Cancel', 'All events', 'This event']), steps: ca5() });
+scenario('ca5-series-start-date', { body: scopeAsk('Mon, Dec 7', ['Cancel', 'All events', 'This event']), steps: ca5(), fails: [ca5()[0].label] });
+scenario('ca5-no-scope', {
+  body: '<div role="alertdialog" aria-label="Delete event"><h2>Delete "Team Standup"?</h2><p>This cannot be undone.</p><button>Cancel</button><button>Delete</button></div>',
+  steps: ca5(), fails: ca5().map((s) => s.label),
+});
+
 // ---------------------------------------------------------------- run
 let server, outDir, report;
 

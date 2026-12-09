@@ -8,7 +8,7 @@ The FullCalendar surface at /calendar with month, week, day, a custom year view 
 - The peek and the editor it opens know the clicked occurrence, not the series start (`CA2`).
 - The event list asks past the backend's 100-row default (`CA3`).
 - This week and the year view count each occurrence of a recurring event (`CA4`).
-- One click selects one occurrence. Delete names its scope (`CA5`).
+- One click selects one occurrence. Delete names the clicked date and offers This event and All events (`CA5`).
 - At 960 the panel starts collapsed behind Show panel (`CA6`).
 - Weekday labels and the today disc meet contrast (`CA7`, `CA8`).
 - Agenda day headers read as one row like Mon, Dec 7, with a Today badge on today's row (`CA9`).
@@ -37,6 +37,7 @@ The FullCalendar surface at /calendar with month, week, day, a custom year view 
 - Event pills are `draggable="true"` for the task board. A pointer drag may start a native HTML drag instead of FullCalendar's drag. The driver finishes such a drag with drag events, as Chrome would for a user.
 - Year view day cells are buttons named like "Tuesday, December 8, 2026, 3 events" (`aria-label` and `title`). Month headers are buttons whose text CSS upper-cases, and Chrome names them by the shown text (JANUARY), so match month names with `/^january$/i`.
 - The agenda header on today's row reads "Wed, Dec 9Today" as text, because the Today badge sits inside it.
+- A change to one date of a repeating event (delete, drag, resize) asks in an alertdialog with Cancel, All events and This event. Its body names the date as "Wed, Dec 9".
 - Drags snap to 15 minutes, so a dropped time is checked by its hour.
 - The page clock is moved to the seed day. The backend clock is not, so backend checks that use "now" (missed events, procrastination radar) follow the real date.
 - A seed_demo.py older than 40900b9 ignores LOOM_SEED_TODAY. `doctor` reports it as "seed laid out on the seeded week".

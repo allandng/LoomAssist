@@ -190,7 +190,9 @@
         { "expect": "visible", "target": { "css": ".fc-event.loom-event-selected" }, "count": 1, "ids": ["CA5"], "label": "one click selects one occurrence, not the series" },
         { "press": "Delete" },
         { "expect": "visible", "target": { "role": "alertdialog" }, "label": "Delete asks first" },
-        { "expect": "text", "target": { "role": "alertdialog" }, "matches": "/occurrence|all \\d+|series/i", "ids": ["CA5"], "label": "the delete confirm names its scope" },
+        { "expect": "js", "expr": "(() => { const d = document.querySelector('[role=alertdialog]'); const want = new Date('{{WED}}T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); return !!d && d.textContent.includes(want); })()", "ids": ["CA5"], "label": "the delete confirm names the one date it would delete (the clicked Wednesday)" },
+        { "expect": "visible", "target": { "role": "button", "name": "This event", "within": { "role": "alertdialog" } }, "ids": ["CA5"], "label": "the confirm offers this date only" },
+        { "expect": "visible", "target": { "role": "button", "name": "All events", "within": { "role": "alertdialog" } }, "ids": ["CA5"], "label": "and every date" },
         { "press": "Escape" },
         { "press": "Escape" }
       ]
