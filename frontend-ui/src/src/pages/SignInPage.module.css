@@ -16,15 +16,14 @@
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-card);
 }
 
 .brand { display: flex; align-items: center; gap: var(--space-3); }
-.brandMark { width: 28px; height: 28px; flex-shrink: 0; }
-.brandName { font-size: var(--text-md); font-weight: 600; color: var(--text-main); letter-spacing: -0.01em; }
+.brandMark { width: var(--control-h-sm); height: var(--control-h-sm); flex-shrink: 0; }
+.brandName { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; line-height: var(--leading-tight); color: var(--text-main); }
 
 .intro { display: flex; flex-direction: column; gap: var(--space-2); }
-.heading { margin: 0; font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.015em; line-height: var(--leading-tight); color: var(--text-main); }
+.heading { margin: 0; font-family: var(--font-display); font-size: var(--text-2xl); font-weight: 400; line-height: var(--leading-tight); color: var(--text-main); }
 .lede { margin: 0; font-size: var(--text-base); color: var(--text-muted); line-height: var(--leading-body); }
 
 .providers { display: flex; flex-direction: column; gap: var(--space-3); }

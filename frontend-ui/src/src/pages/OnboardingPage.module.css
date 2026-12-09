@@ -14,7 +14,6 @@
   background: var(--bg-panel);
   border: 1px solid var(--border);
   border-radius: var(--radius-xl);
-  box-shadow: var(--shadow-card);
   overflow: hidden;
 }
 
@@ -26,9 +25,9 @@
   padding: var(--space-5) var(--space-6) var(--space-4);
 }
 .brand { display: flex; align-items: center; gap: var(--space-3); }
-.brandMark { width: 28px; height: 28px; flex-shrink: 0; }
-.brandName { font-size: var(--text-md); font-weight: 600; color: var(--text-main); letter-spacing: -0.01em; }
-.stepCount { font-size: var(--text-xs); font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.brandMark { width: var(--control-h-sm); height: var(--control-h-sm); flex-shrink: 0; }
+.brandName { font-family: var(--font-display); font-size: var(--text-lg); font-weight: 400; line-height: var(--leading-tight); color: var(--text-main); }
+.stepCount { font-family: var(--font-numeric); font-size: var(--text-xs); font-weight: 500; color: var(--text-muted); font-variant-numeric: tabular-nums lining-nums; }
 
 .progress { border-radius: 0; }
 
@@ -42,9 +41,9 @@
 
 .heading {
   margin: 0;
+  font-family: var(--font-display);
   font-size: var(--text-2xl);
-  font-weight: 600;
-  letter-spacing: -0.015em;
+  font-weight: 400;
   line-height: var(--leading-tight);
   color: var(--text-main);
 }
@@ -64,7 +63,7 @@
   line-height: var(--leading-snug);
 }
 .points li { display: flex; align-items: center; gap: var(--space-3); }
-.points li svg { color: var(--accent-text); flex-shrink: 0; }
+.points li svg { color: var(--text-dim); flex-shrink: 0; }
 
 .providers { display: flex; flex-direction: column; gap: var(--space-3); }
 
@@ -119,8 +118,8 @@
 .providerLogo {
   display: grid;
   place-items: center;
-  width: 40px;
-  height: 40px;
+  width: var(--control-h-lg);
+  height: var(--control-h-lg);
   border-radius: var(--radius-md);
   background: var(--bg-subtle);
   border: 1px solid var(--border);
