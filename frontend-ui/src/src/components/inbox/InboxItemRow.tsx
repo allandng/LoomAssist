@@ -101,7 +101,7 @@ export function InboxItemRow({
           )
         ) : p.start ? (
           <>
-            <Button size="sm" variant="primary" icon={Icons.check} loading={busy} onClick={() => onSchedule(item)}>Schedule</Button>
+            <Button size="sm" variant="secondary" icon={Icons.check} loading={busy} onClick={() => onSchedule(item)}>Schedule</Button>
             <Button size="sm" variant="ghost" icon={Icons.pencil} onClick={() => onEdit(item)}>Adjust</Button>
           </>
         ) : (
