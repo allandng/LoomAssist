@@ -1,6 +1,7 @@
 import type { EventInput } from '@fullcalendar/core';
 import type { Event, Calendar } from '../types';
 import { DEFAULT_TIMELINE_COLOR } from './colors';
+import { toNaiveLocalISO } from './time';
 
 /** Build a CSS color for a FullCalendar event based on its timeline. */
 export function timelineColor(timelines: Calendar[], calendarId: number): string {
@@ -42,9 +43,9 @@ function addDay(d: Date): void {
   d.setDate(d.getDate() + 1);
 }
 
-/** Format Date as YYYY-MM-DD. */
+/** Local YYYY-MM-DD. */
 function toDateStr(d: Date): string {
-  return d.toISOString().split('T')[0];
+  return toNaiveLocalISO(d).slice(0, 10);
 }
 
 /**
