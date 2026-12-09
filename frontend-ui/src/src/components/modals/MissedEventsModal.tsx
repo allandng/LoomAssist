@@ -33,8 +33,9 @@ function eventDurationMinutes(ev: Event): number {
 
 export function MissedEventsModal({ items, truncated, onReschedule }: Props) {
   const { close } = useModal();
-  // Per-event suggested slot. `undefined` = still loading; `null` = no slot found.
-  const [suggestions, setSuggestions] = useState<Record<number, FreeSlot | null | undefined>>({});
+  // Per-event suggested slot. Missing key = still loading; `null` = no slot
+  // found; 'error' = the free-time check itself failed.
+  const [suggestions, setSuggestions] = useState<Record<number, FreeSlot | null | 'error'>>({});
 
   useEffect(() => {
     let cancelled = false;
@@ -50,7 +51,7 @@ export function MissedEventsModal({ items, truncated, onReschedule }: Props) {
           });
           return [ev.id, slots[0] ?? null] as const;
         } catch {
-          return [ev.id, null] as const;
+          return [ev.id, 'error'] as const;
         }
       }));
       if (cancelled) return;
@@ -71,7 +72,7 @@ export function MissedEventsModal({ items, truncated, onReschedule }: Props) {
         <EmptyState
           icon={Icons.checkCircle}
           title="Nothing marked as missed."
-          description="Events you skip show up here with a suggested new time."
+          description="Mark an event as missed from its editor to reschedule it here."
         />
       ) : (
         <ul className={styles.list} aria-label="Missed events">
@@ -79,7 +80,9 @@ export function MissedEventsModal({ items, truncated, onReschedule }: Props) {
             // Loading iff the id has not been keyed into `suggestions` yet
             // (items prop changed and the async fetch hasn't completed).
             const loading = !(ev.id in suggestions);
-            const slot = suggestions[ev.id] ?? null;
+            const failed = suggestions[ev.id] === 'error';
+            const found = suggestions[ev.id];
+            const slot = found && found !== 'error' ? found : null;
             return (
               <li key={ev.id} className={styles.item}>
                 <div className={styles.itemText}>
@@ -93,7 +96,9 @@ export function MissedEventsModal({ items, truncated, onReschedule }: Props) {
                       ? <><Icon d={Icons.loader} size={11} className={styles.spin} /> Looking for a free slot…</>
                       : slot
                         ? <>Suggested: <span className={styles.slot}>{formatRange(slot.start, slot.end)}</span></>
-                        : 'No free slot in next 7 days'}
+                        : failed
+                          ? 'Couldn’t check free time'
+                          : 'No free slot in next 7 days'}
                   </div>
                 </div>
                 {/* Plain button on purpose: the global class keeps the label as the
