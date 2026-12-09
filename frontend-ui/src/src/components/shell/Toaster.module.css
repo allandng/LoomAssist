@@ -11,6 +11,13 @@
   pointer-events: none;
 }
 
+/* A sheet keeps its actions in its footer at the bottom right, so while one
+   is open the stack sits beside the sheet instead of over it. */
+:global(body:has([data-sheet])) .stack {
+  right: calc(var(--sheet-w) + var(--space-6));
+  width: min(380px, calc(100vw - var(--sheet-w) - var(--space-6) * 2));
+}
+
 .toast {
   --toast-tone: var(--info);
   pointer-events: auto;

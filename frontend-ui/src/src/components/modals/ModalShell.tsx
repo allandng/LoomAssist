@@ -183,7 +183,7 @@ export function ModalShell({
 
   return createPortal(
     isSheet ? (
-      <div className={styles.sheetRoot}>
+      <div className={styles.sheetRoot} data-sheet>
         <div className={styles.sheetScrim} onClick={requestClose} aria-hidden="true" />
         {panel}
       </div>
