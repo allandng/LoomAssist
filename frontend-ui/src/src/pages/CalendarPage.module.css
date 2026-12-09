@@ -419,9 +419,11 @@
   display: none;
 }
 
+/* In a one-line pill the title takes the width it needs and the chips get
+   what is left (`.pillChips` grows from zero). */
 .pillTitle {
   grid-area: title;
-  flex: 1;
+  flex: 0 1 auto;
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -431,13 +433,35 @@
   line-height: var(--leading-snug);
 }
 
+/* Chips show whole or not at all. The box is one line tall and the chips
+   are inline blocks after a zero-width first box, so a chip that does not
+   fit, even the first one, breaks onto the hidden second line. */
 .pillChips {
   grid-area: chips;
-  display: inline-flex;
-  align-items: center;
-  gap: var(--space-1);
-  margin-left: auto;
-  justify-self: end;
+  display: block;
+  flex: 1 1 0;
+  min-width: 0;
+  height: calc(var(--text-2xs) * var(--leading-tight));
+  overflow: hidden;
+  font-size: var(--text-2xs);
+  line-height: var(--leading-tight);
+  white-space: normal;
+  text-align: right;
+}
+
+.pillChips::before {
+  content: '';
+  display: inline-block;
+}
+
+.pillChips > * {
+  display: inline-block;
+  vertical-align: top;
+  white-space: nowrap;
+}
+
+.pillChips > * + * {
+  margin-left: var(--space-1);
 }
 
 .pillChips:empty {
@@ -464,8 +488,11 @@
    event is 47px tall (two 24px slots less FC's 1px gap). Two title lines and
    the time row fit it only at tight leading with no row gap:
    2 + 2 × (13 × 1.2) + 11 × 1.2 = 46.4px. A week column leaves the time row
-   about 88px, so "12:30pm" and a travel chip sit 2px apart. */
+   about 88px, so "12:30pm" and a travel chip sit 2px apart.
+   The pill is a size container so the title takes as many lines as its
+   height holds above the time row (the container queries below). */
 :global(.fc-timegrid-event:not(.fc-timegrid-event-short)) .pill {
+  container-type: size;
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
   grid-template-rows: auto minmax(0, 1fr);
@@ -484,10 +511,33 @@
 
 :global(.fc-timegrid-event:not(.fc-timegrid-event-short)) .pillTitle {
   display: -webkit-box;
-  -webkit-line-clamp: 2;
+  -webkit-line-clamp: 1;
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
+  hyphens: auto;
   line-height: var(--leading-tight);
+}
+
+/* A container query reads the content box, which is the pill less its 2px
+   top and bottom padding. N title lines and the time row fit when
+   N × 15.6 + 13.2 (--text-sm and --text-2xs at --leading-tight) is at most
+   the content height plus the 2px bottom padding the time row may sit in.
+   A container query cannot read a custom property, so the heights are
+   written out. */
+@container (min-height: 42.4px) {
+  :global(.fc-timegrid-event:not(.fc-timegrid-event-short)) .pillTitle { -webkit-line-clamp: 2; }
+}
+@container (min-height: 58px) {
+  :global(.fc-timegrid-event:not(.fc-timegrid-event-short)) .pillTitle { -webkit-line-clamp: 3; }
+}
+@container (min-height: 73.6px) {
+  :global(.fc-timegrid-event:not(.fc-timegrid-event-short)) .pillTitle { -webkit-line-clamp: 4; }
+}
+@container (min-height: 89.2px) {
+  :global(.fc-timegrid-event:not(.fc-timegrid-event-short)) .pillTitle { -webkit-line-clamp: 5; }
+}
+@container (min-height: 104.8px) {
+  :global(.fc-timegrid-event:not(.fc-timegrid-event-short)) .pillTitle { -webkit-line-clamp: 6; }
 }
 
 /* Short events (< ~2 slots) drop the time label — vertical position already
