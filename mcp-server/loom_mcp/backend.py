@@ -105,8 +105,16 @@ def loopback_url(url: str) -> str:
     return url.rstrip("/")
 
 
+MAX_ID = 2**63 - 1
+"""The largest id SQLite stores. A bigger one makes the app answer 500."""
+
+
 def _id(value: str) -> int | None:
-    return int(value) if value.isdigit() else None
+    """The API's integer id for `value`, or None when no stored row can have that id."""
+    if not (value.isascii() and value.isdigit()):
+        return None
+    number = int(value)
+    return number if number <= MAX_ID else None
 
 
 def _time_of_day(value: Any) -> time | None:

@@ -394,6 +394,34 @@ class TestDeleteAndCancel:
         assert "monday, wednesday, friday" in message and store.events["7"].repeats.skipped_dates == ()
 
 
+class TestOddInput:
+    """Inputs that used to end in "internal error", with nothing for the model to act on."""
+
+    @pytest.mark.parametrize("name, args, field", [
+        ("list_events", {"start": "9999-12-30", "end": "9999-12-31"}, "start"),
+        ("list_events", {"start": "2026-12-01", "end": "9999-12-31"}, "end"),
+        ("list_events", {"start": "0001-01-01", "end": "0001-01-02"}, "start"),
+        ("find_free_time", {"start": "0001-01-01", "end": "0001-01-02"}, "start"),
+        ("search_events", {"query": "lunch", "start": "1969-12-31T23:00:00Z"}, "start"),
+        ("search_events", {"query": "dentist", "start": "1900-01-01", "end": "2027-01-01"}, "start"),
+        ("create_event", {"title": "Moon landing", "start": "1969-07-20T20:17:00Z", "end": "1969-07-20T21:17:00Z",
+                          "calendar_id": "1"}, "start"),
+        ("update_event", {"event_id": "5", "start": "9999-12-31T23:30:00"}, "start"),
+        ("cancel_occurrence", {"event_id": "7", "date": "0001-01-01"}, "date"),
+        ("create_task", {"title": "Someday", "due_date": "9999-12-31"}, "due_date"),
+    ])
+    async def test_a_date_out_of_range_names_the_argument_and_the_range(self, client, store, name, args, field):
+        before = (dict(store.events), dict(store.tasks))
+        message = await err(client, name, args)
+        assert message.startswith(f"{field} ") and "1970-01-02 to 2999-12-31" in message, message
+        assert (store.events, store.tasks) == before
+
+    async def test_a_timed_event_needs_a_time_and_is_not_told_to_send_all_day(self, client, store):
+        message = await err(client, "update_event", {"event_id": "5", "start": "2026-12-12"})
+        assert message.startswith("start ") and "2026-12-11T13:00:00" in message and "all_day" not in message
+        assert store.events["5"].start == datetime(2026, 12, 11, 12)
+
+
 class TestUnreadableRows:
     """A stored row whose times cannot be read: an ICS import before 1970 with an offset, or 24:00 as an end."""
 

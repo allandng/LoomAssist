@@ -347,6 +347,24 @@ class TestErrors:
         assert "Traceback" not in str(caught.value) and "HTTP 500" in str(caught.value)
 
 
+class TestIds:
+    @pytest.mark.parametrize("bad", ["²", "٣", "9" * 30, str(2**63), "-1", "1.0", " 1"])
+    def test_an_id_the_api_cannot_take_sends_nothing_and_is_not_found(self, bad):
+        """A superscript digit passed str.isdigit and int() then raised; a 30-digit id made the app answer 500."""
+        api = FakeApi(events=[raw_event(1)], tasks=[{"id": 1, "event_id": 0, "note": "x", "is_complete": False,
+                                                     "status": "backlog", "priority": "low"}])
+        backend = backend_for(api)
+        assert backend.get_event(bad) is None
+        assert backend.delete_event(bad) is False
+        with pytest.raises(NotFound):
+            backend.set_task_completed(bad, True)
+        assert [r.method for r in api.requests if r.method != "GET"] == []
+
+    def test_the_largest_id_the_store_holds_still_works(self):
+        api = FakeApi(events=[raw_event(2**63 - 1)])
+        assert backend_for(api).get_event(str(2**63 - 1)) is not None
+
+
 class TestLoopbackOnly:
     @pytest.mark.parametrize("url", ["http://127.0.0.1:8000", "http://localhost:8000", "http://[::1]:8000",
                                      "http://127.0.0.2:9000/", "https://localhost"])

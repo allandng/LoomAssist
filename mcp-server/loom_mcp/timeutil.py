@@ -12,10 +12,16 @@ import re
 from datetime import date, datetime, time, timedelta
 
 EXAMPLE = "2026-12-11 or 2026-12-11T13:00:00"
+EARLIEST = datetime(1970, 1, 2)
+LATEST = datetime(2999, 12, 31, 23, 59, 59)
+"""Inputs must fall in this range. Every zone can convert it (Windows cannot convert before 1970 or after 3000),
+and a day or an event's length can be added to it without leaving what a datetime holds."""
+RANGE = "1970-01-02 to 2999-12-31"
 
 _SHAPE = re.compile(
     r"\d{4}-\d{2}-\d{2}"
-    r"(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})?)?"
+    r"(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})?)?",
+    re.ASCII,
 )
 
 
@@ -30,18 +36,26 @@ def _to_local(moment: datetime) -> datetime:
 
 
 def parse_input(value: str, field: str) -> date | datetime:
-    """A date for date-only input, else a naive local datetime."""
+    """A date for date-only input, else a naive local datetime, between EARLIEST and LATEST."""
     text = value.strip()
     problem = (f"{field} is not a date or time LoomAssist understands. Got {value!r}. "
                f"Use local time like {EXAMPLE}.")
+    out_of_range = f"{field} is outside the dates LoomAssist handles. Got {value!r}. Use a date from {RANGE}."
     if not _SHAPE.fullmatch(text):
         raise TimeInputError(problem)
     try:
         if len(text) == 10:
-            return date.fromisoformat(text)
-        return _to_local(datetime.fromisoformat(text))
-    except (ValueError, OverflowError):
+            parsed: date | datetime = date.fromisoformat(text)
+        else:
+            parsed = _to_local(datetime.fromisoformat(text))
+    except ValueError:
         raise TimeInputError(problem) from None
+    except (OverflowError, OSError):  # an offset the platform cannot convert, such as 1969 on Windows
+        raise TimeInputError(out_of_range) from None
+    moment = parsed if isinstance(parsed, datetime) else datetime.combine(parsed, time())
+    if not EARLIEST <= moment <= LATEST:
+        raise TimeInputError(out_of_range)
+    return parsed
 
 
 def window_start(value: str, field: str) -> datetime:
@@ -55,11 +69,12 @@ def window_end(value: str, field: str) -> datetime:
     return parsed if isinstance(parsed, datetime) else datetime.combine(parsed + timedelta(days=1), time())
 
 
-def timed(value: str, field: str) -> datetime:
+def timed(value: str, field: str, other: str = "") -> datetime:
+    """`other` is the tool's way to an all-day event, if it has one, added to the error."""
     parsed = parse_input(value, field)
     if not isinstance(parsed, datetime):
         raise TimeInputError(f"{field} needs a time of day for a timed event. Got {value!r}. "
-                             f"Use 2026-12-11T13:00:00, or set all_day=true.")
+                             f"Use 2026-12-11T13:00:00{other}.")
     return parsed
 
 

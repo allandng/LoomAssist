@@ -160,7 +160,8 @@ def _event_times(start_text: str, end_text: str, all_day: bool) -> tuple[datetim
             raise ToolFailure(f"end must be on or after start. Got start={start_text}, end={end_text}. "
                               f"Example: start=2026-12-24, end=2026-12-26.")
         return timeutil.all_day_bounds(first, last)
-    start, end = timeutil.timed(start_text, "start"), timeutil.timed(end_text, "end")
+    other = ", or set all_day=true for an all-day event"
+    start, end = timeutil.timed(start_text, "start", other), timeutil.timed(end_text, "end", other)
     if end <= start:
         raise ToolFailure(f"end must be after start. Got start={start_text}, end={end_text}. "
                           f"Example: start=2026-12-11T13:00:00, end=2026-12-11T14:00:00.")

@@ -182,6 +182,12 @@ class TestUnknownId:
         assert "No event with id 9999" in await err(client, "get_event", {"event_id": "9999"})
         assert "No task with id 9999" in await err(client, "complete_task", {"task_id": "9999"})
 
+    async def test_ids_no_store_can_hold(self, client, stub):
+        assert "No event with id ²" in await err(client, "get_event", {"event_id": "²"})
+        assert "No task with id ²" in await err(client, "complete_task", {"task_id": "²"})
+        assert f"No task with id {'9' * 30}" in await err(client, "complete_task", {"task_id": "9" * 30})
+        assert paths(stub) <= API_ROUTES
+
     async def test_deleted(self, client, stub):
         await ok(client, "delete_event", {"event_id": "3"})
         assert 3 not in events(stub)

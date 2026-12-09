@@ -62,7 +62,7 @@ class TestHelpers:
     def test_timed_requires_a_time(self):
         with pytest.raises(TimeInputError) as caught:
             timeutil.timed("2026-12-11", "start")
-        assert "all_day" in str(caught.value)
+        assert str(caught.value).startswith("start ") and "2026-12-11T13:00:00" in str(caught.value)
 
     def test_timed_accepts_a_timestamp(self):
         assert timeutil.timed("2026-12-11T13:00:00", "start") == datetime(2026, 12, 11, 13, 0)
