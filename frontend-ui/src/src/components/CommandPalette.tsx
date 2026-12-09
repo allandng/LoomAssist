@@ -10,8 +10,9 @@ import { useNotifications } from '../store/notifications';
 import { listEvents, listTasks, listCalendars, runAllSync, getCachedWeeklyReview, generateWeeklyReview } from '../api';
 import { pushEscapeHandler } from '../lib/escapeStack';
 import { loadKeybinds, formatKeyLabel } from '../lib/keybindConfig';
-import { modKey } from '../lib/platform';
-import { lastMonday } from '../lib/eventUtils';
+import { modLabel } from '../lib/platform';
+import { lastFullWeekStart } from '../lib/time';
+import { applyTheme, readTheme } from '../lib/theme';
 import type { Event, Task, Calendar } from '../types';
 
 type Group = 'Recent' | 'Navigate' | 'Create' | 'Calendar' | 'Tools' | 'Settings' | 'Events' | 'Tasks' | 'Timelines';
@@ -68,13 +69,9 @@ function score(query: string, target: string): number {
   return s;
 }
 
+/** Light and dark swap; high contrast goes to light, its nearest neighbor. */
 function toggleTheme() {
-  const current = localStorage.getItem('loom-theme');
-  const next = current === 'light' ? 'dark' : 'light';
-  document.body.classList.toggle('light-mode', next === 'light');
-  document.body.classList.remove('high-contrast');
-  localStorage.setItem('loom-theme', next);
-  window.dispatchEvent(new CustomEvent('loom-theme-changed', { detail: { theme: next } }));
+  applyTheme(readTheme() === 'light' ? 'dark' : 'light');
 }
 
 const VIEWS: { view: CalendarView; action: 'view_month' | 'view_week' | 'view_day' | 'view_year' | 'view_agenda' }[] = [
@@ -194,7 +191,8 @@ export function CommandPalette({ open, onClose, onOpenShortcuts, onJumpToDate, o
         id: 't:weekly-review', label: 'Weekly review', icon: Icons.chart, group: 'Tools', keywords: 'summary recap',
         run: () => {
           onClose();
-          const weekStartISO = lastMonday(new Date()).toISOString();
+          // The same week Home's "Last week" card reads.
+          const weekStartISO = lastFullWeekStart().toISOString();
           const id = addNotification({ type: 'progress', title: 'Preparing your weekly review…', severity: 'ambient', autoRemoveMs: 20_000 });
           void (async () => {
             try {
@@ -375,7 +373,7 @@ export function CommandPalette({ open, onClose, onOpenShortcuts, onJumpToDate, o
               <Icon d={Icons.x} size={13} />
             </button>
           ) : (
-            <Kbd small>{modKey}{modKey === 'Ctrl' ? '+' : ''}K</Kbd>
+            <Kbd small>{modLabel({ key: 'k', meta: true })}</Kbd>
           )}
         </div>
 

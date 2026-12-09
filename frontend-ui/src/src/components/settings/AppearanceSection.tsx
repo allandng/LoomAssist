@@ -1,9 +1,8 @@
 import { useEffect, useState } from 'react';
 import { Card, CardHeader, CardBody, Row, Segmented, Switch, Input } from '../ui';
 import { loadSleepWindowPrefs, saveSleepWindowPrefs } from '../../lib/sleepWindow';
+import { applyTheme, readTheme, THEME_CHANGED_EVENT, type Theme } from '../../lib/theme';
 import styles from './settings.module.css';
-
-type ThemeMode = 'dark' | 'light' | 'high-contrast';
 
 function readBool(key: string, fallback: boolean): boolean {
   const v = localStorage.getItem(key);
@@ -22,15 +21,14 @@ function useLocalToggle(key: string, fallback: boolean): [boolean, (next: boolea
 
 /** Settings → Appearance: theme, type, calendar rendering and the sleep window. */
 export function AppearanceSection() {
-  const [theme, setTheme] = useState<ThemeMode>(() => {
-    const v = localStorage.getItem('loom-theme');
-    return v === 'light' || v === 'high-contrast' ? v : 'dark';
-  });
+  // lib/theme applies the theme; this only mirrors it, including changes made
+  // from the command palette while Settings is open.
+  const [theme, setTheme] = useState<Theme>(readTheme);
   useEffect(() => {
-    document.body.classList.toggle('light-mode',    theme === 'light');
-    document.body.classList.toggle('high-contrast', theme === 'high-contrast');
-    localStorage.setItem('loom-theme', theme);
-  }, [theme]);
+    const onChange = (e: Event) => setTheme((e as CustomEvent<{ theme: Theme }>).detail?.theme ?? readTheme());
+    window.addEventListener(THEME_CHANGED_EVENT, onChange);
+    return () => window.removeEventListener(THEME_CHANGED_EVENT, onChange);
+  }, []);
 
   const [dyslexicFont, setDyslexicFont] = useLocalToggle('loom_font_dyslexic', false);
   useEffect(() => {
@@ -57,11 +55,11 @@ export function AppearanceSection() {
       <CardHeader title={<span id="settings-appearance-title">Appearance</span>} description="Theme, type and how the calendar grid is drawn on this device." />
       <CardBody>
         <Row label="Theme" description="Dark is the default. High contrast meets WCAG AAA for body text.">
-          <Segmented<ThemeMode>
+          <Segmented<Theme>
             size="sm"
             aria-label="Theme"
             value={theme}
-            onChange={setTheme}
+            onChange={applyTheme}
             options={[
               { value: 'dark', label: 'Dark' },
               { value: 'light', label: 'Light' },
