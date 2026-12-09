@@ -12,7 +12,7 @@ vi.mock('../../../api', async orig => ({
   mergeReview: vi.fn(async () => ({ event_id: 5 })),
 }));
 vi.mock('../../../contexts/SyncContext', () => ({ useSync: () => ({ refreshStatuses: vi.fn(async () => {}) }) }));
-import { getReviewItem, listEvents, replaceLocalReview } from '../../../api';
+import { getReviewItem, listEvents, replaceLocalReview, mergeReview } from '../../../api';
 
 const local = makeEvent({ id: 5, title: 'Team sync', location: 'Room 4' });
 
@@ -49,6 +49,22 @@ describe('SyncMergeModal', () => {
     fireEvent.click(screen.getByRole('cell', { name: 'Use local title' }));
     fireEvent.click(screen.getByRole('button', { name: 'Close' }));
     expect(discardBar()).toBeTruthy();
+  });
+
+  it('explains a failed load in words, not the raw error', async () => {
+    vi.mocked(getReviewItem).mockRejectedValueOnce(new Error('HTTP 500: sqlite3.OperationalError'));
+    render(<Providers><SyncMergeModal itemId="r1" /></Providers>);
+    expect(await screen.findByText('Couldn’t load this review item. Try again from Sync review.')).toBeTruthy();
+    expect(screen.queryByText(/sqlite3/)).toBeNull();
+  });
+
+  it('explains a failed merge in words and keeps the modal open', async () => {
+    vi.mocked(mergeReview).mockRejectedValueOnce(new Error('HTTP 409: etag mismatch'));
+    await renderMerge();
+    fireEvent.click(screen.getByRole('button', { name: /Save merge/ }));
+    expect(await screen.findByText('Couldn’t save the merge. Try again.')).toBeTruthy();
+    expect(screen.queryByText(/etag/)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Replace local' })).toBeTruthy();
   });
 
   it('replaces the local event once confirmed', async () => {

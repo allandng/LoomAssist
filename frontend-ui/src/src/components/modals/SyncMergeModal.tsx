@@ -34,6 +34,12 @@ function eq(a: unknown, b: unknown): boolean {
   return (a ?? '') === (b ?? '');
 }
 
+const FAILED: Record<'save' | 'approve' | 'replace', string> = {
+  save:    'Couldn’t save the merge. Try again.',
+  approve: 'Couldn’t add it as a new event. Try again.',
+  replace: 'Couldn’t replace your local event. Try again.',
+};
+
 function formatVal(v: unknown): string {
   if (v == null || v === '') return '—';
   return String(v);
@@ -77,8 +83,8 @@ export function SyncMergeModal({ itemId }: { itemId: string }) {
         }
         setPicks(initialPicks);
         setDefaultPicks(initialPicks);
-      } catch (e) {
-        if (!cancelled) setErr(e instanceof Error ? e.message : String(e));
+      } catch {
+        if (!cancelled) setErr('Couldn’t load this review item. Try again from Sync review.');
       }
     })();
     return () => { cancelled = true; };
@@ -118,8 +124,8 @@ export function SyncMergeModal({ itemId }: { itemId: string }) {
       else                         { await replaceLocalReview(item.id);    addNotification({ type: 'success', title: 'Local event replaced', autoRemoveMs: 3000 }); }
       await refreshStatuses();
       close();
-    } catch (e) {
-      setErr(e instanceof Error ? e.message : String(e));
+    } catch {
+      setErr(FAILED[kind]);
     } finally {
       setBusy(null);
     }
