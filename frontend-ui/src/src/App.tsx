@@ -292,7 +292,11 @@ function Shell() {
 
   const { openEventEditor, openWeeklyReview } = useModal();
   const newEvent = useCallback(() => openEventEditor(), [openEventEditor]);
-  const openPalette = useCallback(() => setPaletteOpen(true), []);
+  // The palette opens over the page only. An open sheet, dialog or confirm owns
+  // the keyboard, and a command run from the palette could replace it.
+  const openPalette = useCallback(() => {
+    if (!document.querySelector('[aria-modal="true"]')) setPaletteOpen(true);
+  }, []);
   const closePalette = useCallback(() => setPaletteOpen(false), []);
   const openSheet = useCallback(() => setSheetOpen(true), []);
   const closeSheet = useCallback(() => setSheetOpen(false), []);
@@ -402,9 +406,9 @@ function Shell() {
       b('inbox',           () => setInboxOpen(o => !o)),
       b('jump_date',       () => setJumpOpen(true)),
       b('shortcut_sheet',  () => setSheetOpen(o => !o)),
-      b('command_palette', (e) => { e.preventDefault(); setPaletteOpen(o => !o); }, true),
+      b('command_palette', () => (paletteOpen ? closePalette() : openPalette()), true),
     ];
-  }, [keybinds, toggleSidebarAndPanels, goTo, dest, nav, openEventEditor]));
+  }, [keybinds, toggleSidebarAndPanels, goTo, dest, nav, openEventEditor, paletteOpen, openPalette, closePalette]));
 
   return (
     <div className={styles.shell}>
