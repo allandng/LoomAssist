@@ -118,6 +118,7 @@ scenario('panel-menus', {
 });
 
 // ---- TA2: board columns keep a 240px floor, No timeline leads, overflow scrolls where it can be seen
+// ---- TA3: the toolbar and panel counts meet 4.5:1
 const BOARD_CSS = `body { margin: 0; display: flex; height: 100vh; overflow: hidden; font: 14px sans-serif; background: #111; color: #eee }
   aside { width: 280px; flex: none } .main { width: 1000px; overflow: hidden; display: flex; flex-direction: column }
   .scroll { flex: 1; overflow: auto; scrollbar-width: thin } .columns { display: flex; gap: 16px; min-width: min-content }
@@ -130,7 +131,8 @@ const board = ({ css = '', groups = ['no-timeline', 'work', 'study', 'gym', 'hom
     </div></div></div>`,
 });
 const ta2 = () => fromPlan('screens', 'tasks', 'columns keep a 240px floor, No timeline comes first when it has tasks, and overflow scrolls with a visible bar or a fade, never clipped');
-scenario('ta2-fixed-overflowing', { ...board(), steps: ta2() });
+const ta3 = () => fromPlan('screens', 'tasks', 'the toolbar count meets 4.5:1', 'the panel counts meet 4.5:1');
+scenario('ta2-fixed-overflowing', { ...board(), steps: [...ta2(), ...ta3()] });
 scenario('ta2-fits', { ...board({ css: '.main { width: 1400px }' }), steps: ta2() });
 scenario('ta2-fade-instead-of-bar', { ...board({ css: '.scroll { scrollbar-width: none; mask-image: linear-gradient(to right, #000 90%, transparent) }' }), steps: ta2() });
 scenario('ta2-clipped', { ...board({ css: '.scroll { overflow: hidden }' }), steps: ta2(), fails: [ta2()[0].label] });
@@ -139,6 +141,7 @@ scenario('ta2-squeezed', { ...board({ css: '.column { flex: 1 1 0 }' }), steps: 
 scenario('ta2-no-timeline-last', { ...board({ groups: ['work', 'study', 'gym', 'home', 'no-timeline'] }), steps: ta2(), fails: [ta2()[0].label] });
 scenario('ta2-bar-hidden', { ...board({ css: '.scroll { scrollbar-width: none }' }), steps: ta2(), fails: [ta2()[0].label] });
 scenario('ta2-webkit-bar-hidden', { ...board({ css: '.scroll { scrollbar-width: auto } .scroll::-webkit-scrollbar { display: none }' }), steps: ta2(), fails: [ta2()[0].label] });
+scenario('ta3-dim-counts', { ...board({ dim: '#5c5c66' }), steps: ta3(), fails: ta3().map((s) => s.label) });
 
 // ---------------------------------------------------------------- run
 let server, outDir, report;

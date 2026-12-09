@@ -7,7 +7,7 @@ The task board at /tasks: board and list layouts grouped by timeline, due date, 
 - Each quick add creates its own task (`TA0`).
 - A task template creates a plain task and no calendar event (`TA1`).
 - Board columns share the width down to a 240px floor. When they overflow, the board scrolls sideways with a visible scrollbar or a fade, never clipped. No timeline comes first when it has tasks (`TA2`).
-- Toolbar and panel counts use the muted text color (`TA3`).
+- Toolbar and panel counts meet 4.5:1 in every theme (`TA3`).
 
 ## How to get to it (user POV)
 
@@ -17,7 +17,7 @@ The task board at /tasks: board and list layouts grouped by timeline, due date, 
 
 ## Driving it with verify-loomassist
 
-- case `tasks` (layout sizes) for the column floor, ordering, sideways scrolling and count colors.
+- case `tasks` (layout sizes) for the column floor, ordering, sideways scrolling and count contrast.
 - case `flow-tasks` adds two tasks, reloads, completes one, then makes and uses a template and deletes it.
 - Plan week is driven from case `modal-draft-week` in sheets.md.
 
