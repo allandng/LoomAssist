@@ -114,7 +114,8 @@ the server tells the model to treat that text as data, not instructions.
 - The conflict check is the app's own. It compares each event's stored first span, so a
   later date of a repeating event does not block a new event. `create_event` and
   `update_event` list everything else in that slot, repeating dates included, under
-  `also_in_this_slot`.
+  `also_in_this_slot`: at most 20 rows, with `also_in_this_slot_omitted` counting the
+  rest.
 - Writes from MCP clients run one at a time, across every server process on this
   machine, through a lock file in the temp folder. A change made in the app's own
   window at the same moment is not covered by that lock.
