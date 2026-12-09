@@ -1,10 +1,6 @@
-// FullCalendar draws events that carry no LoomAssist row: the keyboard-move
-// preview (a background event the page adds) and the select mirror (the
-// placeholder a slot click or drag-to-create draws). They go through the same
-// hooks as every event, so each hook must accept an event without a row.
-// A finished keyboard move writes the way a drag does: Enter commits, a
-// repeating event asks which dates, Escape cancels.
-// These tests drive the real page and the real FullCalendar.
+// The calendar page with the real FullCalendar: events without a row, the
+// keyboard move, the options FullCalendar is handed, and the mouse drag.
+// Each describe below says what it pins.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -18,8 +14,9 @@ vi.mock('../../api', () => ({
   listTimeBlockTemplates: vi.fn(async () => []), analyzeSchedule: vi.fn(async () => ({ warnings: [] })),
   detectExamClusters: vi.fn(async () => ({ warnings: [] })), getProcrastinationRadar: vi.fn(async () => ({ warnings: [] })),
   getMissedEvents: vi.fn(async () => ({ items: [], truncated: false })),
-  createEvent: vi.fn(), updateEvent: vi.fn(async () => ({})), deleteEvent: vi.fn(), clockEvent: vi.fn(),
-  skipEventDate: vi.fn(), unskipEventDate: vi.fn(),
+  createEvent: vi.fn(async () => ({ event: { id: 99 }, conflicts: [] })), updateEvent: vi.fn(async () => ({})),
+  deleteEvent: vi.fn(), clockEvent: vi.fn(),
+  skipEventDate: vi.fn(async () => ({})), unskipEventDate: vi.fn(async () => ({})),
   createCalendar: vi.fn(), updateCalendar: vi.fn(), deleteCalendar: vi.fn(),
   createTemplate: vi.fn(), deleteTemplate: vi.fn(), findFreeSlots: vi.fn(),
   createTimeBlockTemplate: vi.fn(), deleteTimeBlockTemplate: vi.fn(), applyTimeBlockTemplate: vi.fn(),
@@ -31,12 +28,14 @@ vi.mock('../../store/notifications', () => ({
   buildMutationToast: vi.fn(),
 }));
 // The page keeps its calendar ref to itself; keep a handle on the API so a
-// test can select a slot the way a click does.
-const fc = vi.hoisted(() => ({ api: null as CalendarApi | null }));
+// test can select a slot the way a click does, and record the props of every
+// render so a test can call the page's callbacks the way FullCalendar does.
+const fc = vi.hoisted(() => ({ api: null as CalendarApi | null, props: [] as Record<string, unknown>[] }));
 vi.mock('@fullcalendar/react', async (importOriginal) => {
   const Real = (await importOriginal<typeof import('@fullcalendar/react')>()).default;
   class Kept extends Real {
     componentDidMount() { super.componentDidMount(); fc.api = this.getApi(); }
+    render() { fc.props.push({ ...this.props }); return super.render(); }
   }
   return { default: Kept };
 });
@@ -122,10 +121,26 @@ function startKeyboardMove() {
   return phantom!;
 }
 
+// Calls a callback the page handed FullCalendar, from its latest render, the
+// way FullCalendar calls it. Returns what the callback returned.
+type Handler = (...args: unknown[]) => unknown;
+const latest = () => fc.props[fc.props.length - 1];
+function call(name: string, ...args: unknown[]) {
+  let result: unknown;
+  act(() => { result = (latest()[name] as Handler)(...args); });
+  return result;
+}
+
+// QuickPeek is the only element with "peek" in its class; a hover peek has no role.
+const peekShown = () => document.querySelector('[class*="peek"]') !== null;
 const calendarShown = () => screen.getAllByRole('button', { name: /^Design review,/ }).length > 0;
 
-beforeEach(() => { document.body.innerHTML = ''; vi.clearAllMocks(); });
+beforeEach(() => { document.body.innerHTML = ''; vi.clearAllMocks(); fc.props = []; });
 
+// FullCalendar draws events that carry no LoomAssist row: the keyboard-move
+// preview (a background event the page adds) and the select mirror (the
+// placeholder a slot click or drag-to-create draws). They go through the same
+// hooks as every event, so each hook must accept an event without a row.
 describe('events without a row', () => {
   it('draws the keyboard-move preview as a plain block', async () => {
     await openWeek([review]);
@@ -137,7 +152,7 @@ describe('events without a row', () => {
   it('opens no peek when the preview is clicked', async () => {
     await openWeek([review]);
     fireEvent.click(startKeyboardMove());
-    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(peekShown()).toBe(false);
     expect(calendarShown()).toBe(true);
   });
 
@@ -148,7 +163,7 @@ describe('events without a row', () => {
     try {
       fireEvent.mouseOver(phantom);
       act(() => { vi.advanceTimersByTime(400); });
-      expect(screen.queryByRole('dialog')).toBeNull();
+      expect(peekShown()).toBe(false);
       expect(calendarShown()).toBe(true);
     } finally {
       vi.useRealTimers();
@@ -172,6 +187,8 @@ describe('events without a row', () => {
   });
 });
 
+// A finished keyboard move writes the way a drag does: Enter commits, a
+// repeating event asks which dates, Escape cancels.
 describe('keyboard move', () => {
   const writes = () => [api.updateEvent, api.createEvent, api.skipEventDate].flatMap(f => vi.mocked(f).mock.calls as unknown[]);
 
@@ -222,5 +239,48 @@ describe('keyboard move', () => {
     await settle();
     expect(dialog).toBeInTheDocument();
     expect(writes()).toEqual([]);
+  });
+});
+
+// FullCalendar ends a mouse drag by comparing its context with the one it had
+// at the last hover over a slot. Any option that changed in between gives it a
+// new context, and it then treats the drop as a move to another calendar: it
+// removes and re-adds the event and never fires eventDrop, so nothing saves.
+// The page re-renders throughout a drag (the drag tint, the hover peek), so
+// every prop it hands FullCalendar must keep its identity across those renders.
+describe('FullCalendar options', () => {
+  it('keep their identity through a hover, a drag, a resize and a date selection', async () => {
+    await openWeek([review]);
+    const event = fc.api!.getEventById('7')!;
+    const el = screen.getAllByRole('button', { name: /^Design review,/ })[0];
+    const view = fc.api!.view;
+    const jsEvent = new MouseEvent('mousemove');
+    const span = (h: number) => ({ start: at(h), end: at(h + 1), allDay: false });
+
+    const before = latest();
+    const rendersBefore = fc.props.length;
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      call('eventMouseEnter', { el, event, jsEvent, view });
+      act(() => { vi.advanceTimersByTime(400); }); // the hover peek opens
+      call('eventDragStart', { el, event, jsEvent, view });
+      call('eventMouseLeave', { el, event, jsEvent, view });
+      call('eventAllow', span(11), event);
+      call('eventAllow', span(12), event);
+      call('eventDragStop', { el, event, jsEvent, view });
+      call('eventResizeStart', { el, event, jsEvent, view });
+      call('eventAllow', span(9), event);
+      call('eventResizeStop', { el, event, jsEvent, view });
+      call('selectAllow', span(14));
+      call('selectAllow', span(15));
+      act(() => { vi.advanceTimersByTime(1000); });
+    } finally {
+      vi.useRealTimers();
+    }
+
+    const after = fc.props.slice(rendersBefore);
+    expect(after.length).toBeGreaterThan(0);
+    const changed = Object.keys(before).filter(k => after.some(p => p[k] !== before[k]));
+    expect(changed).toEqual([]);
   });
 });

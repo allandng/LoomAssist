@@ -7,6 +7,7 @@ import listPlugin from '@fullcalendar/list';
 import interactionPlugin from '@fullcalendar/interaction';
 import type {
   EventApi, EventDropArg, EventClickArg, EventHoveringArg, DateSelectArg, EventContentArg, DateSpanApi, DayHeaderContentArg,
+  EventMountArg, DayCellMountArg, DatesSetArg,
 } from '@fullcalendar/core';
 import type { EventResizeDoneArg, EventDragStartArg, EventResizeStartArg } from '@fullcalendar/interaction';
 import styles from './CalendarPage.module.css';
@@ -52,6 +53,7 @@ import { useModal } from '../contexts/ModalContext';
 import { pushEscapeHandler } from '../lib/escapeStack';
 import { useReminders } from '../hooks/useReminders';
 import { useEventKeyNav } from '../hooks/useEventKeyNav';
+import { useStableHandler } from '../hooks/useStableHandler';
 import { useEventEndPrompts, type EndedOccurrence } from '../hooks/useEventEndPrompts';
 import { useIsVisibleRef } from '../hooks/usePageVisibility';
 import { TakeawayToast } from '../components/calendar/TakeawayToast';
@@ -119,6 +121,20 @@ const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').repla
 // events that have none: the select mirror of a slot click or drag-to-create,
 // and the keyboard-move preview. Every hook reads the row through here.
 const rowOf = (event: EventApi): Event | undefined => event.extendedProps.event;
+
+// ---- FullCalendar options ----
+// FullCalendar resets its options whenever a prop changes identity, and a reset
+// during a drag makes it read the drop as a move to another calendar: it fires
+// no eventDrop and nothing saves. So every prop keeps its identity: constants
+// live here, handlers go through useStableHandler, and the draw callbacks
+// (eventContent, eventClassNames) change only with what they draw from.
+const FC_PLUGINS = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin];
+// Descriptive a11y hints ($0 = FC's view-unit / button-text placeholder).
+const FC_BUTTON_HINTS = { prev: 'Previous $0', next: 'Next $0', today: 'This $0' };
+
+function labelDayCell(info: DayCellMountArg) {
+  info.el.setAttribute('aria-label', info.date.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
+}
 
 // ---- EventPill rendered inside FullCalendar ----
 // Anatomy: [time] [title] [chips]. The grid template in CalendarPage.module.css
@@ -717,7 +733,7 @@ export function CalendarPage() {
     });
   }, []);
 
-  // ---- FullCalendar event handlers (memoized to avoid FC re-renders) ----
+  // ---- FullCalendar event handlers ----
 
   // Run planned writes and record them as one undo step. A failed write rolls
   // back the ones before it and throws, so nothing half-done reaches the stack.
@@ -802,7 +818,7 @@ export function CalendarPage() {
 
   // A drag moves one date. FullCalendar has already moved the pill; a cancel
   // or a failed write puts it back and records no undo.
-  const handleEventDrop = useCallback(async (arg: EventDropArg) => {
+  const handleEventDrop = useStableHandler(async (arg: EventDropArg) => {
     const ev = rowOf(arg.event);
     if (!ev || arg.event.extendedProps.isPrepBlock) { arg.revert(); return; }
     const instanceDate: string | undefined = arg.event.extendedProps.instanceDate;
@@ -820,10 +836,10 @@ export function CalendarPage() {
     }
 
     if (!(await changeOccurrence('Move', ev, instanceDate, change))) arg.revert();
-  }, [runOps, changeOccurrence, addNotification]);
+  });
 
   // ---- Drag shader callbacks ----
-  const handleEventDragStart = useCallback((arg: EventDragStartArg) => {
+  const handleEventDragStart = useStableHandler((arg: EventDragStartArg) => {
     // Dim the source occurrence so it reads as a "ghost at origin".
     const el = arg.el as HTMLElement | undefined;
     if (el) { el.classList.add('loom-drag-source'); dragSourceElRef.current = el; }
@@ -832,40 +848,40 @@ export function CalendarPage() {
     const start = arg.event.start ?? new Date();
     const end   = arg.event.end   ?? new Date(start.getTime() + 3_600_000);
     setDragging({ id: ev.id, fcId: arg.event.id, start, end });
-  }, [dragShaderEnabled]);
+  });
 
-  const handleEventDragStop = useCallback((_arg: EventDragStartArg) => {
+  const handleEventDragStop = useStableHandler((_arg: EventDragStartArg) => {
     dragSourceElRef.current?.classList.remove('loom-drag-source');
     dragSourceElRef.current = null;
     setDragging(null);
-  }, []);
+  });
 
-  const handleEventAllow = useCallback((dropInfo: DateSpanApi): boolean => {
+  const handleEventAllow = useStableHandler((dropInfo: DateSpanApi): boolean => {
     if (dragShaderEnabled) {
       setDragging(prev => prev ? { ...prev, start: dropInfo.start, end: dropInfo.end } : null);
     }
     return true;
-  }, [dragShaderEnabled]);
+  });
 
-  const handleResizeStart = useCallback((arg: EventResizeStartArg) => {
+  const handleResizeStart = useStableHandler((arg: EventResizeStartArg) => {
     const ev = rowOf(arg.event);
     if (!dragShaderEnabled || !ev) return;
     const start = arg.event.start ?? new Date();
     const end   = arg.event.end   ?? new Date(start.getTime() + 3_600_000);
     setDragging({ id: ev.id, fcId: arg.event.id, start, end });
-  }, [dragShaderEnabled]);
+  });
 
-  const handleResizeStop = useCallback((_arg: EventResizeStartArg) => {
+  const handleResizeStop = useStableHandler((_arg: EventResizeStartArg) => {
     setDragging(null);
-  }, []);
+  });
 
-  const handleEventResize = useCallback(async (arg: EventResizeDoneArg) => {
+  const handleEventResize = useStableHandler(async (arg: EventResizeDoneArg) => {
     const ev = rowOf(arg.event);
     if (!ev || arg.event.extendedProps.isPrepBlock) { arg.revert(); return; }
     const instanceDate: string | undefined = arg.event.extendedProps.instanceDate;
     const change = changeFromFC(arg.oldEvent, arg.event);
     if (!(await changeOccurrence('Resize', ev, instanceDate, change))) arg.revert();
-  }, [changeOccurrence]);
+  });
 
   // Hover-grace helpers: don't drop a passive peek the instant the cursor
   // leaves the pill — give ~500ms so the user can move onto the card.
@@ -890,7 +906,7 @@ export function CalendarPage() {
     });
   }, [cancelPeekHide]);
 
-  const handleEventClick = useCallback((arg: EventClickArg) => {
+  const handleEventClick = useStableHandler((arg: EventClickArg) => {
     const ev = rowOf(arg.event);
     if (!ev) return;
     const fcId = arg.event.id;
@@ -929,9 +945,9 @@ export function CalendarPage() {
           ? null
           : { event: ev, occ, x: rect.right, y: rect.top, pinned: true, keyboard: false, anchorEl: el });
     }
-  }, [openEventEditor, cancelPeekHide, findOccurrence]);
+  });
 
-  const handleMouseEnter = useCallback((arg: EventHoveringArg) => {
+  const handleMouseEnter = useStableHandler((arg: EventHoveringArg) => {
     const ev = rowOf(arg.event);
     if (!ev || window.matchMedia('(hover: none)').matches) return;
     cancelPeekHide();
@@ -947,12 +963,12 @@ export function CalendarPage() {
         ? prev
         : { event: ev, occ, x: rect.right, y: rect.top, pinned: false, keyboard: false, anchorEl: arg.el as HTMLElement });
     }, 300);
-  }, [cancelPeekHide, findOccurrence]);
+  });
 
-  const handleMouseLeave = useCallback(() => {
+  const handleMouseLeave = useStableHandler(() => {
     if (peekTimerRef.current) { clearTimeout(peekTimerRef.current); peekTimerRef.current = null; }
     schedulePeekHide();
-  }, [schedulePeekHide]);
+  });
 
   // ---- Pinned-peek actions ----
   // Each acts on the date the peek opened on, with the peek's fresher row.
@@ -1028,7 +1044,7 @@ export function CalendarPage() {
   // anchored to the selection rect, rather than jumping straight to the full
   // editor. The DragShader selection tint clears here; the popover renders
   // over the (persisted) selection mirror.
-  const handleSelect = useCallback((arg: DateSelectArg) => {
+  const handleSelect = useStableHandler((arg: DateSelectArg) => {
     setSelectRange(null);
 
     // Anchor to the union of the selection-highlight cells; fall back to the
@@ -1053,7 +1069,7 @@ export function CalendarPage() {
     setSelectedEventIds(new Set());
     setPeek(null);
     setQuickCreate({ start: arg.start, end: arg.end, allDay: arg.allDay, anchor });
-  }, []);
+  });
 
   const discardQuickCreate = useCallback(() => {
     setQuickCreate(null);
@@ -1104,10 +1120,10 @@ export function CalendarPage() {
   // FullCalendar fires selectAllow on every drag-tick; we use it to track the
   // current selection range so DragShader can tint conflicts.
   // Always returning true keeps the drag enabled.
-  const handleSelectAllow = useCallback((arg: { start: Date; end: Date }) => {
+  const handleSelectAllow = useStableHandler((arg: { start: Date; end: Date }) => {
     setSelectRange({ start: arg.start, end: arg.end });
     return true;
-  }, []);
+  });
 
   // An event without a row keeps FullCalendar's own plain block.
   const eventContent = useCallback((info: EventContentArg) => {
@@ -1118,6 +1134,61 @@ export function CalendarPage() {
   const dayHeaderContent = useCallback((arg: DayHeaderContentArg) => (
     <DayHeader viewType={arg.view.type} dow={arg.dow} date={arg.date} isToday={arg.isToday} text={arg.text} textId={arg.textId} />
   ), []);
+
+  // A new selection redraws the class names; a drag never changes the selection.
+  const eventClassNames = useCallback((arg: EventContentArg) => {
+    if (!rowOf(arg.event)) return [];
+    const classes: string[] = [];
+    if (selectedEventIds.has(arg.event.id)) classes.push('loom-event-selected');
+    // Dim occurrences whose end is in the past (per-occurrence — uses the
+    // FC event's own end, so a single recurring row dims only its
+    // elapsed instances).
+    if (dimPast && arg.event.end && arg.event.end.getTime() < Date.now()) {
+      classes.push('loom-event-past');
+    }
+    return classes;
+  }, [selectedEventIds, dimPast]);
+
+  // Event ARIA and roving-nav registration. ARIA goes on FC's outer element
+  // (info.el), never inside the pill.
+  const handleEventDidMount = useStableHandler((info: EventMountArg) => {
+    const ev = rowOf(info.event);
+    if (!ev) return;
+    const isPrep = !!info.event.extendedProps.isPrepBlock;
+    const start = info.event.start;
+    const end = info.event.end;
+    const tlName = timelines.find(t => t.id === ev.calendar_id)?.name ?? '';
+    const startStr = start ? start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    const endStr = end ? end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+    const recur = ev.is_recurring ? ', recurring' : '';
+    info.el.setAttribute(
+      'aria-label',
+      `${isPrep ? 'Prep, ' : ''}${ev.title}, ${startStr} to ${endStr}${tlName ? `, ${tlName}` : ''}${recur}`,
+    );
+    info.el.setAttribute('role', 'button');
+    info.el.setAttribute('tabindex', '-1');
+    // Decorative chips inside the pill are already covered by aria-label.
+    info.el
+      .querySelectorAll('[class*="pillTime"],[class*="pillChips"]')
+      .forEach(n => n.setAttribute('aria-hidden', 'true'));
+    info.el.dataset.fcId = info.event.id;
+    if (!isPrep && start && end) {
+      registerEl(info.event.id, { el: info.el, ev, instanceDate: info.event.extendedProps.instanceDate, start, end });
+    }
+  });
+
+  const handleEventWillUnmount = useStableHandler((info: EventMountArg) => {
+    if (rowOf(info.event)) unregisterEl(info.event.id);
+  });
+
+  const handleDatesSet = useStableHandler((info: DatesSetArg) => {
+    nav.setDateLabel(info.view.title);
+    setQuickCreate(null);
+    setMiniAnchor(info.view.currentStart);
+    setMiniSelected(info.view.calendar.getDate());
+    setMiniRange({ start: info.start, end: info.end });
+    setYearOverride(null);
+  });
 
   // ---- Bulk delete (SelectionBar / Delete key) ----
   // Acts on the selected dates: a one-off goes, a date of a series is skipped.
@@ -1579,7 +1650,7 @@ export function CalendarPage() {
         <div className={[styles.gridWrap, nav.view === 'Year' ? styles.hidden : ''].join(' ')}>
           <FullCalendar
             ref={calRef}
-            plugins={[dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin]}
+            plugins={FC_PLUGINS}
             initialView="dayGridMonth"
             headerToolbar={false}
             events={fcEvents}
@@ -1602,45 +1673,14 @@ export function CalendarPage() {
             moreLinkClick="popover"
             defaultTimedEventDuration="00:30:00"
             height="100%"
-            // Descriptive a11y hints ($0 = FC's view-unit / button-text
-            // placeholder). closeHint labels the "+N more" popover's close button.
-            buttonHints={{ prev: 'Previous $0', next: 'Next $0', today: 'This $0' }}
+            // closeHint labels the "+N more" popover's close button.
+            buttonHints={FC_BUTTON_HINTS}
             viewHint="$0 view"
             navLinkHint="Go to $0"
             closeHint="Close"
-            // Event + day-cell ARIA and roving-nav registration. ARIA goes on
-            // FC's outer element (info.el), never inside the pill.
-            eventDidMount={(info) => {
-              const ev = rowOf(info.event);
-              if (!ev) return;
-              const isPrep = !!info.event.extendedProps.isPrepBlock;
-              const start = info.event.start;
-              const end = info.event.end;
-              const tlName = timelines.find(t => t.id === ev.calendar_id)?.name ?? '';
-              const startStr = start ? start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-              const endStr = end ? end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-              const recur = ev.is_recurring ? ', recurring' : '';
-              info.el.setAttribute(
-                'aria-label',
-                `${isPrep ? 'Prep, ' : ''}${ev.title}, ${startStr} to ${endStr}${tlName ? `, ${tlName}` : ''}${recur}`,
-              );
-              info.el.setAttribute('role', 'button');
-              info.el.setAttribute('tabindex', '-1');
-              // Decorative chips inside the pill are already covered by aria-label.
-              info.el
-                .querySelectorAll('[class*="pillTime"],[class*="pillChips"]')
-                .forEach(n => n.setAttribute('aria-hidden', 'true'));
-              (info.el as HTMLElement).dataset.fcId = info.event.id;
-              if (!isPrep && start && end) {
-                registerEl(info.event.id, { el: info.el as HTMLElement, ev, instanceDate: info.event.extendedProps.instanceDate, start, end });
-              }
-            }}
-            eventWillUnmount={(info) => {
-              if (rowOf(info.event)) unregisterEl(info.event.id);
-            }}
-            dayCellDidMount={(info) => {
-              info.el.setAttribute('aria-label', info.date.toLocaleDateString([], { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' }));
-            }}
+            eventDidMount={handleEventDidMount}
+            eventWillUnmount={handleEventWillUnmount}
+            dayCellDidMount={labelDayCell}
             eventDrop={handleEventDrop}
             eventResize={handleEventResize}
             eventClick={handleEventClick}
@@ -1653,26 +1693,8 @@ export function CalendarPage() {
             eventAllow={handleEventAllow}
             eventResizeStart={handleResizeStart}
             eventResizeStop={handleResizeStop}
-            datesSet={info => {
-              nav.setDateLabel(info.view.title);
-              setQuickCreate(null);
-              setMiniAnchor(info.view.currentStart);
-              setMiniSelected(info.view.calendar.getDate());
-              setMiniRange({ start: info.start, end: info.end });
-              setYearOverride(null);
-            }}
-            eventClassNames={arg => {
-              if (!rowOf(arg.event)) return [];
-              const classes: string[] = [];
-              if (selectedEventIds.has(arg.event.id)) classes.push('loom-event-selected');
-              // Dim occurrences whose end is in the past (per-occurrence — uses the
-              // FC event's own end, so a single recurring row dims only its
-              // elapsed instances).
-              if (dimPast && arg.event.end && arg.event.end.getTime() < Date.now()) {
-                classes.push('loom-event-past');
-              }
-              return classes;
-            }}
+            datesSet={handleDatesSet}
+            eventClassNames={eventClassNames}
           />
 
           {dragShaderEnabled && (
