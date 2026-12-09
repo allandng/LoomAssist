@@ -1,0 +1,220 @@
+{
+  "order": 2,
+  "about": "User flows that change data: create, edit, drag and delete an event with undo, undo and redo, tasks, the focus timer, inbox capture, theme switch, journal voice, and a recurring drag (last, because it moves the seeded standup). They write to the run's temp database, never the real one. Run down then up before a second full run.",
+  "base": "http://localhost:5173",
+  "themeKey": "loom-theme",
+  "storage": { "loom:onboarded": "1" },
+  "reducedMotion": true,
+  "settle": 400,
+  "expectTimeout": 4000,
+  "allow": { "requests": ["/\\/reviews\\/weekly\\?.* -> 404$/"] },
+  "variants": { "default": ["dark@1280x820"] },
+  "cases": [
+    {
+      "name": "flow-create-edit-delete-event",
+      "path": "/calendar",
+      "steps": [
+        { "press": "2" },
+        { "click": { "css": "td.fc-timegrid-slot-lane[data-time='20:00:00']" }, "through": true },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Quick create event" }, "stop": true, "label": "a click on a free Wednesday slot opens quick create" },
+        { "type": "Verify flow event", "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "Quick create event" } } },
+        { "press": "Enter" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Verify flow event,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } }, "stop": true, "label": "the new event shows in the Wednesday column" },
+        { "expect": "request", "url": "localhost:8000/events/?$", "method": "POST", "count": 1, "label": "quick create sends one POST" },
+        { "dblclick": { "role": "button", "name": "/^Verify flow event,/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Edit event" }, "stop": true, "label": "a double click opens the editor" },
+        { "type": "Verify flow event edited", "clear": true, "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "Edit event" } } },
+        { "click": { "role": "button", "name": "/^Save changes/" } },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "Edit event" }, "label": "saving closes the sheet" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Verify flow event edited,/" }, "label": "the new title shows on the calendar" },
+        { "expect": "request", "url": "localhost:8000/events/\\d+$", "method": "PUT", "min": 1, "label": "saving sends a PUT" },
+        { "click": { "role": "button", "name": "/^Verify flow event edited,/" } },
+        { "click": { "role": "button", "name": "Delete event", "within": { "role": "dialog", "name": "Verify flow event edited" } } },
+        { "expect": "visible", "target": { "role": "alertdialog" }, "label": "delete asks first" },
+        { "click": { "role": "button", "name": "Delete", "within": { "role": "alertdialog" } } },
+        { "expect": "hidden", "target": { "role": "button", "name": "/^Verify flow event edited,/" }, "label": "the event leaves the calendar" },
+        { "click": { "role": "button", "name": "/^Undo/", "within": { "testid": "toaster" } } },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Verify flow event edited,/" }, "label": "Undo in the toast brings it back" },
+        { "click": { "role": "button", "name": "/^Verify flow event edited,/" } },
+        { "click": { "role": "button", "name": "Delete event", "within": { "role": "dialog", "name": "Verify flow event edited" } } },
+        { "click": { "role": "button", "name": "Delete", "within": { "role": "alertdialog" } } },
+        { "expect": "hidden", "target": { "role": "button", "name": "/^Verify flow event edited,/" }, "label": "cleanup: the event is deleted again" }
+      ]
+    },
+    {
+      "name": "flow-drag-event",
+      "path": "/calendar",
+      "steps": [
+        { "press": "2" },
+        { "click": { "css": "td.fc-timegrid-slot-lane[data-time='18:00:00']" }, "through": true },
+        { "type": "Verify drag event", "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "Quick create event" } } },
+        { "press": "Enter" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Verify drag event, 6:\\d\\d\\W?PM/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } }, "stop": true, "label": "the event to drag starts in the 6 PM hour on Wednesday" },
+        { "drag": { "role": "button", "name": "/^Verify drag event,/" }, "to": { "css": "td.fc-timegrid-slot-lane[data-time='19:00:00']" } },
+        { "expect": "request", "url": "localhost:8000/events/\\d+$", "method": "PUT", "count": 1, "label": "the drop saves once" },
+        { "goto": "/calendar" },
+        { "press": "2" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Verify drag event, 7:\\d\\d\\W?PM/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } }, "label": "after a reload the event sits in the 7 PM hour, where it was dropped (no time zone shift)" },
+        { "click": { "role": "button", "name": "/^Verify drag event,/" } },
+        { "click": { "role": "button", "name": "Delete event", "within": { "role": "dialog", "name": "Verify drag event" } } },
+        { "click": { "role": "button", "name": "Delete", "within": { "role": "alertdialog" } } },
+        { "expect": "hidden", "target": { "role": "button", "name": "/^Verify drag event,/" }, "label": "cleanup: the event is deleted" }
+      ]
+    },
+    {
+      "name": "flow-undo-redo",
+      "path": "/calendar",
+      "steps": [
+        { "press": "2" },
+        { "click": { "css": "td.fc-timegrid-slot-lane[data-time='21:00:00']" }, "through": true },
+        { "type": "Verify undo event", "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "Quick create event" } } },
+        { "press": "Enter" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Verify undo event,/" }, "stop": true, "label": "the event is created" },
+        { "press": "Ctrl+Z" },
+        { "expect": "hidden", "target": { "role": "button", "name": "/^Verify undo event,/" }, "label": "Ctrl+Z removes it" },
+        { "press": "Ctrl+Shift+Z" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Verify undo event,/" }, "stop": true, "ids": ["MO6"], "label": "Ctrl+Shift+Z brings it back" },
+        { "click": { "role": "button", "name": "/^Verify undo event,/" } },
+        { "click": { "role": "button", "name": "Delete event", "within": { "role": "dialog", "name": "Verify undo event" } } },
+        { "click": { "role": "button", "name": "Delete", "within": { "role": "alertdialog" } } },
+        { "expect": "hidden", "target": { "role": "button", "name": "/^Verify undo event,/" }, "label": "cleanup: the event is deleted" }
+      ]
+    },
+    {
+      "name": "flow-tasks",
+      "path": "/tasks",
+      "storage": { "loom:tasks:view": "list" },
+      "steps": [
+        { "type": "Verify task one", "into": { "role": "textbox", "name": "New task" } },
+        { "press": "Enter" },
+        { "expect": "visible", "target": { "role": "checkbox", "name": "Mark \"Verify task one\" done" }, "stop": true, "label": "the first quick add shows" },
+        { "type": "Verify task two", "into": { "role": "textbox", "name": "New task" } },
+        { "press": "Enter" },
+        { "expect": "visible", "target": { "role": "checkbox", "name": "Mark \"Verify task two\" done" }, "ids": ["TA0"], "label": "a second standalone task is its own row" },
+        { "expect": "request", "url": "localhost:8000/tasks/?$", "method": "POST", "count": 2, "label": "two quick adds send two POSTs" },
+        { "goto": "/tasks" },
+        { "expect": "visible", "target": { "role": "checkbox", "name": "Mark \"Verify task one\" done" }, "ids": ["TA0"], "label": "after a reload the first task is still there" },
+        { "expect": "visible", "target": { "role": "checkbox", "name": "Mark \"Verify task two\" done" }, "ids": ["TA0"], "label": "after a reload the second task is still there" },
+        { "click": { "role": "checkbox", "name": "Mark \"Verify task one\" done" } },
+        { "expect": "visible", "target": { "role": "checkbox", "name": "Mark \"Verify task one\" not done" }, "label": "completing a task flips its checkbox" },
+        { "expect": "request", "url": "localhost:8000/tasks/\\d+$", "method": "PUT", "min": 1, "label": "completing saves" },
+        { "click": { "role": "button", "name": "New template" } },
+        { "type": "Verify tpl", "into": { "role": "textbox", "name": "Template name" } },
+        { "type": "Verify template task", "into": { "role": "textbox", "name": "Task title" } },
+        { "press": "Enter" },
+        { "click": { "role": "button", "name": "/^Verify tpl/" } },
+        { "expect": "visible", "target": { "role": "checkbox", "name": "Mark \"Verify template task\" done" }, "ids": ["TA1"], "label": "a task template creates a task" },
+        { "expect": "request", "url": "localhost:8000/events/?$", "method": "POST", "count": 0, "ids": ["TA1"], "label": "and no calendar event" },
+        { "click": { "role": "button", "name": "Delete template Verify tpl" } },
+        { "click": { "role": "button", "name": "Delete", "within": { "role": "alertdialog" } } },
+        { "expect": "hidden", "target": { "role": "button", "name": "/^Verify tpl/" }, "label": "cleanup: the template is deleted" }
+      ]
+    },
+    {
+      "name": "flow-focus-timer",
+      "path": "/focus",
+      "steps": [
+        { "click": { "role": "button", "name": "/^Start/", "within": { "role": "complementary", "name": "Pomodoro timer" } } },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Pause/", "within": { "role": "complementary", "name": "Pomodoro timer" } }, "stop": true, "label": "Start runs the timer" },
+        { "wait": 3000 },
+        { "click": { "role": "button", "name": "/^Calendar/", "within": { "role": "navigation", "name": "App navigation" } } },
+        { "expect": "url", "equals": "/calendar", "label": "the sidebar leaves Focus" },
+        { "wait": 5000 },
+        { "click": { "role": "button", "name": "/^Focus/", "within": { "role": "navigation", "name": "App navigation" } } },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Pause/", "within": { "role": "complementary", "name": "Pomodoro timer" } }, "ids": ["FO2"], "label": "back on Focus the timer is still running" },
+        { "expect": "js", "expr": "(() => { const p = document.querySelector('[role=progressbar][aria-label*=remaining]'); const m = p && /(\\d+):(\\d\\d) remaining/.exec(p.getAttribute('aria-label')); if (!m) return false; const s = Number(m[1]) * 60 + Number(m[2]); return s <= 1492 && s >= 1380; })()", "ids": ["FO2"], "label": "and it counted the time away (at most 24:52 left of 25:00)" },
+        { "click": { "role": "button", "name": "/^Pause/", "within": { "role": "complementary", "name": "Pomodoro timer" } } },
+        { "click": { "role": "button", "name": "Reset timer" } }
+      ]
+    },
+    {
+      "name": "flow-inbox",
+      "path": "/home",
+      "routes": [{ "route": "localhost:8000/inbox/\\d+/propose", "method": "POST", "json": { "proposed_start": "{{SAT}}T19:00:00", "proposed_duration": 30, "rationale": "Verify rationale text", "source": "fallback" } }],
+      "steps": [
+        { "press": "i" },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Inbox" }, "stop": true, "label": "i opens the capture panel" },
+        { "type": "Verify inbox item", "into": { "role": "textbox", "name": "Capture a thought or task", "within": { "role": "dialog", "name": "Inbox" } } },
+        { "press": "Enter" },
+        { "expect": "visible", "target": { "text": "Verify inbox item", "within": { "role": "dialog", "name": "Inbox" } }, "label": "the captured item shows in the panel" },
+        { "expect": "request", "url": "localhost:8000/inbox/?$", "method": "POST", "count": 1, "label": "capture sends one POST" },
+        { "press": "Escape" },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "Inbox" }, "label": "Escape closes the panel" },
+        { "goto": "/inbox" },
+        { "expect": "visible", "target": { "text": "Verify inbox item" }, "stop": true, "label": "the item is on the Inbox page" },
+        { "click": { "role": "button", "name": "Propose time", "nth": 0 } },
+        { "click": { "role": "button", "name": "/^Adjust/", "nth": 0 } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "New event" }, "stop": true, "label": "Adjust opens the event editor" },
+        { "click": { "role": "button", "name": "/^Create event/" } },
+        { "expect": "request", "url": "localhost:8000/events/?$", "method": "POST", "count": 1, "ids": ["IN3"], "label": "adjusting creates exactly one event" },
+        { "expect": "hidden", "target": { "text": "Verify inbox item" }, "ids": ["IN3"], "label": "and the item leaves Open" }
+      ]
+    },
+    {
+      "name": "flow-theme",
+      "path": "/settings",
+      "steps": [
+        { "click": { "role": "radio", "name": "Light", "within": { "role": "radiogroup", "name": "Theme" } } },
+        { "expect": "js", "expr": "document.body.classList.contains('light-mode') && !document.body.classList.contains('high-contrast') && localStorage.getItem('loom-theme') === 'light'", "label": "Light sets one theme class and saves it" },
+        { "click": { "role": "radio", "name": "High contrast", "within": { "role": "radiogroup", "name": "Theme" } } },
+        { "expect": "js", "expr": "document.body.classList.contains('high-contrast') && !document.body.classList.contains('light-mode') && localStorage.getItem('loom-theme') === 'high-contrast'", "label": "High contrast replaces it" },
+        { "goto": "/home" },
+        { "expect": "js", "expr": "document.body.classList.contains('high-contrast') && !document.body.classList.contains('light-mode')", "label": "the choice survives a reload" },
+        { "expect": "contrast", "target": { "role": "heading", "level": 1, "name": "/^Good (morning|afternoon|evening|night)/" }, "label": "the greeting is readable in high contrast" },
+        { "goto": "/settings" },
+        { "click": { "role": "radio", "name": "Dark", "within": { "role": "radiogroup", "name": "Theme" } } },
+        { "expect": "js", "expr": "!document.body.classList.contains('high-contrast') && !document.body.classList.contains('light-mode') && localStorage.getItem('loom-theme') === 'dark'", "label": "Dark clears both classes" }
+      ]
+    },
+    {
+      "name": "flow-journal-voice",
+      "path": "/journal",
+      "routes": [
+        { "route": "localhost:8000/journal/transcribe", "method": "POST", "json": { "text": "Verify transcript", "duration_seconds": 2 } },
+        { "route": "localhost:8000/journal/?$", "method": "POST", "json": { "id": 9401, "date": "{{TODAY}}", "transcript": "Verify transcript", "audio_path": null, "mood": null, "created_at": "{{TODAY}}T12:00:00", "event_id": null } }
+      ],
+      "steps": [
+        { "click": { "role": "button", "name": "Start recording" } },
+        { "expect": "visible", "target": { "role": "button", "name": "Stop recording" }, "stop": true, "label": "recording starts (fake microphone)" },
+        { "wait": 2500 },
+        { "click": { "role": "button", "name": "Stop recording" } },
+        { "wait": 1000 },
+        { "expect": "js", "expr": "(document.querySelector('#journal-text')?.value || '').includes('Verify transcript')", "ids": ["JO1"], "label": "the transcript lands in the text box for review" },
+        { "expect": "request", "url": "localhost:8000/journal/?$", "method": "POST", "count": 0, "ids": ["JO1"], "label": "nothing is saved before Save entry" }
+      ]
+    },
+    {
+      "name": "flow-journal-voice-fails",
+      "path": "/journal",
+      "routes": [
+        { "route": "localhost:8000/journal/transcribe", "method": "POST", "status": 500, "json": { "detail": "verify: transcription failed" } },
+        { "route": "localhost:8000/journal/?$", "method": "POST", "status": 500, "json": { "detail": "verify: transcription failed" } }
+      ],
+      "allow": { "console": ["/./"] },
+      "steps": [
+        { "click": { "role": "button", "name": "Start recording" } },
+        { "wait": 2000 },
+        { "click": { "role": "button", "name": "Stop recording" } },
+        { "expect": "visible", "target": { "role": "alert" }, "ids": ["JO1"], "label": "a failed transcription says so" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Retry/" }, "ids": ["JO1"], "label": "and offers Retry" }
+      ]
+    },
+    {
+      "name": "flow-recurring-drag",
+      "path": "/calendar",
+      "steps": [
+        { "press": "2" },
+        { "drag": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } }, "to": { "css": "td.fc-timegrid-slot-lane[data-time='10:00:00']" } },
+        { "goto": "/calendar" },
+        { "press": "2" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{MON}}']" } }, "ids": ["CA1"], "label": "dragging Wednesday's standup keeps Monday's, the series' first date" },
+        { "click": { "role": "button", "name": "Next period" } },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Team Standup, 10:\\d\\d\\W?AM/" }, "ids": ["CA1"], "label": "next week's standups show the new time" },
+        { "click": { "role": "button", "name": "Previous period" } },
+        { "drag": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } }, "to": { "css": ".fc-timegrid-col[data-date='{{THU}}']" } },
+        { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["CA1"], "label": "dragging an occurrence to another day asks which events to move" },
+        { "press": "Escape" }
+      ]
+    }
+  ]
+}

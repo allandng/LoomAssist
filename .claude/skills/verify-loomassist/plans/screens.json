@@ -1,0 +1,768 @@
+{
+  "order": 1,
+  "about": "Every screen in dark, light and high contrast at 1280x820; layout-sensitive screens also at 960x640 and 1600x900. Read-only: nothing here writes to the database. Checks carry punch-list ids.",
+  "base": "http://localhost:5173",
+  "themeKey": "loom-theme",
+  "storage": { "loom:onboarded": "1" },
+  "reducedMotion": true,
+  "settle": 400,
+  "expectTimeout": 2500,
+  "allow": { "requests": ["/\\/reviews\\/weekly\\?.* -> 404$/"] },
+  "variants": {
+    "default": ["dark@1280x820"],
+    "themes": ["dark@1280x820", "light@1280x820", "high-contrast@1280x820"],
+    "layout": ["dark@1280x820", "light@1280x820", "high-contrast@1280x820", "dark@960x640", "dark@1600x900"]
+  },
+  "cases": [
+    {
+      "name": "shell-sidebar",
+      "path": "/home",
+      "variants": "layout",
+      "steps": [
+        { "expect": "visible", "target": { "role": "navigation", "name": "App navigation" }, "label": "the sidebar renders" },
+        { "expect": "visible", "target": { "role": "button", "name": "Calendar", "within": { "role": "navigation", "name": "App navigation" } }, "only": "1280x820", "ids": ["SH6"], "label": "the Calendar item is named Calendar, with no key hint read as a count" },
+        { "expect": "contrast", "target": { "role": "button", "name": "/^New event/", "within": { "role": "navigation", "name": "App navigation" } }, "only": ["1280x820", "1600x900"], "ids": ["SH2"], "label": "the New event label on the accent fill is readable" },
+        { "expect": "contrast", "target": { "css": "nav[aria-label='App navigation'] [class*='groupLabel']" }, "all": true, "only": ["1280x820", "1600x900"], "ids": ["SH7"], "label": "the Plan, Do and Learn group labels meet AA" },
+        { "expect": "inViewport", "target": { "role": "button", "name": "/^(Expand|Collapse) sidebar$/" }, "label": "the sidebar toggle is on screen" },
+        { "expect": "notCovered", "target": { "role": "button", "name": "/^Settings/", "within": { "role": "navigation", "name": "App navigation" } }, "label": "the Settings item is not covered" }
+      ]
+    },
+    {
+      "name": "shell-local-mode",
+      "path": "/calendar",
+      "variants": "themes",
+      "routes": [
+        { "route": "localhost:8000/connections/?$", "json": [] },
+        { "route": "localhost:8000/sync/status/?$", "json": [] }
+      ],
+      "steps": [
+        { "expect": "visible", "target": { "role": "button", "name": "/^Local mode/", "within": { "role": "navigation", "name": "App navigation" } }, "label": "the account row says local mode" },
+        { "expect": "text", "target": { "role": "button", "name": "/^Local mode/", "within": { "role": "navigation", "name": "App navigation" } }, "all": true, "notContains": "Synced", "ids": ["SH3"], "label": "local mode with no connections never says Synced" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Sync/", "within": { "css": "header" } }, "label": "the sync trigger sits in the top bar" }
+      ]
+    },
+    {
+      "name": "shell-topbar",
+      "path": "/calendar",
+      "variants": "layout",
+      "steps": [
+        { "expect": "visible", "target": { "role": "searchbox", "name": "Search" }, "label": "the top bar search renders" },
+        { "expect": "box", "target": { "css": "header button h1" }, "minWidth": 120, "only": ["1280x820", "1600x900"], "ids": ["SH1"], "label": "the date title keeps a floor width" },
+        { "expect": "js", "expr": "(() => { const h = document.querySelector('header button h1'); return !!h && h.scrollWidth <= h.clientWidth + 1; })()", "only": ["1280x820", "1600x900"], "ids": ["SH1"], "label": "the date title is not cut off" },
+        { "expect": "js", "expr": "(() => { const h = document.querySelector('header'); if (!h || h.scrollWidth > h.clientWidth + 1) return false; const hr = h.getBoundingClientRect(); const menu = [...h.querySelectorAll('button[aria-haspopup=menu]')].some((b) => /^(Month|Week|Day|Year|Agenda)/.test(b.textContent.trim()) && b.getBoundingClientRect().width > 0); const radios = [...h.querySelectorAll('[role=radiogroup] [role=radio]')]; const inside = radios.length > 0 && radios.every((r) => { const b = r.getBoundingClientRect(); return b.width > 0 && b.left >= hr.left - 1 && b.right <= Math.min(hr.right, innerWidth) + 1; }); return menu || inside; })()", "only": "960x640", "ids": ["SH1"], "label": "at 960 the view switcher fits in the top bar or becomes a menu" },
+        { "expect": "contrast", "target": { "css": "header button h1" }, "label": "the date title is readable" },
+        { "expect": "js", "expr": "(() => { const typed = [...document.querySelectorAll('input, textarea')].some((e) => /ask ai/i.test(e.getAttribute('placeholder') || '')); const b = [...document.querySelectorAll('button')].find((e) => e.getAttribute('aria-label') === 'Ask AI by voice'); return typed || (!!b && b.getBoundingClientRect().width <= 40 && !/lunch Friday/i.test(b.textContent)); })()", "only": "1280x820", "ids": ["SH8"], "label": "Ask AI is a plain mic button or a real text field" }
+      ]
+    },
+    {
+      "name": "shell-palette",
+      "path": "/home",
+      "variants": "themes",
+      "steps": [
+        { "press": "Ctrl+K" },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Command palette" }, "label": "Ctrl+K opens the palette" },
+        { "expect": "focusWithin", "target": { "role": "dialog", "name": "Command palette" }, "label": "focus moves into the palette" },
+        { "type": "week" },
+        { "expect": "visible", "target": { "role": "option", "name": "/Week/", "within": { "role": "listbox", "name": "Commands" } }, "label": "typing filters the commands" },
+        { "expect": "contrast", "target": { "role": "option", "nth": 0, "within": { "role": "listbox", "name": "Commands" } }, "label": "the first command is readable" },
+        { "press": "Escape" },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "Command palette" }, "label": "Escape closes the palette" }
+      ]
+    },
+    {
+      "name": "shell-shortcut-sheet",
+      "path": "/home",
+      "variants": "themes",
+      "steps": [
+        { "press": "Shift+?" },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Keyboard shortcuts" }, "label": "? opens the shortcut sheet" },
+        { "expect": "js", "expr": "(() => { if (/Mac/.test(navigator.platform)) return true; const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getAttribute('aria-label') === 'Keyboard shortcuts'); return !!d && !/[⌘⇧⌥]/.test(d.textContent); })()", "ids": ["SH5"], "label": "off a Mac the sheet shows no Mac glyphs" },
+        { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Keyboard shortcuts" } }, "label": "the sheet title is readable" },
+        { "press": "Tab", "repeat": 15 },
+        { "expect": "focusWithin", "target": { "role": "dialog", "name": "Keyboard shortcuts" }, "ids": ["SH4"], "label": "Tab stays inside the shortcut sheet" },
+        { "press": "Escape" },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "Keyboard shortcuts" }, "label": "Escape closes the sheet" }
+      ]
+    },
+    {
+      "name": "shell-jump-to-date",
+      "path": "/calendar",
+      "steps": [
+        { "press": "g" },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Jump to date" }, "label": "g opens jump to date" },
+        { "press": "Tab", "repeat": 15 },
+        { "expect": "focusWithin", "target": { "role": "dialog", "name": "Jump to date" }, "ids": ["SH4"], "label": "Tab stays inside jump to date" },
+        { "press": "Escape" },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "Jump to date" }, "label": "Escape closes it" }
+      ]
+    },
+    {
+      "name": "shell-notifications",
+      "path": "/home",
+      "variants": "themes",
+      "steps": [
+        { "click": { "role": "button", "name": "Notifications" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Notifications" }, "label": "the bell opens the notification panel" },
+        { "expect": "contrast", "target": { "role": "heading", "name": "Notifications" }, "label": "the panel title is readable" },
+        { "expect": "inViewport", "target": { "role": "dialog", "name": "Notifications" }, "label": "the panel fits in the window" },
+        { "press": "Escape" },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "Notifications" }, "label": "Escape closes it" }
+      ]
+    },
+    {
+      "name": "calendar-month",
+      "path": "/calendar",
+      "variants": "layout",
+      "steps": [
+        { "expect": "visible", "target": { "css": ".fc-dayGridMonth-view" }, "label": "the calendar opens on month view" },
+        { "expect": "visible", "target": { "text": "Sprint Planning" }, "label": "the seeded Monday's Sprint Planning shows" },
+        { "expect": "request", "url": "localhost:8000/events/\\?(.*&)?(skip=|limit=\\d{4,})", "method": "GET", "ids": ["CA3"], "label": "the event list asks past the backend's 100-row default (proxy: the seed has 25 events)" },
+        { "expect": "text", "target": { "role": "button", "name": "/^This week/" }, "matches": "/^This week\\s*(1[89]|[2-9]\\d|\\d{3,})\\b/", "only": ["1280x820", "1600x900"], "ids": ["CA4"], "label": "This week counts every standup occurrence (13 one-off events plus 5 standups)" },
+        { "expect": "hidden", "target": { "text": "/^Synced/", "within": { "css": "aside[aria-label='Calendar panel']" } }, "only": ["1280x820", "1600x900"], "ids": ["CA20"], "label": "the panel pill never says Synced in local mode" },
+        { "expect": "js", "expr": "(() => { const a = [...document.querySelectorAll('aside')].find((e) => e.getAttribute('aria-label') === 'Calendar panel'); return !a || a.getAttribute('aria-hidden') === 'true' || a.getBoundingClientRect().width < 1; })()", "only": "960x640", "ids": ["CA6"], "label": "at 960 the panel starts collapsed" },
+        { "expect": "visible", "target": { "role": "button", "name": "Show panel" }, "only": "960x640", "ids": ["CA6"], "label": "at 960 Show panel is offered" },
+        { "expect": "inViewport", "target": { "role": "radiogroup", "name": "Calendar view" }, "only": ["1280x820", "1600x900"], "label": "the view switcher is on screen" },
+        { "expect": "contrast", "target": { "css": ".fc-daygrid-event [class*='pillTitle']" }, "label": "event titles in month cells are readable" }
+      ]
+    },
+    {
+      "name": "calendar-week",
+      "path": "/calendar",
+      "variants": "layout",
+      "steps": [
+        { "press": "2" },
+        { "expect": "visible", "target": { "css": ".fc-timeGridWeek-view" }, "label": "2 switches to week view" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } }, "label": "the Wednesday standup shows in the seeded week" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^System Design Review,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } }, "label": "Wednesday's System Design Review shows" },
+        { "expect": "notCovered", "target": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } }, "label": "the standup chip is not covered" },
+        { "expect": "contrast", "target": { "css": ".fc-col-header-cell [class*='colDow']" }, "all": true, "ids": ["CA7"], "label": "weekday labels meet AA" },
+        { "expect": "contrast", "target": { "css": "[class*='colNumToday']" }, "ids": ["CA8"], "label": "the today disc is readable" },
+        { "expect": "hidden", "target": { "css": ".fc-event [title='Due soon']" }, "ids": ["CA11"], "label": "meetings carry no countdown chip (the seeded week has no deadlines)" },
+        { "expect": "hidden", "target": { "role": "button", "name": "/^Save week as template/" }, "ids": ["CA12"], "label": "Save week as template no longer floats over the grid" },
+        { "expect": "contrast", "target": { "css": ".fc-timegrid-event [class*='pillTitle']" }, "label": "event titles in the week grid are readable" }
+      ]
+    },
+    {
+      "name": "calendar-day",
+      "path": "/calendar",
+      "variants": "themes",
+      "steps": [
+        { "press": "3" },
+        { "expect": "visible", "target": { "css": ".fc-timeGridDay-view" }, "label": "3 switches to day view" },
+        { "press": "g" },
+        { "type": "{{SUN}}", "into": { "role": "textbox", "name": "Date", "within": { "role": "dialog", "name": "Jump to date" } } },
+        { "press": "Enter" },
+        { "expect": "visible", "target": { "text": "/^No events this day/" }, "label": "the seeded Sunday is empty" },
+        { "expect": "text", "target": { "css": "[role='status']:has([class*='emptyTitle'])" }, "notContains": "press N", "ids": ["CA13"], "label": "the empty state carries no key hint" },
+        { "expect": "contrast", "target": { "text": "/^No events this day/" }, "label": "the empty state title is readable" }
+      ]
+    },
+    {
+      "name": "calendar-year",
+      "path": "/calendar",
+      "variants": "themes",
+      "steps": [
+        { "press": "4" },
+        { "expect": "visible", "target": { "role": "radiogroup", "name": "Year layout" }, "label": "4 switches to year view" },
+        { "expect": "visible", "target": { "css": "[title='{{TUE}} · 3 events']" }, "ids": ["CA4"], "label": "the seeded Tuesday counts the standup occurrence (standup, 1:1, run)" },
+        { "expect": "contrast", "target": { "role": "button", "name": "January" }, "label": "month names are readable" }
+      ]
+    },
+    {
+      "name": "calendar-agenda",
+      "path": "/calendar",
+      "variants": "themes",
+      "steps": [
+        { "press": "5" },
+        { "expect": "visible", "target": { "css": ".fc-listWeek-view" }, "label": "5 switches to agenda" },
+        { "expect": "text", "target": { "css": ".fc-list-day-cushion" }, "all": true, "matches": "/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z][a-z]{2} \\d{1,2}$/", "ids": ["CA9"], "label": "each day header is one row like Mon, Dec 7" },
+        { "expect": "contrast", "target": { "css": ".fc-list-event-title" }, "label": "agenda titles are readable" }
+      ]
+    },
+    {
+      "name": "calendar-select",
+      "path": "/calendar",
+      "variants": "themes",
+      "steps": [
+        { "press": "2" },
+        { "click": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } } },
+        { "expect": "visible", "target": { "css": ".fc-event.loom-event-selected" }, "count": 1, "ids": ["CA5"], "label": "one click selects one occurrence, not the series" },
+        { "press": "Delete" },
+        { "expect": "visible", "target": { "role": "alertdialog" }, "label": "Delete asks first" },
+        { "expect": "text", "target": { "role": "alertdialog" }, "matches": "/occurrence|all \\d+|series/i", "ids": ["CA5"], "label": "the delete confirm names its scope" },
+        { "press": "Escape" },
+        { "press": "Escape" }
+      ]
+    },
+    {
+      "name": "calendar-peek",
+      "path": "/calendar",
+      "variants": "themes",
+      "steps": [
+        { "press": "2" },
+        { "click": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Team Standup" }, "label": "a click pins the quick peek" },
+        { "expect": "js", "expr": "(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getAttribute('aria-label') === 'Team Standup'); const t = d && d.querySelector('[class*=time]'); const want = new Date('{{WED}}T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); return !!t && t.textContent.includes(want); })()", "ids": ["CA2"], "label": "the peek shows the clicked occurrence's date, not the series start" },
+        { "expect": "contrast", "target": { "text": "Team Standup", "within": { "role": "dialog", "name": "Team Standup" } }, "label": "the peek title is readable" },
+        { "click": { "role": "button", "name": "Edit event", "within": { "role": "dialog", "name": "Team Standup" } } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Edit event" }, "label": "Edit event opens the editor" },
+        { "click": { "role": "button", "name": "/^Delete/", "within": { "role": "dialog", "name": "Edit event" } } },
+        { "expect": "visible", "target": { "role": "menuitem", "name": "This occurrence" }, "ids": ["CA2"], "label": "the editor reached from the peek still knows the occurrence" },
+        { "press": "Escape" },
+        { "press": "Escape" },
+        { "press": "Escape" }
+      ]
+    },
+    {
+      "name": "calendar-quick-create",
+      "path": "/calendar",
+      "variants": "themes",
+      "steps": [
+        { "press": "2" },
+        { "click": { "css": "td.fc-timegrid-slot-lane[data-time='20:00:00']" }, "through": true },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Quick create event" }, "label": "a click on a free slot opens quick create" },
+        { "expect": "focusWithin", "target": { "role": "dialog", "name": "Quick create event" }, "label": "the title field has focus" },
+        { "type": "Verify draft" },
+        { "expect": "contrast", "target": { "role": "button", "name": "/^Create/", "within": { "role": "dialog", "name": "Quick create event" } }, "label": "the Create label is readable" },
+        { "expect": "inViewport", "target": { "role": "dialog", "name": "Quick create event" }, "label": "the popover fits in the window" },
+        { "press": "Escape" },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "Quick create event" }, "label": "Escape discards it" },
+        { "expect": "request", "url": "localhost:8000/events/?$", "method": "POST", "count": 0, "label": "discarding creates nothing" }
+      ]
+    },
+    {
+      "name": "calendar-no-timelines",
+      "path": "/calendar",
+      "routes": [{ "route": "localhost:8000/calendars/?(\\?.*)?$", "json": [] }],
+      "steps": [
+        { "press": "2" },
+        { "click": { "css": "td.fc-timegrid-slot-lane[data-time='20:00:00']" }, "through": true },
+        { "expect": "visible", "target": { "text": "/Create a timeline first/" }, "ids": ["CA14"], "label": "with no timelines a slot click says what to do" }
+      ]
+    },
+    {
+      "name": "calendar-loading",
+      "routes": [{ "route": "localhost:8000/calendars/?(\\?.*)?$", "delay": 8000 }],
+      "steps": [
+        { "goto": "/calendar", "after": 600 },
+        { "expect": "hidden", "target": { "text": "No timelines yet." }, "timeout": 0, "ids": ["CA10"], "label": "while timelines load the panel does not claim there are none" }
+      ]
+    },
+    {
+      "name": "calendar-offline",
+      "path": "/calendar",
+      "routes": [{ "route": "localhost:8000/", "fail": true }],
+      "allow": { "console": ["/./"] },
+      "steps": [
+        { "expect": "visible", "target": { "role": "button", "name": "/^(Retry|Try again)/" }, "ids": ["CA10"], "label": "with the backend down the calendar offers Retry, not a blank grid" }
+      ]
+    },
+    {
+      "name": "sheet-event-new",
+      "path": "/calendar",
+      "variants": "themes",
+      "steps": [
+        { "press": "n" },
+        { "expect": "visible", "target": { "role": "dialog", "name": "New event" }, "label": "n opens the new event sheet" },
+        { "expect": "focusWithin", "target": { "role": "dialog", "name": "New event" }, "label": "focus is in the sheet" },
+        { "expect": "js", "expr": "(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => /^(New|Edit) event$/.test(e.getAttribute('aria-label') || '')); const f = d && d.querySelector('[class*=_footer_]'); return !!f && !f.closest('[class*=_body_]') && f.getBoundingClientRect().bottom <= innerHeight + 1; })()", "ids": ["MO1"], "label": "the footer sits outside the scrolling body and on screen" },
+        { "expect": "inViewport", "target": { "role": "button", "name": "/^Create event/" }, "ids": ["MO1"], "label": "Create event is on screen without scrolling" },
+        { "expect": "js", "expr": "(() => { const i = [...document.querySelectorAll('input')].find((e) => e.getAttribute('aria-label') === 'Start time'); return !!i && i.offsetWidth >= 110; })()", "ids": ["MO2"], "label": "the start time input is wide enough for AM/PM" },
+        { "type": "Verify draft", "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "New event" } } },
+        { "expect": "contrast", "target": { "role": "button", "name": "/^Create event/" }, "label": "the Create event label is readable" },
+        { "press": "Escape" },
+        { "press": "Escape" },
+        { "expect": "visible", "target": { "role": "alertdialog", "name": "Discard changes?" }, "label": "closing a dirty sheet asks first" },
+        { "click": { "role": "button", "name": "Discard", "within": { "role": "alertdialog", "name": "Discard changes?" } } },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "New event" }, "label": "Discard closes the sheet" },
+        { "expect": "request", "url": "localhost:8000/events/?$", "method": "POST", "count": 0, "label": "discarding creates nothing" }
+      ]
+    },
+    {
+      "name": "sheet-event-existing",
+      "path": "/calendar",
+      "variants": "layout",
+      "steps": [
+        { "press": "2" },
+        { "dblclick": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Edit event" }, "label": "a double click opens the occurrence in the editor" },
+        { "expect": "js", "expr": "(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getAttribute('aria-label') === 'Edit event'); const s = d && d.querySelector('[class*=subtitle]'); const want = new Date('{{WED}}T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); return !!s && s.textContent.includes(want); })()", "ids": ["MO21"], "label": "the subtitle shows the occurrence date" },
+        { "expect": "visible", "target": { "text": "/Repeats weekly, editing all events/" }, "ids": ["MO21"], "label": "the editor says it edits the whole series" },
+        { "expect": "visible", "target": { "role": "switch", "name": "/Same time every day/" }, "ids": ["MO4"], "label": "per-day times are reachable" },
+        { "expect": "js", "expr": "(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => /^(New|Edit) event$/.test(e.getAttribute('aria-label') || '')); const f = d && d.querySelector('[class*=_footer_]'); return !!f && !f.closest('[class*=_body_]') && f.getBoundingClientRect().bottom <= innerHeight + 1; })()", "ids": ["MO1"], "label": "the footer sits outside the scrolling body and on screen" },
+        { "expect": "inViewport", "target": { "role": "button", "name": "/^Save changes/" }, "ids": ["MO1"], "label": "Save changes is on screen without scrolling" },
+        { "expect": "notCovered", "target": { "role": "button", "name": "/^Save changes/" }, "ids": ["MO1"], "label": "nothing covers Save changes" },
+        { "expect": "js", "expr": "(() => { const i = [...document.querySelectorAll('input')].find((e) => e.getAttribute('aria-label') === 'Start time'); return !!i && i.offsetWidth >= 110; })()", "ids": ["MO2"], "label": "the start time input is wide enough for AM/PM" },
+        { "expect": "contrast", "target": { "role": "button", "name": "/^Save changes/" }, "label": "the Save changes label is readable" },
+        { "press": "Escape" },
+        { "press": "Escape" },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "Edit event" }, "label": "Escape closes an unchanged sheet" }
+      ]
+    },
+    {
+      "name": "sheet-event-delete-fails",
+      "path": "/calendar",
+      "routes": [{ "route": "localhost:8000/events/\\d+$", "method": "DELETE", "fail": true }],
+      "allow": { "console": ["/./"] },
+      "steps": [
+        { "press": "2" },
+        { "dblclick": { "role": "button", "name": "/^Sprint Planning,/", "within": { "css": ".fc-timegrid-col[data-date='{{MON}}']" } } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Edit event" }, "label": "the editor opens" },
+        { "click": { "role": "button", "name": "/^Delete/", "within": { "role": "dialog", "name": "Edit event" } } },
+        { "click": { "role": "button", "name": "Delete", "within": { "role": "alertdialog" } } },
+        { "expect": "visible", "target": { "role": "alert", "within": { "testid": "toaster" } }, "ids": ["MO5"], "label": "a failed delete says so" }
+      ]
+    },
+    {
+      "name": "sheet-timeline",
+      "path": "/calendar",
+      "variants": "themes",
+      "steps": [
+        { "click": { "role": "button", "name": "New timeline" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "New timeline" }, "label": "the panel opens the timeline sheet" },
+        { "expect": "js", "expr": "(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getAttribute('aria-label') === 'New timeline'); const f = d && d.querySelector('[class*=_footer_]'); return !!f && Math.abs(f.getBoundingClientRect().bottom - d.getBoundingClientRect().bottom) <= 1; })()", "ids": ["MO1"], "label": "in a short sheet the footer sits at the bottom" },
+        { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "New timeline" } }, "label": "the sheet title is readable" },
+        { "type": "Verify timeline", "into": { "role": "textbox", "name": "Name", "within": { "role": "dialog", "name": "New timeline" } } },
+        { "press": "Escape" },
+        { "press": "Escape" },
+        { "expect": "visible", "target": { "role": "alertdialog", "name": "Discard changes?" }, "ids": ["MO9"], "label": "Escape on a dirty timeline sheet asks first" },
+        { "expect": "visible", "target": { "role": "dialog", "name": "New timeline" }, "ids": ["MO9"], "label": "the sheet stays open" }
+      ]
+    },
+    {
+      "name": "modal-templates",
+      "path": "/calendar",
+      "variants": "themes",
+      "steps": [
+        { "click": { "role": "button", "name": "Manage event templates" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Templates" }, "label": "the template manager opens" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Rename/", "within": { "role": "dialog", "name": "Templates" } }, "ids": ["MO7"], "label": "templates can be renamed" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Edit/", "within": { "role": "dialog", "name": "Templates" } }, "ids": ["MO7"], "label": "templates can be edited" },
+        { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Templates" } }, "label": "the dialog title is readable" },
+        { "press": "Escape" }
+      ]
+    },
+    {
+      "name": "modal-availability",
+      "path": "/calendar",
+      "variants": "themes",
+      "routes": [
+        { "route": "localhost:8000/availability/?$", "method": "POST", "json": { "token": "verify-av", "share_url": "http://localhost:8000/availability/verify-av/view" } },
+        { "route": "localhost:8000/availability/verify-av$", "json": { "id": 9301, "token": "verify-av", "sender_name": "", "duration_minutes": 60, "slots": "[]", "status": "pending", "confirmed_slot": null, "amendment_slot": null, "receiver_name": null, "created_at": "{{MON}}T08:00:00", "expires_at": "2099-01-01T00:00:00" } }
+      ],
+      "steps": [
+        { "click": { "role": "button", "name": "/^Share availability/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Send availability" }, "label": "the availability dialog opens" },
+        { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Send availability" } }, "label": "the dialog title is readable" },
+        { "click": { "css": "div[role='grid'] button:not([disabled])", "nth": 0, "within": { "role": "dialog", "name": "Send availability" } } },
+        { "click": { "role": "button", "name": "/^Send link/" } },
+        { "expect": "visible", "target": { "text": "Share link", "within": { "role": "dialog", "name": "Send availability" } }, "label": "sending shows the share link (mocked)" },
+        { "expect": "hidden", "target": { "text": "/stays open while this app runs/" }, "ids": ["MO8"], "label": "after sending, the hint does not promise the link stays open" },
+        { "press": "Escape" }
+      ]
+    },
+    {
+      "name": "modals-panel",
+      "path": "/calendar",
+      "variants": "themes",
+      "steps": [
+        { "click": { "role": "button", "name": "/^Import \\.ics/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Import a calendar file" }, "label": "Import .ics opens its dialog" },
+        { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Import a calendar file" } }, "label": "its title is readable" },
+        { "press": "Escape" },
+        { "click": { "role": "button", "name": "/^Scan syllabus/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Scan a syllabus" }, "label": "Scan syllabus opens its dialog" },
+        { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Scan a syllabus" } }, "label": "its title is readable" },
+        { "press": "Escape" },
+        { "click": { "role": "button", "name": "New time-block template" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Save week as template" }, "label": "New time-block template opens its dialog" },
+        { "expect": "inViewport", "target": { "role": "button", "name": "/^Save template/" }, "label": "Save template is on screen" },
+        { "press": "Escape" }
+      ]
+    },
+    {
+      "name": "modal-missed",
+      "path": "/calendar",
+      "routes": [
+        { "route": "localhost:8000/events/missed", "json": { "items": [{ "id": 9001, "title": "Verify missed event", "start_time": "{{MON}}T13:00:00", "end_time": "{{MON}}T14:00:00", "calendar_id": 1, "is_recurring": false, "recurrence_days": "", "recurrence_end": "", "description": "", "unique_description": "", "reminder_minutes": 0, "external_uid": "", "timezone": "local", "is_all_day": false, "skipped_dates": "", "per_day_times": "", "checklist": "[]", "missed_at": "{{MON}}T14:05:00" }], "truncated": false } },
+        { "route": "localhost:8000/schedule/find-free", "status": 500, "json": { "detail": "verify: find-free failed" } }
+      ],
+      "allow": { "console": ["/./"] },
+      "steps": [
+        { "click": { "role": "button", "name": "/^Review 1 missed/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Missed events" }, "label": "the missed events dialog opens" },
+        { "expect": "hidden", "target": { "text": "/No free slot in next 7 days/" }, "ids": ["MO10"], "label": "a failed slot lookup is not reported as no free slot" }
+      ]
+    },
+    {
+      "name": "modal-draft-week",
+      "path": "/tasks",
+      "variants": "themes",
+      "steps": [
+        { "click": { "role": "button", "name": "/^Plan week/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Draft week" }, "label": "Plan week opens the draft" },
+        { "expect": "visible", "target": { "role": "combobox", "name": "Timeline", "within": { "role": "dialog", "name": "Draft week" } }, "ids": ["MO12"], "label": "the draft lets you pick the timeline" },
+        { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Draft week" } }, "label": "the dialog title is readable" },
+        { "press": "Escape" }
+      ]
+    },
+    {
+      "name": "modal-draft-week-empty",
+      "path": "/tasks",
+      "routes": [{ "route": "localhost:8000/schedule/autopilot", "json": { "proposals": [], "overflow": [] } }],
+      "steps": [
+        { "click": { "role": "button", "name": "/^Plan week/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Draft week" }, "label": "Plan week opens the draft" },
+        { "expect": "js", "expr": "(() => { const s = [...document.querySelectorAll('[role=status]')].find((e) => /Nothing to schedule/.test(e.textContent)); return !!s && !!s.querySelector('button'); })()", "ids": ["MO11"], "label": "the empty draft offers an action" }
+      ]
+    },
+    {
+      "name": "home",
+      "path": "/home",
+      "variants": "layout",
+      "steps": [
+        { "expect": "visible", "target": { "role": "heading", "level": 1, "name": "/^Good (morning|afternoon|evening|night)/" }, "label": "the greeting renders" },
+        { "expect": "js", "expr": "(() => { const t = new Date(); const back = (t.getDay() + 6) % 7; const mon = new Date(t.getFullYear(), t.getMonth(), t.getDate() - back - 7); const sun = new Date(mon.getFullYear(), mon.getMonth(), mon.getDate() + 6); const f = (d) => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); const el = [...document.querySelectorAll('p, span, div')].find((e) => e.children.length === 0 && /^Last week/.test(e.textContent.trim())); return !!el && el.textContent.includes(f(mon)) && el.textContent.includes(f(sun)); })()", "ids": ["HO1"], "label": "Last week names the last full Monday to Sunday" },
+        { "expect": "js", "expr": "(() => { const tue = new Date('{{TUE}}T00:00'); if (tue > new Date()) return true; const md = tue.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); const cell = [...document.querySelectorAll('[role=grid] [aria-label], [role=grid] [title]')].find((e) => (e.getAttribute('aria-label') || e.getAttribute('title') || '').startsWith(md + ':')); const name = cell && (cell.getAttribute('aria-label') || cell.getAttribute('title')); return !!name && /: 3 events/.test(name); })()", "ids": ["HO2"], "label": "the activity heatmap counts the seeded Tuesday's standup (3 events)" },
+        { "expect": "js", "expr": "(() => { const l = [...document.querySelectorAll('[class*=_statLabel_]')].find((e) => /tasks due this week/i.test(e.textContent)); const tile = l && l.closest('[class*=_stat_]'); const v = tile && tile.querySelector('[class*=_statValue_]'); if (!v) return false; const probe = document.createElement('span'); probe.style.color = 'var(--error)'; document.body.appendChild(probe); const err = getComputedStyle(probe).color; probe.remove(); return getComputedStyle(v).color !== err; })()", "ids": ["HO4"], "label": "the tasks count stays neutral; only the overdue badge is red" },
+        { "expect": "contrast", "target": { "role": "button", "name": "/^New event/", "within": { "css": "[class*='_pageActions_']" } }, "ids": ["HO5"], "label": "the New event label is readable" },
+        { "expect": "style", "target": { "css": "[class*='_statLabel_']" }, "all": true, "prop": "text-transform", "equals": "none", "ids": ["HO6"], "label": "stat tile labels are sentence case" },
+        { "expect": "inViewport", "target": { "role": "button", "name": "/^New event/", "within": { "css": "[class*='_pageActions_']" } }, "label": "the header actions are on screen" },
+        { "expect": "notCovered", "target": { "role": "button", "name": "Capture" }, "label": "Capture is not covered" }
+      ]
+    },
+    {
+      "name": "home-loading",
+      "routes": [
+        { "route": "localhost:8000/events/?(\\?.*)?$", "delay": 8000 },
+        { "route": "localhost:8000/pomodoro-sessions/energy-map", "delay": 8000 }
+      ],
+      "steps": [
+        { "goto": "/home", "after": 600 },
+        { "expect": "js", "expr": "(() => { const h = [...document.querySelectorAll('h2, h3')].find((e) => e.textContent.trim() === 'Activity'); let c = h; for (let i = 0; c && i < 5; i++) { c = c.parentElement; const sk = c && c.querySelector('[class*=keleton]'); if (sk) return sk.getBoundingClientRect().width > 0; } return false; })()", "timeout": 0, "ids": ["HO3"], "label": "the Activity card shows a visible skeleton while loading" },
+        { "expect": "js", "expr": "(() => { const h = [...document.querySelectorAll('h2, h3')].find((e) => e.textContent.trim() === 'Energy map'); let c = h; for (let i = 0; c && i < 5; i++) { c = c.parentElement; const sk = c && c.querySelector('[class*=keleton]'); if (sk) return sk.getBoundingClientRect().width > 0; } return false; })()", "timeout": 0, "ids": ["HO3"], "label": "the Energy map card shows a visible skeleton while loading" }
+      ]
+    },
+    {
+      "name": "tasks",
+      "path": "/tasks",
+      "variants": "layout",
+      "steps": [
+        { "expect": "visible", "target": { "role": "radiogroup", "name": "Layout" }, "label": "the task board renders" },
+        { "expect": "js", "expr": "(() => { const s = [...document.querySelectorAll('section[aria-labelledby^=tasks-group-]')]; if (!s.length) return false; const last = s[s.length - 1]; let sc = last.parentElement; while (sc && sc !== document.body && !/(auto|scroll|hidden)/.test(getComputedStyle(sc).overflowX)) sc = sc.parentElement; const right = sc && sc !== document.body ? sc.getBoundingClientRect().right : innerWidth; const nt = document.querySelector('section[aria-labelledby=tasks-group-no-timeline]'); const ntFirst = !nt || !nt.querySelector('input[type=checkbox]') || s[0] === nt; return last.getBoundingClientRect().right <= right + 1 && ntFirst; })()", "ids": ["TA2"], "label": "every column fits and No timeline comes first when it has tasks" },
+        { "expect": "style", "target": { "text": "/^\\d+ tasks?$|^\\d+ of \\d+$/" }, "prop": "color", "equals": "var(--text-muted)", "ids": ["TA3"], "label": "the toolbar count uses --text-muted" },
+        { "expect": "style", "target": { "text": "/^\\d+ open$/" }, "prop": "color", "equals": "var(--text-muted)", "only": ["1280x820", "1600x900"], "ids": ["TA3"], "label": "the panel counts use --text-muted" },
+        { "expect": "contrast", "target": { "role": "button", "name": "/^Plan week/" }, "label": "Plan week is readable" }
+      ]
+    },
+    {
+      "name": "focus-board",
+      "path": "/focus",
+      "variants": "layout",
+      "steps": [
+        { "expect": "visible", "target": { "role": "complementary", "name": "Pomodoro timer" }, "label": "the focus timer renders" },
+        { "expect": "js", "expr": "(() => { if (document.querySelector('section[aria-labelledby^=focus-list-]')) return true; const s = [...document.querySelectorAll('section[aria-labelledby^=focus-col-]')]; return s.length > 0 && s.every((x) => x.getBoundingClientRect().width >= 240); })()", "ids": ["FO1"], "label": "board columns keep a 240px floor or the page falls back to the list" },
+        { "expect": "box", "target": { "role": "complementary", "name": "Pomodoro timer" }, "maxWidth": 272, "only": ["1280x820", "960x640"], "ids": ["FO1"], "label": "the timer narrows below 1440" },
+        { "expect": "js", "expr": "(() => document.querySelectorAll('[role=button] button, [role=button] input').length === 0 && document.querySelectorAll('section[aria-labelledby^=focus-col-] button, section[aria-labelledby^=focus-col-] [role=button]').length > 0)()", "ids": ["FO3"], "label": "cards are not buttons that hold buttons" },
+        { "expect": "contrast", "target": { "role": "button", "name": "/^Start/" }, "label": "the Start label is readable" }
+      ]
+    },
+    {
+      "name": "focus-list",
+      "path": "/focus",
+      "storage": { "loom:focus:view": "list" },
+      "steps": [
+        { "expect": "visible", "target": { "css": "section[aria-labelledby^='focus-list-']" }, "label": "the list view renders" },
+        { "expect": "js", "expr": "(() => { const rows = [...document.querySelectorAll('section[aria-labelledby^=focus-list-] [class*=_row_]')]; if (!rows.length) return false; return rows.every((r) => { const t = r.querySelector('[class*=itle]'); if (!t || t.textContent.trim().length > 30) return true; return t.scrollWidth <= t.clientWidth + 1; }); })()", "ids": ["FO4"], "label": "titles up to 30 characters are not cut" }
+      ]
+    },
+    {
+      "name": "focus-loading",
+      "routes": [
+        { "route": "localhost:8000/tasks/?(\\?.*)?$", "delay": 8000 },
+        { "route": "localhost:8000/events/?(\\?.*)?$", "delay": 8000 }
+      ],
+      "steps": [
+        { "goto": "/focus", "after": 600 },
+        { "expect": "hidden", "target": { "text": "Nothing left today" }, "timeout": 0, "ids": ["FO5"], "label": "while loading the panel does not say nothing is left" }
+      ]
+    },
+    {
+      "name": "focus-filtered-empty",
+      "path": "/focus",
+      "storage": { "loom:focus:view": "list" },
+      "routes": [{ "route": "localhost:8000/tasks/?(\\?.*)?$", "json": [{ "id": 9201, "event_id": 0, "is_complete": true, "note": "Verify finished task", "added_at": "{{MON}}T08:00:00", "status": "done", "priority": "low", "due_date": null }] }],
+      "steps": [
+        { "click": { "role": "switch", "name": "/Only incomplete/" } },
+        { "expect": "hidden", "target": { "text": "No tasks yet" }, "ids": ["FO6"], "label": "a filter that hides finished tasks does not say there are none" }
+      ]
+    },
+    {
+      "name": "courses",
+      "path": "/courses",
+      "variants": "layout",
+      "steps": [
+        { "expect": "visible", "target": { "role": "table", "name": "Assignments" }, "label": "the first course's assignments render" },
+        { "expect": "inViewport", "target": { "role": "button", "name": "Edit assignment", "nth": 0 }, "only": "960x640", "ids": ["CO1"], "label": "at 960 the edit button is not clipped" },
+        { "expect": "inViewport", "target": { "role": "button", "name": "Delete assignment", "nth": 0 }, "only": "960x640", "ids": ["CO1"], "label": "at 960 the delete button is not clipped" },
+        { "expect": "inViewport", "target": { "role": "columnheader", "name": "Score" }, "only": "960x640", "ids": ["CO1"], "label": "at 960 the Score column is not clipped" },
+        { "expect": "contrast", "target": { "css": "h1[class*='_detailTitle_']" }, "label": "the course title is readable" }
+      ]
+    },
+    {
+      "name": "courses-past-due",
+      "path": "/courses",
+      "storage": { "loom:courses:selected": "9101" },
+      "routes": [
+        { "route": "localhost:8000/courses/9101/grade", "json": { "grade": 90, "breakdown": {} } },
+        { "route": "localhost:8000/courses/?$", "json": [{ "id": 9101, "name": "Verify Course", "code": "VC 100", "instructor": null, "syllabus_path": null, "timeline_id": null, "grade_weights": "[{\"name\":\"Homework\",\"weight\":100}]", "color": "#6366f1", "kind": "course" }] },
+        { "route": "localhost:8000/assignments/?(\\?.*)?$", "json": [
+          { "id": 9111, "course_id": 9101, "title": "Verify past due", "due_date": "2020-01-06", "weight_category": "Homework", "score": null, "max_score": 10, "event_id": null, "project_id": null, "assignee_person_id": null },
+          { "id": 9112, "course_id": 9101, "title": "Verify graded", "due_date": "2020-01-13", "weight_category": "Homework", "score": 9, "max_score": 10, "event_id": null, "project_id": null, "assignee_person_id": null }
+        ] }
+      ],
+      "steps": [
+        { "expect": "visible", "target": { "text": "Verify past due" }, "label": "the mocked assignments render" },
+        { "expect": "hidden", "target": { "text": "/\\d+ days? overdue/" }, "ids": ["CO2"], "label": "no badge counts days overdue forever" },
+        { "expect": "visible", "target": { "text": "Past due" }, "ids": ["CO2"], "label": "past-due unscored work reads Past due" },
+        { "expect": "visible", "target": { "text": "Graded" }, "ids": ["CO2"], "label": "scored work reads Graded" }
+      ]
+    },
+    {
+      "name": "courses-empty",
+      "path": "/courses",
+      "storage": { "loom:courses:selected": "9101" },
+      "routes": [
+        { "route": "localhost:8000/courses/9101/grade", "json": { "grade": null, "breakdown": {} } },
+        { "route": "localhost:8000/courses/?$", "json": [{ "id": 9101, "name": "Verify Course", "code": "VC 100", "instructor": null, "syllabus_path": null, "timeline_id": null, "grade_weights": "[]", "color": "#6366f1", "kind": "course" }] },
+        { "route": "localhost:8000/assignments/?(\\?.*)?$", "json": [] }
+      ],
+      "steps": [
+        { "click": { "role": "tab", "name": "/^Grades/" } },
+        { "expect": "js", "expr": "(() => { const s = [...document.querySelectorAll('[role=status]')].find((e) => /No grades yet/.test(e.textContent)); return !!s && !!s.querySelector('button'); })()", "ids": ["CO3"], "label": "No grades yet offers an action" },
+        { "click": { "role": "tab", "name": "/^Syllabus/" } },
+        { "expect": "js", "expr": "(() => { const s = [...document.querySelectorAll('[role=status]')].find((e) => /No timeline linked/.test(e.textContent)); return !!s && !!s.querySelector('button'); })()", "ids": ["CO3"], "label": "No timeline linked offers an action" }
+      ]
+    },
+    {
+      "name": "journal",
+      "path": "/journal",
+      "variants": "themes",
+      "steps": [
+        { "expect": "visible", "target": { "role": "heading", "level": 1, "name": "Journal" }, "label": "the journal renders" },
+        { "expect": "js", "expr": "(() => { const b = document.querySelector('#journal-record-button'); const s = b && b.querySelector('svg'); if (!s) return false; const r = b.getBoundingClientRect(), q = s.getBoundingClientRect(); return Math.abs((r.left + r.right) / 2 - (q.left + q.right) / 2) <= 2 && Math.abs((r.top + r.bottom) / 2 - (q.top + q.bottom) / 2) <= 2; })()", "ids": ["JO2"], "label": "the mic icon is centred in the record button" },
+        { "type": "Verify draft", "into": { "css": "#journal-text" } },
+        { "expect": "contrast", "target": { "role": "button", "name": "/^Save entry/" }, "ids": ["JO3"], "label": "the Save entry label is readable" },
+        { "expect": "style", "target": { "text": "/^\\d+\\/600$/" }, "prop": "color", "equals": "var(--text-muted)", "ids": ["JO4"], "label": "the character counter uses --text-muted" },
+        { "expect": "style", "target": { "css": "li time" }, "all": true, "prop": "color", "equals": "var(--text-muted)", "ids": ["JO4"], "label": "entry times use --text-muted" },
+        { "expect": "style", "target": { "role": "heading", "name": "Mood" }, "prop": "text-transform", "equals": "none", "ids": ["JO5"], "label": "the Mood heading is sentence case" },
+        { "expect": "style", "target": { "role": "heading", "name": "Entries" }, "prop": "text-transform", "equals": "none", "ids": ["JO5"], "label": "the Entries heading is sentence case" }
+      ]
+    },
+    {
+      "name": "inbox",
+      "path": "/inbox",
+      "variants": "themes",
+      "routes": [{ "route": "localhost:8000/inbox/\\d+/propose", "method": "POST", "json": { "proposed_start": "{{SAT}}T19:00:00", "proposed_duration": 30, "rationale": "Verify rationale text", "source": "fallback" } }],
+      "steps": [
+        { "expect": "visible", "target": { "role": "heading", "level": 1, "name": "Inbox" }, "label": "the inbox renders" },
+        { "expect": "style", "target": { "role": "button", "name": "Propose time", "nth": 0 }, "prop": "background-color", "notEquals": "var(--accent)", "ids": ["IN4"], "label": "Propose time is not a filled primary on every row" },
+        { "click": { "role": "button", "name": "Propose time", "nth": 0 } },
+        { "expect": "visible", "target": { "text": "/^First free slot/" }, "ids": ["IN1"], "label": "a fallback proposal says First free slot from its source, whatever the rationale" },
+        { "expect": "visible", "target": { "css": "li [aria-haspopup='menu']" }, "ids": ["IN2"], "label": "the target timeline shows as a menu before Schedule" },
+        { "expect": "style", "target": { "role": "button", "name": "/^Schedule/", "nth": 0 }, "prop": "background-color", "notEquals": "var(--accent)", "ids": ["IN4"], "label": "Schedule is secondary" }
+      ]
+    },
+    {
+      "name": "settings-device",
+      "path": "/settings",
+      "variants": "layout",
+      "steps": [
+        { "expect": "visible", "target": { "role": "radiogroup", "name": "Theme" }, "label": "the appearance section renders" },
+        { "expect": "contrast", "target": { "role": "heading", "name": "Appearance" }, "label": "section headings are readable" },
+        { "expect": "style", "target": { "role": "button", "name": "Download" }, "prop": "background-color", "notEquals": "var(--accent)", "ids": ["SE5"], "label": "Download is not another filled primary" },
+        { "expect": "visible", "target": { "role": "button", "name": "Expand settings navigation" }, "only": "960x640", "ids": ["SE4"], "label": "at 960 the settings rail starts as icons" },
+        { "expect": "box", "target": { "role": "navigation", "name": "Settings sections" }, "maxWidth": 80, "only": "960x640", "ids": ["SE4"], "label": "at 960 the settings rail is narrow" },
+        { "expect": "inViewport", "target": { "role": "radiogroup", "name": "Theme" }, "label": "the theme switch is on screen" }
+      ]
+    },
+    {
+      "name": "settings-deep-link",
+      "path": "/settings#data",
+      "steps": [
+        { "wait": 1000 },
+        { "expect": "js", "expr": "(() => { const h = document.querySelector('header'); if (!h || Math.abs(h.getBoundingClientRect().top) > 0.5) return false; for (let a = h.parentElement; a; a = a.parentElement) if (a.scrollTop) return false; return (document.scrollingElement || document.documentElement).scrollTop === 0; })()", "ids": ["SE1"], "label": "a deep link scrolls the page, not the window, and the top bar stays" },
+        { "expect": "visible", "target": { "role": "region", "name": "Data & backup" }, "label": "the Data section renders" }
+      ]
+    },
+    {
+      "name": "settings-reset-shortcuts",
+      "path": "/settings#keybindings",
+      "storage": { "loom-keybinds": "{\"new_event\":{\"key\":\"m\"}}" },
+      "steps": [
+        { "click": { "role": "button", "name": "Reset to defaults" } },
+        { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["SE2"], "label": "Reset to defaults asks first" },
+        { "press": "Escape" },
+        { "expect": "js", "expr": "(localStorage.getItem('loom-keybinds') || '').includes('\"m\"')", "ids": ["SE2"], "label": "cancelling keeps the custom shortcut" }
+      ]
+    },
+    {
+      "name": "settings-account",
+      "path": "/settings/account",
+      "variants": "themes",
+      "steps": [
+        { "expect": "visible", "target": { "role": "textbox", "name": "Display name" }, "label": "the profile form renders" },
+        { "expect": "visible", "target": { "text": "Local mode" }, "label": "the badge says local mode" },
+        { "type": " verify", "into": { "role": "textbox", "name": "Display name" } },
+        { "expect": "contrast", "target": { "role": "button", "name": "Save" }, "label": "Save is readable once there is a change (nothing is saved)" },
+        { "expect": "inViewport", "target": { "role": "textbox", "name": "Display name" }, "label": "the field is on screen" }
+      ]
+    },
+    {
+      "name": "settings-connections-loading",
+      "routes": [{ "route": "localhost:8000/connections/?$", "delay": 8000, "json": [] }],
+      "steps": [
+        { "goto": "/settings/connections", "after": 600 },
+        { "expect": "hidden", "target": { "text": "No connections yet" }, "timeout": 0, "ids": ["SE3"], "label": "while loading the page does not claim there are none" },
+        { "expect": "visible", "target": { "role": "status", "name": "Loading connections" }, "timeout": 0, "ids": ["SE3"], "label": "a loading skeleton shows instead" }
+      ]
+    },
+    {
+      "name": "settings-connections-error",
+      "path": "/settings/connections",
+      "routes": [{ "route": "localhost:8000/connections/?$", "status": 500, "json": { "detail": "verify: connections failed" } }],
+      "allow": { "console": ["/./"] },
+      "steps": [
+        { "expect": "visible", "target": { "text": "/^Couldn.t load connections/" }, "ids": ["SE3"], "label": "a failed load says so" },
+        { "expect": "visible", "target": { "role": "button", "name": "Retry" }, "ids": ["SE3"], "label": "and offers Retry" },
+        { "expect": "hidden", "target": { "text": "No connections yet" }, "ids": ["SE3"], "label": "and does not claim there are none" }
+      ]
+    },
+    {
+      "name": "settings-connection-detail",
+      "path": "/settings/connections",
+      "variants": "themes",
+      "routes": [
+        { "route": "localhost:8000/connections/?$", "json": [{ "id": "conn-verify", "kind": "google", "display_name": "Google — verify@example.com", "account_email": "verify@example.com", "caldav_base_url": null, "status": "connected", "last_synced_at": "{{MON}}T08:00:00", "last_error": null, "created_at": "{{MON}}T08:00:00" }] },
+        { "route": "localhost:8000/sync/status/?$", "json": [{ "connection_id": "conn-verify", "status": "connected", "last_synced_at": "{{MON}}T08:00:00", "last_error": null, "pending_review_count": 0 }] },
+        { "route": "localhost:8000/sync/run", "method": "POST", "json": { "started": [] } },
+        { "route": "localhost:8000/connections/conn-verify/(calendars\\?subscribed=true|subscriptions)", "json": [{ "id": "cc-verify", "connection_id": "conn-verify", "local_calendar_id": 1, "remote_calendar_id": "primary", "remote_display_name": "Verify calendar", "sync_direction": "both", "sync_token": null, "caldav_ctag": null, "last_full_sync_at": null, "created_at": "{{MON}}T08:00:00", "enabled": true }] },
+        { "route": "localhost:8000/connections/conn-verify/calendars/?$", "json": [{ "id": "primary", "display_name": "Verify calendar", "color": "#6366f1" }, { "id": "team", "display_name": "Team calendar", "color": "#10b981" }] }
+      ],
+      "steps": [
+        { "expect": "visible", "target": { "role": "article", "name": "Google — verify@example.com" }, "label": "the connection card renders" },
+        { "click": { "role": "button", "name": "Open", "within": { "role": "article", "name": "Google — verify@example.com" } } },
+        { "expect": "url", "equals": "/settings/connections/conn-verify", "label": "Open goes to the connection detail" },
+        { "click": { "role": "button", "name": "/^Disconnect/" } },
+        { "expect": "visible", "target": { "role": "alertdialog", "name": "/^Disconnect/" }, "label": "Disconnect asks first" },
+        { "press": "Tab", "repeat": 12 },
+        { "expect": "focusWithin", "target": { "role": "alertdialog", "name": "/^Disconnect/" }, "ids": ["SH4"], "label": "Tab stays inside the disconnect dialog" },
+        { "press": "Escape" },
+        { "click": { "role": "button", "name": "/^(Subscribe to more|Choose calendars)/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Pick what to sync" }, "label": "the subscribe sheet opens" },
+        { "press": "Escape" },
+        { "click": { "role": "button", "name": "All connections" } },
+        { "click": { "role": "button", "name": "/^Add connection/", "nth": 0 } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Add a calendar connection" }, "label": "Add connection opens the provider picker" },
+        { "click": { "role": "button", "name": "/^iCloud/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Connect iCloud" }, "label": "the iCloud tile opens the credentials dialog" },
+        { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Connect iCloud" } }, "label": "its title is readable" },
+        { "press": "Escape" }
+      ]
+    },
+    {
+      "name": "sync-review",
+      "path": "/calendar/sync-review",
+      "variants": "themes",
+      "routes": [
+        { "route": "localhost:8000/sync/review/rv-verify/", "method": "POST", "json": { "ok": true } },
+        { "route": "localhost:8000/sync/review/rv-verify$", "json": { "id": "rv-verify", "connection_calendar_id": "cc-verify", "connection_display_name": "Google — verify@example.com", "kind": "incoming_duplicate", "local_event_id": 1, "incoming_payload": { "title": "Team Standup", "start_time": "{{MON}}T09:00:00", "end_time": "{{MON}}T09:30:00" }, "match_score": 0.92, "match_reasons": [{ "field": "title", "similarity": 1, "value_local": "Team Standup", "value_incoming": "Team Standup" }], "created_at": "{{MON}}T08:00:00" } },
+        { "route": "localhost:8000/sync/review/?(\\?.*)?$", "json": [{ "id": "rv-verify", "connection_calendar_id": "cc-verify", "connection_display_name": "Google — verify@example.com", "kind": "incoming_duplicate", "local_event_id": 1, "incoming_payload": { "title": "Team Standup", "start_time": "{{MON}}T09:00:00", "end_time": "{{MON}}T09:30:00" }, "match_score": 0.92, "match_reasons": [{ "field": "title", "similarity": 1, "value_local": "Team Standup", "value_incoming": "Team Standup" }], "created_at": "{{MON}}T08:00:00" }] }
+      ],
+      "steps": [
+        { "expect": "visible", "target": { "role": "listbox", "name": "Review queue" }, "label": "the review queue renders" },
+        { "expect": "contrast", "target": { "role": "button", "name": "/^Approve as new/" }, "label": "the action labels are readable" },
+        { "click": { "role": "button", "name": "/^Replace local/", "within": { "role": "region", "name": "Selected item" } } },
+        { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["SR1"], "label": "Replace local asks first" },
+        { "expect": "request", "url": "sync/review/rv-verify/replace-local", "method": "POST", "count": 0, "ids": ["SR1"], "label": "nothing is replaced before the confirm" },
+        { "press": "Escape" },
+        { "press": "l" },
+        { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["SR1"], "label": "the L key asks first too" },
+        { "press": "Escape" },
+        { "click": { "role": "button", "name": "/^Reject & remember/", "within": { "role": "region", "name": "Selected item" } } },
+        { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["SR1"], "label": "Reject & remember asks first" },
+        { "press": "Escape" },
+        { "press": "Shift+R" },
+        { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["SR1"], "label": "Shift+R asks first too" },
+        { "press": "Escape" },
+        { "expect": "request", "url": "sync/review/rv-verify/(replace-local|reject)", "method": "POST", "count": 0, "ids": ["SR1"], "label": "nothing was replaced or rejected" }
+      ]
+    },
+    {
+      "name": "sync-merge",
+      "path": "/calendar/sync-review",
+      "routes": [
+        { "route": "localhost:8000/sync/review/rv-verify/", "method": "POST", "json": { "ok": true } },
+        { "route": "localhost:8000/sync/review/rv-verify$", "json": { "id": "rv-verify", "connection_calendar_id": "cc-verify", "connection_display_name": "Google — verify@example.com", "kind": "incoming_duplicate", "local_event_id": 1, "incoming_payload": { "title": "Team Standup", "start_time": "{{MON}}T09:00:00", "end_time": "{{MON}}T09:30:00" }, "match_score": 0.92, "match_reasons": [{ "field": "title", "similarity": 1, "value_local": "Team Standup", "value_incoming": "Team Standup" }], "created_at": "{{MON}}T08:00:00" } },
+        { "route": "localhost:8000/sync/review/?(\\?.*)?$", "json": [{ "id": "rv-verify", "connection_calendar_id": "cc-verify", "connection_display_name": "Google — verify@example.com", "kind": "incoming_duplicate", "local_event_id": 1, "incoming_payload": { "title": "Team Standup", "start_time": "{{MON}}T09:00:00", "end_time": "{{MON}}T09:30:00" }, "match_score": 0.92, "match_reasons": [{ "field": "title", "similarity": 1, "value_local": "Team Standup", "value_incoming": "Team Standup" }], "created_at": "{{MON}}T08:00:00" }] }
+      ],
+      "steps": [
+        { "click": { "role": "button", "name": "/^Merge/", "within": { "role": "region", "name": "Selected item" } } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Merge events" }, "label": "Merge opens the merge dialog" },
+        { "click": { "role": "button", "name": "/^Replace local/", "within": { "role": "dialog", "name": "Merge events" } } },
+        { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["MO3"], "label": "Replace local in the merge dialog asks first" },
+        { "expect": "request", "url": "sync/review/rv-verify/replace-local", "method": "POST", "count": 0, "ids": ["MO3"], "label": "nothing is replaced before the confirm" },
+        { "press": "Escape" }
+      ]
+    },
+    {
+      "name": "sync-review-error",
+      "path": "/calendar/sync-review",
+      "routes": [{ "route": "localhost:8000/sync/review/?(\\?.*)?$", "status": 500, "json": { "detail": "verify: review failed" } }],
+      "allow": { "console": ["/./"] },
+      "steps": [
+        { "expect": "visible", "target": { "role": "alert" }, "ids": ["SR2"], "label": "a failed load shows an alert" },
+        { "expect": "visible", "target": { "role": "button", "name": "Retry" }, "ids": ["SR2"], "label": "with Retry" },
+        { "expect": "hidden", "target": { "text": "Nothing to review" }, "ids": ["SR2"], "label": "and no empty state beside it" }
+      ]
+    },
+    {
+      "name": "sync-review-empty",
+      "path": "/calendar/sync-review",
+      "variants": "themes",
+      "routes": [{ "route": "localhost:8000/sync/review/?(\\?.*)?$", "json": [] }],
+      "steps": [
+        { "expect": "visible", "target": { "text": "Nothing waiting for a decision." }, "label": "an empty queue says so" },
+        { "expect": "contrast", "target": { "text": "Nothing waiting for a decision." }, "label": "the empty copy is readable" }
+      ]
+    },
+    {
+      "name": "onboarding",
+      "path": "/onboarding",
+      "variants": "layout",
+      "session": { "loom:onboarding:step": "1" },
+      "steps": [
+        { "expect": "visible", "target": { "role": "heading", "name": "Welcome to LoomAssist" }, "label": "step 1 renders" },
+        { "expect": "js", "expr": "(() => { const m = document.querySelector('main'); return !!m && !m.querySelector('kbd') && !/shortcuts sheet with/i.test(m.textContent); })()", "ids": ["ON1"], "label": "the welcome copy carries no key hint" },
+        { "expect": "contrast", "target": { "role": "heading", "name": "Welcome to LoomAssist" }, "label": "the heading is readable" },
+        { "click": { "role": "button", "name": "Continue" } },
+        { "expect": "visible", "target": { "role": "heading", "name": "Do you want an account?" }, "label": "Continue goes to step 2" },
+        { "scroll": null, "dy": 800 },
+        { "expect": "inViewport", "target": { "role": "button", "name": "Continue" }, "ids": ["SI1"], "label": "Continue can be scrolled into the window" },
+        { "expect": "notCovered", "target": { "role": "button", "name": "Continue" }, "ids": ["SI1"], "label": "and nothing covers it" }
+      ]
+    },
+    {
+      "name": "sign-in",
+      "path": "/auth/sign-in",
+      "variants": "layout",
+      "steps": [
+        { "expect": "visible", "target": { "role": "heading", "level": 1, "name": "Sign in" }, "label": "the sign-in card renders" },
+        { "scroll": null, "dy": 800 },
+        { "expect": "inViewport", "target": { "role": "button", "name": "Continue without an account" }, "ids": ["SI1"], "label": "Continue without an account can be scrolled into the window" },
+        { "expect": "notCovered", "target": { "role": "button", "name": "Continue without an account" }, "ids": ["SI1"], "label": "and nothing covers it" },
+        { "expect": "contrast", "target": { "role": "button", "name": "Continue without an account" }, "label": "its label is readable" }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,127 @@
+---
+name: verify-loomassist
+description: Launch LoomAssist on a seeded temp database and drive it in Chrome like a user, then report pass or fail per check with screenshots. Use to verify a UI change or a punch-list fix in the real app (every screen in dark, light and high contrast, layout at 960x640 and 1600x900, and the create, edit, delete, undo, task, focus, inbox, theme and journal flows), or to doctor and clean up a verification run. Never touches the real loom.sqlite3.
+---
+
+# verify-loomassist
+
+Starts the backend and Vite against a throwaway database seeded with `seed_demo.py`, drives the app through Chrome's DevTools protocol, and writes evidence. No npm packages: Node 24's built-in WebSocket talks to an installed Chrome.
+
+Everything here runs from the repo root in PowerShell. The same commands work in bash with `/` paths.
+
+## Launch
+
+```powershell
+node .claude/skills/verify-loomassist/scripts/verify.mjs up
+```
+
+- Makes a run folder under `$env:TEMP\loom-verify\run-<stamp>` and points `LOOM_DB_PATH`, `LOOM_DATA_DIR`, `LOOM_LOG_DIR` and `LOOM_SECRETS_DIR` into it.
+- Seeds it with `LOOM_SEED_TODAY` set to the seed day: today, or Saturday when today is a Sunday (the calendar week starts on Sunday). Pass `--seed-today 2026-12-09` to pin it. A malformed date exits 2 before anything starts.
+- Starts uvicorn on 127.0.0.1:8000 and Vite on 127.0.0.1:5173 with `--strictPort`, waits for both (the backend loads Whisper, up to 3 minutes), then opens the app once in Chrome.
+- Hashes the real `backend-api/loom.sqlite3` without opening it.
+- `--backend-only` starts just the API, for verify-loomassist-mcp.
+
+A good start ends with:
+
+```
+seed today 2026-12-09 (week 2026-12-07 to 2026-12-13)
+...
+app        http://localhost:5173 renders the shell
+UP: ready  api http://127.0.0.1:8000  app http://localhost:5173
+```
+
+`up` refuses to start when port 8000 or 5173 is taken, and names the process that holds it.
+
+## Doctor
+
+```powershell
+node .claude/skills/verify-loomassist/scripts/verify.mjs doctor
+```
+
+Before `up` it checks Node 22 or later, Chrome, the backend Python, frontend `node_modules`, and that both ports are free. After `up` it checks the started processes, both HTTP endpoints, that the seed landed on the seeded week, and that the real database hash has not moved. It ends with `DOCTOR: PASS  9/9 ok` (the count depends on the stage).
+
+## Drive
+
+```powershell
+node .claude/skills/verify-loomassist/scripts/verify.mjs run
+node .claude/skills/verify-loomassist/scripts/verify.mjs run --plans screens --only calendar-week
+node .claude/skills/verify-loomassist/scripts/verify.mjs run --plans flows --variants dark@1280x820 --headed
+```
+
+- With no `--plans`, every plan under `plans/` runs in its `order`: `screens` (read-only) then `flows` (writes to the temp database).
+- `--only` keeps cases whose id contains the text. A case id is `name@theme@WxH`.
+- Each case gets a fresh browser context, its own storage seed, and the page clock moved to the seed day.
+- Each line prints PASS, FAIL or ERROR with the failing checks under it. FAIL is a product problem. ERROR is a plan or locator problem (a step could not run). The last lines are:
+
+```
+failing ids: CA4 MO1
+unchecked ids (their case stopped early): CA2
+RESULT: FAIL  cases 140/155 passed (12 failed, 3 errors)  checks 1210/1260 passed
+```
+
+Exit code 0 means every case passed.
+
+`all` runs up, doctor, run and down in one go, and always runs down:
+
+```powershell
+node .claude/skills/verify-loomassist/scripts/verify.mjs all --seed-today 2026-12-09
+```
+
+## Evidence
+
+All under `<run>\evidence\`:
+
+- `run-<stamp>\report.json`: every case, step and check with status, detail, punch-list ids, console and network findings.
+- `run-<stamp>\summary.txt`: the printed summary.
+- `run-<stamp>\shots\`: one screenshot per case at its end, plus one at every failing check.
+- `logs\`: backend, Vite and seed output. `doctor-<stamp>.txt` for each doctor run.
+
+## Cleanup
+
+```powershell
+node .claude/skills/verify-loomassist/scripts/verify.mjs down
+```
+
+Stops only the process trees `up` started (by recorded pid, `taskkill /T /F` on Windows), deletes the temp database and Chrome profile, keeps the evidence, and compares the real database hash. It prints `real db    unchanged` and `DOWN: done`. Running it twice is safe. Run down then up before a second full run, because the flows leave rows behind.
+
+## Lint
+
+```powershell
+node .claude/skills/verify-loomassist/scripts/verify.mjs lint
+node --test ".claude/skills/verify-loomassist/test/*.test.mjs"
+```
+
+`lint` checks every plan (keys, variables, locators, labels, ids) and the feature map without launching anything, and ends with `LINT: PASS  63 cases, 155 case runs across variants, 73 punch-list ids checked`. The tests prove the driver against a static fixture page in their own Chrome profile on a free port, including assertions that must fail.
+
+## Writing plans
+
+A plan is JSON under `plans/`:
+
+- Plan keys: `order`, `base` (keep `http://localhost:5173`, the API's CORS allows only that origin), `themeKey`, `storage`, `reducedMotion`, `settle`, `expectTimeout`, `locale` (default `en-US`), `allow` (`console` and `requests` patterns), `variants` (named sets such as `"themes": ["dark@1280x820", "light@1280x820", "high-contrast@1280x820"]`), `cases`.
+- Case keys: `name`, `path` (prepends a goto), `variants` (a set name or a list), `storage`, `session`, `routes`, `allow`, `steps`.
+- Variables: `{{TODAY}}` and `{{MON}}` to `{{SUN}}`, the dates of the seeded Monday-to-Sunday week. Name events by their weekday in that week, never by "today".
+- Locators: `{"role": "button", "name": "Save"}` (exact accessible name, or `"/regex/"`), `{"text": ...}`, `{"css": ...}`, `{"label": ...}`, `{"placeholder": ...}`, `{"testid": ...}`, with `within`, `nth`, and `level` for headings.
+- Actions: `goto` (with `after` to stop waiting for held requests), `click`, `dblclick`, `rightclick` (`through: true` clicks whatever covers the target), `hover`, `type` (`into`, `clear`), `press` (`Ctrl+K`, `Shift+?`, `Mod+Z`, with `repeat`), `drag` (`to` a locator or `{dx, dy}`), `scroll` (a locator or null for the page, `dx`, `dy`), `wait`, `route`, `screenshot`.
+- Expects (each needs a `label`): `visible`, `hidden`, `inViewport`, `notCovered`, `contrast` (`min`, default WCAG AA by text size), `text` (`equals`, `contains`, `notContains`, `matches`), `url`, `focusWithin`, `js` (`expr` must return true), `request` (`url`, `method`, `count` or `min`/`max`), `style` (`prop` with `equals`, `notEquals` or `matches`; values may be `var(--token)`), `box` (`minWidth`, `maxWidth`, `minHeight`, `maxHeight`). `all: true` checks every match. `timeout: 0` checks once.
+- Step keys: `only` (a theme, size or variant), `ids` (punch-list ids this check proves), `stop` (end the case when the check fails).
+- Routes: `route` (URL regex), `method`, `json`, `body`, `status`, `fail`, `delay` (with no body, the real response arrives after the delay). Routed URLs are left out of the failed-request check.
+
+After a plan change, update the matching `features/<screen>.md` and run `lint`.
+
+## Helpers
+
+- `scripts/verify.mjs`: the CLI.
+- `scripts/lib/stack.mjs`: launch, doctor, down, the real database hash, the seeded-week reader.
+- `scripts/lib/cdp.mjs`: Chrome launch and the CDP connection.
+- `scripts/lib/driver.mjs`: locators, actions, assertions, the report.
+- `scripts/lib/lint.mjs`: plan and feature-map checks.
+- `features/`: one file per screen with its checks by punch-list id. Start at `features/README.md`.
+
+## Gotchas
+
+- The backend reads the Python `keyring` package. `up` sets `PYTHON_KEYRING_BACKEND=keyring.backends.fail.Keyring` so secrets fall back to files in the run folder, never the Windows Credential Locker.
+- The backend advertises itself over mDNS (zeroconf) on the LAN and has no switch to turn that off. Run on a trusted network.
+- The app calls `http://localhost:8000`, and the API allows only `http://localhost:5173`. Keep plan bases on localhost.
+- Names with key hints include the hint ("New event N"). Times carry a narrow no-break space before AM and PM. Use regex names for both.
+- The page clock is moved to the seed day. The backend clock is not.
+- A `seed_demo.py` from before 40900b9 ignores `LOOM_SEED_TODAY`. Doctor flags it.

@@ -1,0 +1,44 @@
+# Sheets and modals
+
+Every editor and dialog that opens over a page: the event editor and timeline editor sheets, the template manager, availability, import, syllabus scan, time-block template, missed events, the draft week (autopilot) review and the sync merge dialog.
+
+## Sub-features
+
+- The sheet footer sits outside the scrolling body, on screen without scrolling. In a short sheet it sits at the bottom (`MO1`).
+- The start time input is wide enough for AM and PM (`MO2`).
+- Replace local in the merge dialog asks first (`MO3`).
+- Per-day times are reachable in the editor (`MO4`).
+- A failed delete from the editor says so (`MO5`).
+- Undo and redo of a quick create both work (`MO6`).
+- Templates can be renamed and edited (`MO7`).
+- After a link is sent, the availability hint does not promise the link stays open (`MO8`).
+- Escape on a dirty timeline sheet asks before discarding (`MO9`).
+- A failed slot lookup is not reported as no free slot (`MO10`).
+- An empty draft week offers an action (`MO11`) and the draft lets you pick the timeline (`MO12`).
+- The editor reached from an occurrence shows that occurrence's date and says it edits the series (`MO21`).
+
+## How to get to it (user POV)
+
+- n on the calendar opens New event. A double click on an event opens Edit event.
+- The calendar panel holds New timeline, Manage event templates, Share availability, Import .ics, Scan syllabus and New time-block template.
+- Review N missed appears on the calendar when events are flagged missed.
+- Plan week on the Tasks page opens the draft week review.
+- Merge on a sync review item opens the merge dialog.
+
+## Driving it with verify-loomassist
+
+- case `sheet-event-new` and case `sheet-event-existing` (layout sizes) for footer, inputs and the occurrence subtitle.
+- case `sheet-event-delete-fails` fails `DELETE /events/{id}`.
+- case `sheet-timeline`, case `modal-templates`, case `modals-panel` (import, syllabus, time-block template).
+- case `modal-availability` picks the first open date, mocks `POST /availability` and the status poll, then reads the hint.
+- case `modal-missed` mocks `/events/missed` and fails find-free.
+- case `modal-draft-week` and case `modal-draft-week-empty` (mocked empty autopilot).
+- case `sync-merge` mocks one review item and watches for a POST.
+- case `flow-undo-redo` for the undo and redo keys.
+
+## Gotchas
+
+- Escape first blurs a text field. The second Escape reaches the sheet, so checks press it twice.
+- The discard prompt is an alertdialog named "Discard changes?". Every confirm() is an alertdialog under body.
+- Every dialog's accessible name is its title, from ModalShell.
+- The availability dialog polls every 10 seconds. Its mock answers `pending`.
