@@ -107,7 +107,7 @@
   white-space: nowrap;
 }
 .detailMeta { margin: 0; font-size: var(--text-md); color: var(--text-muted); }
-.detailMetaDim { color: var(--text-dim); }
+.detailMetaDim { color: var(--text-muted); }
 .detailActions { display: flex; align-items: center; gap: var(--space-3); flex-shrink: 0; }
 
 .tabPanel { display: flex; flex-direction: column; gap: var(--space-5); }

@@ -46,7 +46,7 @@
   margin: 0;
   font-size: var(--text-sm);
   line-height: var(--leading-snug);
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .actions {

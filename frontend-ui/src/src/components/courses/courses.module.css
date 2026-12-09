@@ -2,7 +2,7 @@
 .tabStack { display: flex; flex-direction: column; gap: var(--space-5); }
 .toolbarText { font-size: var(--text-sm); color: var(--text-muted); }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
-.dim { font-size: var(--text-xs); color: var(--text-dim); }
+.dim { font-size: var(--text-xs); color: var(--text-muted); }
 .dimText { margin: 0; font-size: var(--text-sm); color: var(--text-muted); line-height: var(--leading-body); }
 .numeric { text-align: right; justify-content: flex-end; }
 
@@ -82,7 +82,7 @@
   position: absolute;
   right: 8px;
   font-size: var(--text-xs);
-  color: var(--text-dim);
+  color: var(--text-muted);
   pointer-events: none;
 }
 
@@ -139,8 +139,8 @@
 
 .tdTitle { display: flex; align-items: center; gap: var(--space-3); min-width: 0; }
 .titleText { font-size: var(--text-base); font-weight: 500; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.linkedIcon { color: var(--text-dim); flex-shrink: 0; }
-.pct { margin-left: var(--space-2); font-size: var(--text-xs); color: var(--text-dim); }
+.linkedIcon { color: var(--text-muted); flex-shrink: 0; }
+.pct { margin-left: var(--space-2); font-size: var(--text-xs); color: var(--text-muted); }
 .rowActions { display: flex; justify-content: flex-end; gap: var(--space-1); opacity: 0.55; transition: opacity var(--motion-fast); }
 .tr:hover .rowActions,
 .tr:focus-within .rowActions { opacity: 1; }
