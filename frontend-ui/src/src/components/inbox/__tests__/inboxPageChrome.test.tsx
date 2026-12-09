@@ -39,6 +39,14 @@ describe('inbox filters', () => {
   });
 });
 
+describe('inbox load errors', () => {
+  it('say the local service did not respond, not "backend"', async () => {
+    vi.mocked(listInboxAll).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderInboxPage();
+    expect(await screen.findByText("Could not load the inbox. LoomAssist's local service did not respond. Retry, or restart the app.")).toBeInTheDocument();
+  });
+});
+
 describe('inbox page and panel agree', () => {
   it('keeps the key hint out of the page copy', async () => {
     vi.mocked(listInboxAll).mockResolvedValue([]);

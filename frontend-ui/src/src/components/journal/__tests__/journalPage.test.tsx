@@ -40,3 +40,19 @@ describe('JournalPage headings', () => {
     expect(screen.getByRole('heading', { level: 2, name: 'Mood' })).toBeInTheDocument();
   });
 });
+
+describe('JournalPage load errors', () => {
+  it('says the local service did not respond, not "backend"', async () => {
+    vi.mocked(listJournal).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderPage();
+    expect(await screen.findByText("Could not load journal entries. LoomAssist's local service did not respond. Retry, or restart the app.")).toBeInTheDocument();
+    expect(screen.queryByText(/backend/i)).toBeNull();
+  });
+
+  it('names the status when the service answered with an error', async () => {
+    const err = Object.assign(new Error('GET /journal → 500'), { name: 'ApiError', status: 500, code: null });
+    vi.mocked(listJournal).mockRejectedValue(err);
+    renderPage();
+    expect(await screen.findByText("Could not load journal entries. LoomAssist's local service returned an error (500).")).toBeInTheDocument();
+  });
+});

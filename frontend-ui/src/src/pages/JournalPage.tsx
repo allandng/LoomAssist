@@ -10,6 +10,7 @@ import { JournalRecorder, RECORD_BUTTON_ID } from '../components/journal/Journal
 import { JournalEntryRow } from '../components/journal/JournalEntryRow';
 import { MoodTimeline } from '../components/journal/MoodTimeline';
 import { dayHeading } from '../components/inbox/timeFormat';
+import { serviceError } from '../components/inbox/serviceError';
 
 const SAVE_AUDIO_KEY = 'loom_journal_save_audio';
 
@@ -31,7 +32,7 @@ export function JournalPage() {
   const fetchEntries = useCallback(() =>
     listJournal()
       .then(rows => { setEntries(rows); setError(null); })
-      .catch(() => { setError('Could not load journal entries. Is the backend running?'); })
+      .catch(err => { setError(serviceError('Could not load journal entries.', err)); })
       .finally(() => { setLoading(false); }),
   []);
 

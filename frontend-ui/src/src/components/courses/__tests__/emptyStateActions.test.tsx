@@ -43,6 +43,14 @@ describe('Grades empty state', () => {
   });
 });
 
+describe('Courses load errors', () => {
+  it('say the local service did not respond, not "backend"', async () => {
+    vi.mocked(listCourses).mockRejectedValue(new TypeError('Failed to fetch'));
+    renderCoursesPage();
+    expect(await screen.findByText("Could not load courses. LoomAssist's local service did not respond. Retry, or restart the app.")).toBeInTheDocument();
+  });
+});
+
 describe('Syllabus empty states', () => {
   beforeEach(() => { vi.mocked(listCourses).mockReset(); });
 

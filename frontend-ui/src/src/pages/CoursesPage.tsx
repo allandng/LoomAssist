@@ -17,6 +17,7 @@ import { GradesTab, type GradeResult } from '../components/courses/GradesTab';
 import { SyllabusTab } from '../components/courses/SyllabusTab';
 import type { AssignmentPayload } from '../components/courses/AssignmentForm';
 import { notGradedCount, pastDueCount } from '../components/courses/courseUtils';
+import { serviceError } from '../components/inbox/serviceError';
 
 type Tab = 'assignments' | 'grades' | 'syllabus';
 type Mode = { kind: 'view' } | { kind: 'create' } | { kind: 'edit' };
@@ -61,7 +62,7 @@ export function CoursesPage() {
   const loadCourses = useCallback(() =>
     listCourses()
       .then(rows => { setCourses(rows); setCoursesError(null); })
-      .catch(() => { setCourses(prev => prev ?? []); setCoursesError('Could not load courses. Is the backend running?'); }),
+      .catch(err => { setCourses(prev => prev ?? []); setCoursesError(serviceError('Could not load courses.', err)); }),
   []);
 
   const loadAssignments = useCallback(() =>

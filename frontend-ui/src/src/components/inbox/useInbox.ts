@@ -4,6 +4,7 @@ import {
   scheduleInboxItem, deleteInboxItem, patchInboxItem, listEvents,
 } from '../../api';
 import type { Event, InboxItem, InboxProposal } from '../../types';
+import { serviceError } from './serviceError';
 
 /** Resolve the calendar event an inbox item was scheduled into (null if gone). */
 export async function findScheduledEvent(item: InboxItem): Promise<Event | null> {
@@ -104,7 +105,7 @@ export function useInbox({ includeArchived = false }: Options = {}) {
   const fetchItems = useCallback(() =>
     (includeArchived ? listInboxAll() : listInbox())
       .then(rows => { if (!alive.current) return; setItems(rows); setError(null); })
-      .catch(() => { if (alive.current) setError('Could not load the inbox. Is the backend running?'); })
+      .catch(err => { if (alive.current) setError(serviceError('Could not load the inbox.', err)); })
       .finally(() => { if (alive.current) setLoading(false); }),
   [includeArchived]);
 
