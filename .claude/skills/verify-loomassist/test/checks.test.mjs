@@ -94,6 +94,29 @@ scenario('mo7-api-renamed', { body: '<p>api</p>', steps: mo7api(), routes: [{ ro
 scenario('mo7-api-not-saved', { body: '<p>api</p>', steps: mo7api(), routes: [{ route: '/api8000/templates/$', json: [{ ...gym, name: 'Gym Session' }] }], fails: mo7api().map((s) => s.label) });
 scenario('mo7-api-title-lost', { body: '<p>api</p>', steps: mo7api(), routes: [{ route: '/api8000/templates/$', json: [{ ...gym, title: 'Verify gym' }] }], fails: mo7api().map((s) => s.label) });
 
+// ---- modals-panel: the panel footer is one Import and share menu; time-block templates sit under New template
+const panelMenus = {
+  isBtn: [['Import an .ics file', 'Import a calendar file'], ['Scan a syllabus', 'Scan a syllabus'], ['Share availability', 'Send availability']],
+  tplBtn: [['New time-block template', 'New time-block template'], ['Save this week as a template', 'Save week as template']],
+};
+scenario('panel-menus', {
+  body: `<aside aria-label="Calendar panel"><button id="tplBtn" aria-label="New template" aria-haspopup="menu">+</button>
+    <button id="isBtn" aria-haspopup="menu"><svg aria-hidden="true" width="12" height="12"></svg>Import and share</button></aside>
+    <div id="menus"></div><div id="dialogs"></div>`,
+  script: `const menus = ${JSON.stringify(panelMenus)};
+    for (const id in menus) document.getElementById(id).onclick = () => {
+      document.getElementById('menus').innerHTML = '<div role="menu">' + menus[id].map(([label, title]) =>
+        '<button role="menuitem" data-title="' + title + '"><span aria-hidden="true">+</span><span>' + label + '</span></button>').join('') + '</div>';
+    };
+    document.getElementById('menus').onclick = (e) => {
+      const b = e.target.closest('[role=menuitem]'); if (!b) return;
+      document.getElementById('menus').innerHTML = '';
+      document.getElementById('dialogs').innerHTML = '<div role="dialog" aria-labelledby="dt"><h2 id="dt">' + b.dataset.title + '</h2><button>Save template</button></div>';
+    };
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') document.getElementById('dialogs').innerHTML = ''; });`,
+  steps: plans.screens.cases.find((c) => c.name === 'modals-panel').steps,
+});
+
 // ---------------------------------------------------------------- run
 let server, outDir, report;
 

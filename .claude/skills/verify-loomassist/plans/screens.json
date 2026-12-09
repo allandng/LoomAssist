@@ -357,7 +357,8 @@
         { "route": "localhost:8000/availability/verify-av$", "json": { "id": 9301, "token": "verify-av", "sender_name": "", "duration_minutes": 60, "slots": "[]", "status": "pending", "confirmed_slot": null, "amendment_slot": null, "receiver_name": null, "created_at": "{{MON}}T08:00:00", "expires_at": "2099-01-01T00:00:00" } }
       ],
       "steps": [
-        { "click": { "role": "button", "name": "/^Share availability/" } },
+        { "click": { "role": "button", "name": "/^Import and share/", "within": { "css": "aside[aria-label='Calendar panel']" } } },
+        { "click": { "role": "menuitem", "name": "/^Share availability/" } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Send availability" }, "label": "the availability dialog opens" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Send availability" } }, "label": "the dialog title is readable" },
         { "click": { "css": "div[role='grid'] button:not([disabled])", "nth": 0, "within": { "role": "dialog", "name": "Send availability" } } },
@@ -372,16 +373,19 @@
       "path": "/calendar",
       "variants": "themes",
       "steps": [
-        { "click": { "role": "button", "name": "/^Import \\.ics/" } },
-        { "expect": "visible", "target": { "role": "dialog", "name": "Import a calendar file" }, "label": "Import .ics opens its dialog" },
+        { "click": { "role": "button", "name": "/^Import and share/", "within": { "css": "aside[aria-label='Calendar panel']" } } },
+        { "click": { "role": "menuitem", "name": "/^Import an \\.ics file/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Import a calendar file" }, "label": "Import an .ics file opens its dialog" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Import a calendar file" } }, "label": "its title is readable" },
         { "press": "Escape" },
-        { "click": { "role": "button", "name": "/^Scan syllabus/" } },
-        { "expect": "visible", "target": { "role": "dialog", "name": "Scan a syllabus" }, "label": "Scan syllabus opens its dialog" },
+        { "click": { "role": "button", "name": "/^Import and share/", "within": { "css": "aside[aria-label='Calendar panel']" } } },
+        { "click": { "role": "menuitem", "name": "/^Scan a syllabus/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Scan a syllabus" }, "label": "Scan a syllabus opens its dialog" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Scan a syllabus" } }, "label": "its title is readable" },
         { "press": "Escape" },
-        { "click": { "role": "button", "name": "New time-block template" } },
-        { "expect": "visible", "target": { "role": "dialog", "name": "Save week as template" }, "label": "New time-block template opens its dialog" },
+        { "click": { "role": "button", "name": "New template", "within": { "css": "aside[aria-label='Calendar panel']" } } },
+        { "click": { "role": "menuitem", "name": "/^New time-block template/" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "New time-block template" }, "label": "New time-block template opens its dialog" },
         { "expect": "inViewport", "target": { "role": "button", "name": "/^Save template/" }, "label": "Save template is on screen" },
         { "press": "Escape" }
       ]

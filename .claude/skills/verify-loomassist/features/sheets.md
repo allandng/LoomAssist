@@ -20,7 +20,7 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 ## How to get to it (user POV)
 
 - n on the calendar opens New event. A double click on an event opens Edit event.
-- The calendar panel holds New timeline, Manage event templates, Share availability, Import .ics, Scan syllabus and New time-block template.
+- The calendar panel holds New timeline, Manage event templates and a New template menu (New time-block template, Save this week as a template). Its footer is one Import and share menu: Import an .ics file, Scan a syllabus, Share availability.
 - Review N missed appears on the calendar when events are flagged missed.
 - Plan week on the Tasks page opens the draft week review.
 - Merge on a sync review item opens the merge dialog.
@@ -30,8 +30,8 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 - case `sheet-event-new` and case `sheet-event-existing` (layout sizes) for footer, inputs and the occurrence subtitle.
 - case `sheet-event-delete-fails` fails `DELETE /events/{id}`.
 - case `modal-templates` opens Edit on the seeded Gym Session template, reads its Name field and cancels. case `flow-template-rename` renames it, checks the list, the API and a reload, then puts the seeded name back.
-- case `sheet-timeline`, case `modals-panel` (import, syllabus, time-block template).
-- case `modal-availability` picks the first open date, mocks `POST /availability` and the status poll, then reads the hint.
+- case `sheet-timeline`, case `modals-panel` (import and syllabus through the Import and share menu, a time-block template through the New template menu).
+- case `modal-availability` opens Share availability from the Import and share menu, picks the first open date, mocks `POST /availability` and the status poll, then reads the hint.
 - case `modal-missed` mocks `/events/missed` and fails find-free.
 - case `modal-draft-week` and case `modal-draft-week-empty` (mocked empty autopilot).
 - case `sync-merge` mocks one review item and watches for a POST.
