@@ -8,7 +8,7 @@
 
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { ModalShell, ModalFooter, ModalNotice } from './ModalShell';
-import { modKey } from './platform';
+import { modLabel } from '../../lib/platform';
 import { Button, Badge, Skeleton, Icon, Icons } from '../ui';
 import { useModal } from '../../contexts/ModalContext';
 import { useSync } from '../../contexts/SyncContext';
@@ -217,7 +217,7 @@ export function SyncMergeModal({ itemId }: { itemId: string }) {
         ) : undefined}
       >
         <Button variant="ghost" onClick={close}>Cancel</Button>
-        <Button variant="primary" icon={Icons.check} kbd={`${modKey()}↵`} onClick={() => { void run('save'); }} disabled={!item || busy !== null} loading={busy === 'save'}>
+        <Button variant="primary" icon={Icons.check} kbd={modLabel({ key: 'Enter', meta: true })} onClick={() => { void run('save'); }} disabled={!item || busy !== null} loading={busy === 'save'}>
           Save merge
         </Button>
       </ModalFooter>

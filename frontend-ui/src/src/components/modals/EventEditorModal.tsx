@@ -1,7 +1,8 @@
 import { useState, useEffect, useCallback, useRef, useId, type ReactNode } from 'react';
 import styles from './EventEditorModal.module.css';
 import { ModalShell, ModalFooter, ModalNotice } from './ModalShell';
-import { modKey } from './platform';
+import { modLabel } from '../../lib/platform';
+import { toNaiveLocalISO } from '../../lib/time';
 import { SourceBadge } from '../shared/SourceBadge';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { SuggestionChip } from '../shared/SuggestionChip';
@@ -34,17 +35,6 @@ function formatDT(dtLocal: string): string {
   const d = new Date(dtLocal);
   return isNaN(d.getTime()) ? dtLocal
     : d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
-}
-
-/** datetime-local value ("YYYY-MM-DDTHH:mm[:ss]") → naive local ISO with seconds. */
-function toNaiveLocalISO(v: string): string {
-  const m = /^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(v);
-  if (m) return `${m[1]}T${m[2]}:${m[3]}:${m[4] ?? '00'}`;
-  // Fallback for anything else parseable: format in local time, never UTC.
-  const d = new Date(v);
-  if (isNaN(d.getTime())) return v;
-  const p = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:${p(d.getSeconds())}`;
 }
 
 function toLocalDT(iso: string): string {
@@ -1107,7 +1097,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
           onClick={() => { void handleSubmit(); }}
           disabled={!title.trim() || endInvalid}
           loading={saving}
-          kbd={`${modKey()}↵`}
+          kbd={modLabel({ key: 'Enter', meta: true })}
           title={endInvalid ? 'End must be after start' : undefined}
         >
           {needsConfirm ? 'Save anyway' : isEdit ? 'Save changes' : 'Create event'}
