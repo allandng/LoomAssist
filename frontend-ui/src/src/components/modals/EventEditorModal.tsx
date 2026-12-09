@@ -447,17 +447,24 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     if (next && recurDays.length === 0) setRecurDays([new Date(`${startDate}T00:00`).getDay()]);
   };
 
+  // The times the event had before All day turned on, given back when it turns off.
+  const timesBeforeAllDay = useRef<{ start: string; end: string } | null>(null);
   const toggleAllDay = (next: boolean) => {
     setAllDay(next);
     resetConfirm();
     if (next) {
+      timesBeforeAllDay.current = { start: startTime, end: endTime };
       setStartVal(startDate);
       setEndVal(endDate || startDate);
       if (recurring) setRecurring(false);
       setShowEndDate(false);
     } else {
-      setStartVal(`${startDate}T09:00`);
-      setEndVal(`${endDate || startDate}T10:00`);
+      // An event that was all day from the start gets the 09:00 to 10:00 default.
+      const t = timesBeforeAllDay.current ?? { start: startTime, end: endTime };
+      const lastDay = endDate || startDate;
+      setStartVal(`${startDate}T${t.start}`);
+      setEndVal(`${lastDay}T${t.end}`);
+      setShowEndDate(lastDay !== startDate);
     }
   };
 
