@@ -78,10 +78,11 @@ function loadPlans(names) {
   return names ? loaded : loaded.sort((a, b) => (a.plan.order ?? 99) - (b.plan.order ?? 99) || a.file.localeCompare(b.file));
 }
 
-// The launch check opens "/" as the desktop window does. It seeds the screens plan's storage, which
-// marks onboarding done: without loom:onboarded the app sends a first launch to /onboarding.
+// The launch check opens "/" as the desktop window does, under every plan-level setting of the screens
+// plan: its storage marks onboarding done (without loom:onboarded a first launch goes to /onboarding),
+// and its allow list covers the requests the app is known to fail.
 export function smokePlan() {
-  return { storage: loadPlans('screens')[0].plan.storage, cases: [{ name: 'smoke', path: '/', steps: [{ expect: 'visible', target: { role: 'navigation', name: 'App navigation' }, timeout: 30000, label: 'the shell renders' }] }] };
+  return { ...loadPlans('screens')[0].plan, cases: [{ name: 'smoke', path: '/', steps: [{ expect: 'visible', target: { role: 'navigation', name: 'App navigation' }, timeout: 30000, label: 'the shell renders' }] }] };
 }
 
 // The real today, except on a Sunday. The seed lays out Monday to Sunday, the calendar shows Sunday to

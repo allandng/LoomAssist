@@ -9,9 +9,10 @@ import { runPlans } from '../scripts/lib/driver.mjs';
 import { smokePlan } from '../scripts/verify.mjs';
 
 // A first launch without loom:onboarded goes to /onboarding, as Shell's first-launch redirect does.
+// The shell then asks for a weekly review that does not exist yet, a 404 the screens plan allows.
 const ROOT = `<!doctype html><html lang="en"><body><script>
   if (!localStorage.getItem('loom:onboarded')) location.replace('/onboarding');
-  else document.body.innerHTML = '<nav aria-label="App navigation"><button>Calendar</button></nav>';
+  else { document.body.innerHTML = '<nav aria-label="App navigation"><button>Calendar</button></nav>'; fetch('/reviews/weekly?week_start=2026-11-30'); }
 </script></body></html>`;
 const ONBOARDING = '<!doctype html><html lang="en"><body><main><h1>Welcome to LoomAssist</h1><p>Step 1 of 4</p></main></body></html>';
 
@@ -35,16 +36,23 @@ after(() => {
   if (outDir) rmSync(outDir, { recursive: true, force: true });
 });
 
+const failed = (c) => c.checks.filter((k) => k.status !== 'pass');
+const runSmoke = async (plan) => (await runPlans([{ file: 'smoke', plan }], { outDir, base, log: () => {} })).cases[0];
+
 describe('the launch check', () => {
-  it('reaches the shell on a first launch that would show onboarding', async () => {
-    const r = await runPlans([{ file: 'smoke', plan: smokePlan() }], { outDir, base, log: () => {} });
-    const c = r.cases[0];
-    assert.equal(c.status, 'pass', JSON.stringify(c.checks.filter((k) => k.status !== 'pass')));
+  it('reaches the shell on a first launch that would show onboarding, and passes its allowed 404', async () => {
+    const c = await runSmoke(smokePlan());
+    assert.equal(c.status, 'pass', JSON.stringify(failed(c)));
   });
   it('fails on that page without the onboarding seed, so the page models the gate', async () => {
     const plan = smokePlan();
-    const bare = { cases: plan.cases.map((c) => ({ ...c, steps: c.steps.map((s) => ({ ...s, timeout: 2000 })) })) };
-    const r = await runPlans([{ file: 'smoke', plan: bare }], { outDir, base, log: () => {} });
-    assert.equal(r.cases[0].status, 'fail');
+    const c = await runSmoke({ ...plan, storage: {}, cases: plan.cases.map((x) => ({ ...x, steps: x.steps.map((s) => ({ ...s, timeout: 2000 })) })) });
+    assert.equal(c.status, 'fail');
+    assert.deepEqual(failed(c).map((k) => k.kind), ['visible']);
+  });
+  it('fails on that page without the allow list, so the page issues the 404', async () => {
+    const c = await runSmoke({ ...smokePlan(), allow: undefined });
+    assert.equal(c.status, 'fail');
+    assert.match(failed(c).map((k) => k.detail).join('\n'), /\/reviews\/weekly\?.* -> 404/);
   });
 });
