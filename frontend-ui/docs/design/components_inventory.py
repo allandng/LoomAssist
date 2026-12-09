@@ -148,11 +148,17 @@ def describe(export: Export) -> dict[str, str]:
     return row
 
 
+# The specimen page renders every kit export once to show it. Counting it would add one
+# file to every "Used in" and hide the exports that no screen renders.
+LEFT_OUT_DIRS = {"test", "specimen"}
+
+
+def is_app_file(p: Path) -> bool:
+    return "__tests__" not in p.parts and ".test." not in p.name and not set(p.relative_to(SRC).parts[:1]) & LEFT_OUT_DIRS
+
+
 def app_sources(suffixes: set[str]) -> dict[Path, str]:
-    return {
-        p: p.read_text(encoding="utf-8") for p in SRC.rglob("*")
-        if p.suffix in suffixes and "__tests__" not in p.parts and ".test." not in p.name and "test" not in p.relative_to(SRC).parts[:1]
-    }
+    return {p: p.read_text(encoding="utf-8") for p in SRC.rglob("*") if p.suffix in suffixes and is_app_file(p)}
 
 
 def used_in(export: Export, texts: dict[Path, str]) -> tuple[int, int]:
@@ -214,7 +220,7 @@ def local_lookalikes() -> str:
     """Components and module classes outside components/ui named for a kit family."""
     by_family: dict[str, dict[str, list[str]]] = {f: {} for f in FAMILIES}
     for path in sorted(SRC.rglob("*")):
-        if UI in path.parents or "__tests__" in path.parts or ".test." in path.name:
+        if UI in path.parents or not is_app_file(path):
             continue
         if path.name.endswith(".module.css"):
             css = strip_comments(path.read_text(encoding="utf-8"))

@@ -14,7 +14,7 @@ Every count here comes from a command, run from the worktree root.
 
 The States and Use-it-for columns are written by hand. They come from reading `components/ui/*.tsx` and the pseudo-class selectors in `components/ui/*.module.css`.
 
-"Used in" counts files outside the defining file, with comments removed and tests left out (`__tests__/`, `*.test.*`, `src/test/`).
+"Used in" counts files outside the defining file, with comments removed and tests left out (`__tests__/`, `*.test.*`, `src/test/`). The specimen page (`specimen/`) is left out too: it renders every export once to show it, so counting it would add a file to every row and hide the exports no screen renders.
 - For a component, it counts JSX tags such as `<Button`.
 - For `confirm`, `prompt` and `Icons`, it counts the files that import the name (an alias counts) and the calls made through that import.
 
@@ -64,11 +64,11 @@ All 41 names exported from `components/ui/index.ts`. The last five are re-export
 | `Icon` | components/shared/Icon.tsx | - | `size` in px, default 16. `strokeWidth` 1.75 | - | Draws one glyph from `Icons` | 52 (109) |
 | `Icons` | components/shared/Icon.tsx | - | - | - | The glyph set, as path data | 85 (507) |
 | `Kbd` | components/shared/Kbd.tsx | - | `small` | - | A key or shortcut hint | 8 (15) |
-| `Chip` | components/shared/Chip.tsx | - | - | - | A small accent pill. Exported, never rendered | 0 (0) |
+| `Chip` | components/shared/Chip.tsx | - | - | - | A small pill. Without `color` it is accent; with `color` the fill is that hue at 13% and the text is the hue at 30% mixed into `--text-main`, which keeps 4.5:1 for any picked color. Exported; only the specimen renders it | 0 (0) |
 | `TLDot` | components/shared/TLDot.tsx | - | `size` in px, default 8 (set inline) | - | The color dot of a timeline | 17 (21) |
-| `SectionLabel` | components/shared/SectionLabel.tsx | - | - | - | An uppercase label with 0.08em tracking. Exported, never rendered | 0 (0) |
+| `SectionLabel` | components/shared/SectionLabel.tsx | - | - | - | A small muted label in sentence case, with an optional control at the right. Exported; only the specimen renders it | 0 (0) |
 
-Four exports are never rendered [measured]. They are `ToolbarDivider`, `Tabs`, `Chip` and `SectionLabel`.
+Four exports are rendered on no screen [measured]. They are `ToolbarDivider`, `Tabs`, `Chip` and `SectionLabel`. The specimen renders all four (`specimen/DisplaySheet.tsx`, `specimen/ColorSheet.tsx`, `specimen/TypeSheet.tsx`).
 
 `ModalShell.tsx` exports four more names outside the kit. `ModalFooter` is used in 15 files, `ModalStack` in 9, `ModalNotice` in 7 and `FieldLabel` in none. Command: `grep -rlw <name> --include=*.tsx components pages`, leaving out `__tests__` and `ModalShell.tsx` [measured].
 
@@ -140,7 +140,7 @@ Each entry says what exists, which one I would call the real one, and why. Nothi
 
 | What | Evidence | Real one | Why |
 |---|---|---|---|
-| `Chip` (`shared/Chip.tsx`) | 0 uses | `Badge` | `Badge` has tones, sizes, custom color and 114 uses. `Chip` is an accent-only Badge that nothing renders |
+| `Chip` (`shared/Chip.tsx`) | 0 uses on screens | `Badge` | `Badge` has tones, sizes, custom color and 114 uses. `Chip` is a smaller Badge with a custom color that no screen renders |
 | Count badges on icons: `TopBar .badge` (`--error`), `Sidebar .railBadge` (`--accent`), `SyncCenter .triggerBadge` (`--warning`) | 3 copies of one recipe: min-width and height `--space-5`, `--radius-full`, `--text-2xs`, `--text-on-accent` | `Badge` | One missing Badge variant (a solid count on an icon). Today it is copied three times with three colors |
 | `EventEditorModal .chip` (22px, `--accent-soft`, with a remove button) | 1 copy | `Badge tone="accent"` | The kit has no removable chip. Badge is the nearest |
 | `TodayLineFreshness .badge` (mono, `--bg-panel`) | 1 copy | `Badge outline` | A neutral pill |
@@ -212,7 +212,7 @@ Eight modules draw a scrim and a panel. Command: `components_inventory.py --fram
 
 ## 4. Look-alike scan
 
-This is the output of `components_inventory.py --local`. It lists the module classes and the components outside `components/ui` whose names contain a kit family word. A name match is a lead, not a verdict. Section 3 says which leads are real duplicates.
+This is the output of `components_inventory.py --local`. It lists the module classes and the components outside `components/ui` and `specimen/` whose names contain a kit family word. A name match is a lead, not a verdict. Section 3 says which leads are real duplicates.
 
 | Family | Files | Names | Where |
 |---|---|---|---|

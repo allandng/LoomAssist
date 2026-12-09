@@ -267,7 +267,7 @@ def values(hits: list[Hit], rule: str, note: str | None = None, top: int = 25) -
     counts = Counter(h.value.lower() if rule == "color" else h.value for h in hits if h.rule == rule and (note is None or h.note == note))
     shown = counts.most_common(top)
     rest = sum(counts.values()) - sum(n for _, n in shown)
-    text = ", ".join(f"`{v}` {n}" for v, n in shown)
+    text = ", ".join(f"`{v}` {n}" for v, n in shown) or "none"
     return text + (f", and {rest} more across {len(counts) - len(shown)} other values" if rest else "")
 
 
