@@ -1,8 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import styles from './WeeklyReviewWidget.module.css';
 import { getCachedWeeklyReview, generateWeeklyReview } from '../../api';
-import { lastMonday, renderDescription } from '../../lib/eventUtils';
-import { relativeTime } from '../../lib/time';
+import { renderDescription } from '../../lib/eventUtils';
+import { lastFullWeekStart, relativeTime } from '../../lib/time';
 import { useNotifications } from '../../store/notifications';
 import { useModal } from '../../contexts/ModalContext';
 import { Card, CardHeader, CardBody, CardFooter, Button, Badge, EmptyState, Skeleton, Icons } from '../ui';
@@ -17,7 +17,7 @@ export function WeeklyReviewWidget() {
   const [generating, setGenerating]   = useState(false);
   const [error, setError]             = useState(false);
 
-  const weekStart = useMemo(() => lastMonday(), []);
+  const weekStart = useMemo(() => lastFullWeekStart(), []);
   const weekStartISO = weekStart.toISOString();
   const rangeLabel = `${weekStart.toLocaleDateString([], { month: 'short', day: 'numeric' })} – ${addDays(weekStart, 6).toLocaleDateString([], { month: 'short', day: 'numeric' })}`;
 
