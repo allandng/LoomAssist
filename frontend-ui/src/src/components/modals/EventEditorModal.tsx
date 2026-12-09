@@ -39,9 +39,11 @@ function formatDT(dtLocal: string): string {
 
 function toLocalDT(v: string | Date): string {
   const d = new Date(v);
-  const pad = (n: number) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+  const pad = (n: number, width = 2) => String(n).padStart(width, '0');
+  return `${pad(d.getFullYear(), 4)}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
+
+const YMD_OR_YMD_HM = /^\d{4}-\d{2}-\d{2}(T\d{2}:\d{2})?$/;
 
 function toLocalDate(iso: string): string {
   return iso ? iso.split('T')[0] : '';
@@ -394,8 +396,12 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     setSuggestions([]);
     setSuggestionsOpen(false);
   }, []);
-  const changeStart = useCallback((v: string) => { setStartVal(v); resetConfirm(); }, [resetConfirm]);
-  const changeEnd   = useCallback((v: string) => { setEndVal(v);   resetConfirm(); }, [resetConfirm]);
+  const changeRange = useCallback((start: string, end: string) => {
+    if (!YMD_OR_YMD_HM.test(start) || !YMD_OR_YMD_HM.test(end)) return;
+    setStartVal(start);
+    setEndVal(end);
+    resetConfirm();
+  }, [resetConfirm]);
 
   // ---- Date / time parts (structured inputs over the datetime-local strings) ----
   const startDate = startVal.slice(0, 10);
@@ -425,23 +431,16 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const shiftBoth = useCallback((newStartLocal: string) => {
     // Preserve duration: move end by the same delta as start.
     const dur = new Date(endVal).getTime() - new Date(startVal).getTime();
-    const ns = new Date(newStartLocal);
-    changeStart(newStartLocal);
-    if (!isNaN(ns.getTime()) && isFinite(dur) && dur > 0) changeEnd(toLocalDT(new Date(ns.getTime() + dur).toISOString()));
-  }, [startVal, endVal, changeStart, changeEnd]);
+    changeRange(newStartLocal, dur > 0 ? toLocalDT(new Date(new Date(newStartLocal).getTime() + dur)) : endVal);
+  }, [startVal, endVal, changeRange]);
 
   const onDateChange = (d: string) => {
-    if (!d) return;
-    if (allDay) {
-      changeStart(d);
-      if (!endVal || endVal < d) changeEnd(d);
-      return;
-    }
-    shiftBoth(`${d}T${startTime}`);
+    if (allDay) changeRange(d, endVal < d ? d : endVal);
+    else shiftBoth(`${d}T${startTime}`);
   };
-  const onStartTimeChange = (t: string) => { if (t) shiftBoth(`${startDate}T${t}`); };
-  const onEndTimeChange   = (t: string) => { if (t) changeEnd(`${endDate || startDate}T${t}`); };
-  const onEndDateChange   = (d: string) => { if (d) changeEnd(allDay ? d : `${d}T${endTime}`); };
+  const onStartTimeChange = (t: string) => shiftBoth(`${startDate}T${t}`);
+  const onEndTimeChange   = (t: string) => changeRange(startVal, `${endDate}T${t}`);
+  const onEndDateChange   = (d: string) => changeRange(startVal, allDay ? d : `${d}T${endTime}`);
 
   const toggleRecurring = (next: boolean) => {
     if (allDay) return;
@@ -482,12 +481,11 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const applyNaturalStart = useCallback((localDT: string) => {
     if (allDay) {
       const d = localDT.slice(0, 10);
-      changeStart(d);
-      if (!endVal || endVal < d) changeEnd(d);
+      changeRange(d, endVal < d ? d : endVal);
     } else {
       shiftBoth(localDT);
     }
-  }, [allDay, endVal, changeStart, changeEnd, shiftBoth]);
+  }, [allDay, endVal, changeRange, shiftBoth]);
 
   // ---- Payload ----
   // Auto-clear-on-save: when called with no opts (the regular handleSubmit
