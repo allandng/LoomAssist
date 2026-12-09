@@ -1,4 +1,5 @@
 import { useModal } from '../../contexts/ModalContext';
+import { toNaiveLocalISO } from '../../lib/time';
 import { useNotifications } from '../../store/notifications';
 import type { Calendar, InboxItem } from '../../types';
 import { effectiveProposal, findScheduledEvent, type useInbox } from './useInbox';
@@ -45,12 +46,24 @@ export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines,
     }
   }
 
+  /**
+   * Open the editor on the proposal. The item is archived only once the
+   * editor saves, so Adjust then Schedule cannot make a second event.
+   */
   function adjust(item: InboxItem) {
     const p = effectiveProposal(item, inbox.proposals[item.id]);
     if (!p.start) return;
-    const end = new Date(new Date(p.start).getTime() + p.duration * 60_000).toISOString();
+    const end = toNaiveLocalISO(new Date(new Date(p.start).getTime() + p.duration * 60_000));
+    const archiveOnSave = async () => {
+      try {
+        await inbox.archive(item.id);
+        addNotification({ type: 'success', title: 'Added to calendar', message: 'The inbox item is archived.', autoRemoveMs: 4000 });
+      } catch {
+        addNotification({ type: 'warning', title: 'The event was saved', message: 'The inbox item is still open. Archive it so it is not scheduled twice.', autoRemoveMs: 8000 });
+      }
+    };
     beforeOpenEditor?.();
-    openEventEditor(null, undefined, undefined, p.start, end, { title: item.text, calendarId: target?.id });
+    openEventEditor(null, undefined, undefined, p.start, end, { title: item.text, calendarId: target?.id, onSaved: () => { void archiveOnSave(); } });
   }
 
   async function openEvent(item: InboxItem) {
