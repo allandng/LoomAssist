@@ -47,8 +47,17 @@ async function req<T>(method: string, path: string, body?: unknown): Promise<T> 
 
 export interface ConflictInfo { id: number; title: string; conflict_type?: 'event' | 'travel' }
 
-export const listEvents = (): Promise<Event[]> =>
-  req('GET', '/events/');
+const EVENTS_PAGE = 500;
+
+/** Every live event. GET /events/ returns 100 rows unless asked, so page until a short page. */
+export async function listEvents(): Promise<Event[]> {
+  const all: Event[] = [];
+  for (;;) {
+    const page = await req<Event[]>('GET', `/events/?skip=${all.length}&limit=${EVENTS_PAGE}`);
+    all.push(...page);
+    if (page.length < EVENTS_PAGE) return all;
+  }
+}
 
 export const createEvent = (
   payload: EventCreate,
