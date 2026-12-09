@@ -71,7 +71,6 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshConnections();
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     refreshStatuses();
   }, [refreshConnections, refreshStatuses]);
 
@@ -135,10 +134,26 @@ export function SyncProvider({ children }: { children: ReactNode }) {
         }, 1500);
       };
     }
-    connect();
-    return () => {
+    // A reload or navigation runs no React cleanup, so the stream is closed on
+    // pagehide; otherwise each reload leaves one open until the browser's
+    // per-host socket limit is spent. A page restored from the back/forward
+    // cache opens it again.
+    function disconnect() {
       esRef.current?.close();
+      esRef.current = null;
       if (reconnectRef.current != null) window.clearTimeout(reconnectRef.current);
+      reconnectRef.current = null;
+    }
+    function onPageShow(e: PageTransitionEvent) {
+      if (e.persisted) connect();
+    }
+    connect();
+    window.addEventListener('pagehide', disconnect);
+    window.addEventListener('pageshow', onPageShow);
+    return () => {
+      window.removeEventListener('pagehide', disconnect);
+      window.removeEventListener('pageshow', onPageShow);
+      disconnect();
     };
   }, [refreshConnections, refreshStatuses, addNotification]);
 

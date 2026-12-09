@@ -122,6 +122,51 @@ describe('SyncContext — Stage 0 hardening', () => {
   });
 });
 
+// A reload does not run React cleanups, so a stream left open on pagehide
+// outlives the page and holds one of the browser's six sockets to the backend.
+describe('SyncContext — the stream follows the page lifecycle', () => {
+  const pageEvent = (type: 'pagehide' | 'pageshow', persisted: boolean) =>
+    window.dispatchEvent(new PageTransitionEvent(type, { persisted }));
+
+  it('closes the stream when the page is hidden for a reload', async () => {
+    render(<Tree />);
+    await flush();
+    act(() => pageEvent('pagehide', false));
+    expect(liveCount).toBe(0);
+  });
+
+  it('reopens one stream when the page comes back from the back/forward cache', async () => {
+    render(<Tree />);
+    await flush();
+    act(() => pageEvent('pagehide', true));
+    act(() => pageEvent('pageshow', true));
+    expect(liveCount).toBe(1);
+    expect(esInstances).toHaveLength(2);
+  });
+
+  it('a first pageshow does not open a second stream', async () => {
+    render(<Tree />);
+    await flush();
+    act(() => pageEvent('pageshow', false));
+    expect(esInstances).toHaveLength(1);
+  });
+
+  it('a reconnect pending at pagehide does not fire after it', async () => {
+    vi.useFakeTimers();
+    try {
+      render(<Tree />);
+      await flush();
+      act(() => esInstances[0].onerror?.());
+      act(() => pageEvent('pagehide', false));
+      act(() => { vi.advanceTimersByTime(5000); });
+      expect(liveCount).toBe(0);
+      expect(esInstances).toHaveLength(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});
+
 // SE3 — the connections list must tell "still loading" and "backend down"
 // apart from "no connections yet".
 describe('SyncContext — loaded and error', () => {
