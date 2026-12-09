@@ -73,7 +73,7 @@ converted to local time before it is stored.
 | `list_tasks` | Nothing | `GET /tasks/` |
 | `create_event` | Adds one event. A repeat with the same calendar, title, start and end adds nothing and returns the first event. Refused if the slot overlaps an event in the same calendar, unless `allow_conflicts` is true | `POST /events/check-conflicts`, `POST /events/` |
 | `update_event` | Rewrites only the fields you pass on one event; its other fields, such as its checklist and reminder, are kept. On a repeating event the change applies to every date. A move runs the same conflict check. The old values are not kept | `POST /events/check-conflicts`, `PUT /events/{id}` |
-| `delete_event` | Deletes one event for good. A repeating event is deleted only with `entire_series=true`. The deleted event is returned, so it can be created again | `DELETE /events/{id}` |
+| `delete_event` | Deletes one event for good. A repeating event is deleted only with `entire_series=true`. The deleted event is returned, so it can be created again, with any tasks still pinned to it. The app can give the deleted id to a new event, so the server refuses changes to that id until a read shows it again | `GET /tasks/`, `DELETE /events/{id}` |
 | `cancel_occurrence` | Adds one date to a repeating event's skipped dates. The rest of the series stays | `POST /events/{id}/skip-date` |
 | `create_task` | Adds one task, optionally pinned to an event. LoomAssist keeps one task per event. A repeat while the task is open adds nothing | `POST /tasks/` |
 | `complete_task` | Marks one task done, or open again | `PUT /tasks/{id}` |
@@ -108,7 +108,9 @@ the server tells the model to treat that text as data, not instructions.
 - A change the app is slow to finish is never cancelled, because the app finishes it
   anyway. The tool answers that it may still be applied, keeps the write lock until it
   ends, and the next change waits for it.
-- A deleted event is gone. The API has no undo.
+- A deleted event is gone. The API has no undo. Its id can come back on a new event, and
+  tasks pinned to it stay pinned to that id. Each server process remembers the ids it
+  deleted; another process, or the app's window, does not know about them.
 
 ## Development
 

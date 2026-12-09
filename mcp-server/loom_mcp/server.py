@@ -89,6 +89,9 @@ class Deps:
     """Writes check, then change. One at a time, so two calls in flight cannot both pass the check."""
     write_wait: float = 10.0
     """Seconds a tool call waits for its change. A change still running after that keeps the lock until it ends."""
+    deleted: set[str] = field(default_factory=set)
+    """Event ids this server deleted. The app gives a deleted id to the next new event, so a change sent to one
+    of these ids could land on an event the model has never seen. Each stays refused until a read shows it."""
 
 
 Outcome = tuple[str, BaseModel]
@@ -126,6 +129,27 @@ def _get_event(d: Deps, event_id: str) -> Event:
         raise ToolFailure(f"No event with id {event_id}. It may have been deleted. "
                           f"Call search_events or list_events to find the event and its id.")
     return event
+
+
+def _refuse_deleted(d: Deps, event_id: str) -> None:
+    if event_id in d.deleted:
+        raise ToolFailure(f"Event {event_id} was deleted by an earlier call. LoomAssist can give a deleted event's id "
+                          f"to a new event, so id {event_id} takes no changes until get_event, list_events or "
+                          f"search_events shows an event with that id again.")
+
+
+def _event_to_change(d: Deps, event_id: str) -> Event:
+    _refuse_deleted(d, event_id)
+    return _get_event(d, event_id)
+
+
+def _shown(d: Deps, event_ids: Any) -> None:
+    """A read put these ids in front of the model, so a change sent to them now means the event it saw."""
+    d.deleted.difference_update(event_ids)
+
+
+def _and(items: list[str]) -> str:
+    return items[0] if len(items) == 1 else f"{', '.join(items[:-1])} and {items[-1]}"
 
 
 def _event_times(start_text: str, end_text: str, all_day: bool) -> tuple[datetime, datetime]:
@@ -186,6 +210,7 @@ def list_events(d: Deps, a: ListEventsArgs) -> Outcome:
     if a.calendar_id is not None:
         _require_calendar(d, a.calendar_id)
     rows, omitted = _capped(ops.expand(d.backend.list_events(), start, end, a.calendar_id), a.limit)
+    _shown(d, {row.event_id for row in rows})
     now = d.now()
     summary = f"{_plural(len(rows) + omitted, 'event')} from {describe(start)} to {describe(end)}.{_left_out(omitted)}"
     return summary, EventList(events=rows, omitted=omitted, now=now, timezone=zone_label(now))
@@ -205,6 +230,7 @@ def search_events(d: Deps, a: SearchEventsArgs) -> Outcome:
     if a.calendar_id is not None:
         _require_calendar(d, a.calendar_id)
     rows, omitted = _capped(ops.search(d.backend.list_events(), query, start, end, a.calendar_id), a.limit)
+    _shown(d, {row.event_id for row in rows})
     if rows:
         summary = f"{_plural(len(rows) + omitted, 'occurrence')} match between {describe(start)} and {describe(end)}."
     else:
@@ -214,6 +240,7 @@ def search_events(d: Deps, a: SearchEventsArgs) -> Outcome:
 
 def get_event(d: Deps, a: GetEventArgs) -> Outcome:
     event = _get_event(d, a.event_id)
+    _shown(d, {event.id})
     repeats = ", repeating; start and end are its first occurrence" if event.repeats else ""
     return f"Event {event.id}, {_span(event)}{repeats}.", event
 
@@ -276,7 +303,7 @@ def update_event(d: Deps, a: UpdateEventArgs) -> Outcome:
     if not given:
         raise ToolFailure("Nothing to change. Pass at least one of title, start, end, calendar_id, description "
                           "or location.")
-    event = _get_event(d, a.event_id)
+    event = _event_to_change(d, a.event_id)
     changes: dict[str, Any] = {key: value or None for key, value in given.items() if key in ("description", "location")}
     if "title" in given:
         changes["title"] = given["title"]
@@ -301,21 +328,27 @@ def update_event(d: Deps, a: UpdateEventArgs) -> Outcome:
 
 
 def delete_event(d: Deps, a: DeleteEventArgs) -> Outcome:
-    event = _get_event(d, a.event_id)
+    event = _event_to_change(d, a.event_id)
     if event.repeats is not None and not a.entire_series:
         raise ToolFailure(f"Event {event.id} repeats. To remove one date call cancel_occurrence with that date. "
                           f"To delete every occurrence call delete_event again with entire_series=true.")
+    pinned = [task for task in d.backend.list_tasks() if task.event_id == event.id]
     if not d.backend.delete_event(event.id):
         raise ToolFailure(f"No event with id {event.id}. It may have been deleted already. "
                           f"Call search_events or list_events to check.")
+    d.deleted.add(event.id)
     every = ", every occurrence" if event.repeats else ""
     summary = (f"Deleted event {event.id} ({_span(event)}{every}). This cannot be undone; the deleted event is "
                f"in this result if it has to be created again.")
-    return summary, EventRemoval(status="deleted", summary=summary, event=event)
+    if pinned:
+        names = _and([f"task {task.id}" for task in pinned])
+        summary += (f" LoomAssist keeps {names} pinned to id {event.id}, so a new event that is given that id "
+                    f"would show {'it' if len(pinned) == 1 else 'them'} as its task.")
+    return summary, EventRemoval(status="deleted", summary=summary, event=event, pinned_tasks=pinned)
 
 
 def cancel_occurrence(d: Deps, a: CancelOccurrenceArgs) -> Outcome:
-    event = _get_event(d, a.event_id)
+    event = _event_to_change(d, a.event_id)
     day = timeutil.day(a.date, "date")
     rule = event.repeats
     if rule is None:
@@ -335,6 +368,8 @@ def cancel_occurrence(d: Deps, a: CancelOccurrenceArgs) -> Outcome:
 
 
 def create_task(d: Deps, a: CreateTaskArgs) -> Outcome:
+    if a.event_id is not None:
+        _refuse_deleted(d, a.event_id)
     if a.event_id is not None and d.backend.get_event(a.event_id) is None:
         raise ToolFailure(f"No event with id {a.event_id}. Call list_events or search_events to find the event, "
                           f"or leave event_id out for a task with no event.")
@@ -428,8 +463,10 @@ SPECS: tuple[Spec, ...] = (
     Spec("delete_event",
          "Delete an event for good. To remove one date of a repeating event use cancel_occurrence instead. A "
          "repeating event is deleted only with entire_series=true, which removes every occurrence. Cannot be "
-         "undone; the result carries the deleted event so it can be created again. Deleting an event that is "
-         "already gone is an error.",
+         "undone; the result carries the deleted event so it can be created again, and lists any tasks still "
+         "pinned to it. LoomAssist can give a deleted id to a new event, so after a delete that id takes no changes "
+         "until get_event, list_events or search_events shows it again. Deleting an event that is already gone is "
+         "an error.",
          DeleteEventArgs, EventRemoval, _write(destructive=True, idempotent=False), delete_event),
     Spec("cancel_occurrence",
          "Cancel one date of a repeating event and keep the rest of the series (\"cancel Thursday's standup\"). To "

@@ -14,7 +14,7 @@ from mcp import Client
 from mcp.shared.exceptions import MCPError
 
 from loom_mcp.backend import BackendUnavailable
-from loom_mcp.models import Recurrence
+from loom_mcp.models import Event, Recurrence
 from loom_mcp.server import TOOL_NAMES, build_server
 from tests.fake_backend import ExplodingBackend, FakeBackend
 
@@ -329,7 +329,48 @@ class TestDeleteAndCancel:
     async def test_second_delete_is_an_error(self, client, store):
         await ok(client, "delete_event", {"event_id": "3"})
         message = await err(client, "delete_event", {"event_id": "3"})
-        assert "No event with id 3" in message and len(store.events) == 2
+        assert "Event 3 was deleted" in message and len(store.events) == 2
+
+    async def test_a_repeated_delete_does_not_reach_the_event_that_reused_the_id(self):
+        """The app gives a deleted event's id to the next event. Before the fix the repeated delete removed
+        that new event, and the dentist's task looked pinned to it."""
+        store = SqliteIds()
+        store.add_calendar("1", "Home")
+        store.add_calendar("2", "Work")
+        async with Client(build_server(store, now=lambda: NOW)) as connected:
+            dentist = (await ok(connected, "create_event", {"title": "Dentist", "start": "2027-01-05T10:00:00",
+                                                            "end": "2027-01-05T11:00:00", "calendar_id": "1"}))["event"]
+            task = (await ok(connected, "create_task", {"title": "Bring insurance card",
+                                                        "event_id": dentist["id"]}))["task"]
+            removed = await ok(connected, "delete_event", {"event_id": dentist["id"]})
+            assert [t["id"] for t in removed["pinned_tasks"]] == [task["id"]]
+            assert f"task {task['id']}" in removed["summary"]
+            board = (await ok(connected, "create_event", {"title": "Board meeting", "start": "2027-02-01T15:00:00",
+                                                          "end": "2027-02-01T16:00:00", "calendar_id": "2"}))["event"]
+            assert board["id"] == dentist["id"]  # the id came back
+            for name, args in (("delete_event", {}), ("update_event", {"title": "x"}),
+                               ("cancel_occurrence", {"date": "2027-02-01"}),
+                               ("create_task", {"title": "Print the agenda"})):
+                message = await err(connected, name, {"event_id": board["id"]} | args)
+                assert f"Event {board['id']} was deleted" in message and "get_event" in message, name
+            assert store.events[board["id"]].title == "Board meeting" and len(store.tasks) == 1
+            await ok(connected, "get_event", {"event_id": board["id"]})  # a read that shows the id lifts the guard
+            await ok(connected, "update_event", {"event_id": board["id"], "title": "Board meeting (moved)"})
+        assert store.events[board["id"]].title == "Board meeting (moved)"
+
+    @pytest.mark.parametrize("read", [("list_events", {"start": "2027-02-01", "end": "2027-02-01"}),
+                                      ("search_events", {"query": "board"})])
+    async def test_a_list_that_shows_the_id_again_lifts_the_guard(self, read):
+        store = SqliteIds()
+        store.add_calendar("1", "Home")
+        store.add_event("1", "Old", "2027-01-05T10:00:00", "2027-01-05T11:00:00")
+        async with Client(build_server(store, now=lambda: NOW)) as connected:
+            await ok(connected, "delete_event", {"event_id": "1"})
+            await ok(connected, "create_event", {"title": "Board", "start": "2027-02-01T15:00:00",
+                                                 "end": "2027-02-01T16:00:00", "calendar_id": "1"})
+            assert "was deleted" in await err(connected, "update_event", {"event_id": "1", "title": "x"})
+            await ok(connected, *read)
+            await ok(connected, "update_event", {"event_id": "1", "title": "Board (renamed)"})
 
     async def test_a_repeating_event_needs_entire_series(self, client, store):
         message = await err(client, "delete_event", {"event_id": "7"})
@@ -387,6 +428,17 @@ class TestTasks:
 
     async def test_complete_unknown_task(self, client):
         assert "list_tasks" in await err(client, "complete_task", {"task_id": "404"})
+
+
+class SqliteIds(FakeBackend):
+    """Hands out event ids as the app's SQLite table does: one past the highest id in use."""
+
+    def create_event(self, draft):
+        self._check()
+        self._validate(draft.start, draft.end, draft.calendar_id)
+        event = Event(id=str(max((int(i) for i in self.events), default=0) + 1), **draft.model_dump())
+        self.events[event.id] = event
+        return event
 
 
 class SlowBackend(FakeBackend):

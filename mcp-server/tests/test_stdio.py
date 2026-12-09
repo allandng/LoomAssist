@@ -185,9 +185,9 @@ class TestUnknownId:
     async def test_deleted(self, client, stub):
         await ok(client, "delete_event", {"event_id": "3"})
         assert 3 not in events(stub)
-        for name, args in (("get_event", {}), ("update_event", {"title": "x"}),
-                           ("cancel_occurrence", {"date": "2026-12-10"})):
-            assert "No event with id 3" in await err(client, name, {"event_id": "3"} | args)
+        assert "No event with id 3" in await err(client, "get_event", {"event_id": "3"})
+        for name, args in (("update_event", {"title": "x"}), ("cancel_occurrence", {"date": "2026-12-10"})):
+            assert "Event 3 was deleted" in await err(client, name, {"event_id": "3"} | args)
 
 
 class TestNotFoundAndMany:
@@ -241,7 +241,7 @@ class TestRepeat:
     async def test_delete_twice_is_an_error_the_second_time(self, client, stub):
         await ok(client, "delete_event", {"event_id": "5"})
         message = await err(client, "delete_event", {"event_id": "5"})
-        assert "No event with id 5" in message and set(events(stub)) == {3, 7}
+        assert "Event 5 was deleted" in message and set(events(stub)) == {3, 7}
 
 
 class TestConcurrent:

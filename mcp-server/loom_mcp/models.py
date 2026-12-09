@@ -254,6 +254,8 @@ class EventRemoval(Frozen):
     status: Literal["deleted", "cancelled", "already_cancelled"]
     summary: str
     event: Event
+    pinned_tasks: list[Task] = []
+    """Tasks still pinned to a deleted event's id. LoomAssist keeps them."""
 
 
 class Slot(Frozen):
