@@ -61,7 +61,7 @@ function TemplateForm({ draft, timelines, saving, onChange, onSave, onCancel }: 
 
 function describeRecurrence(t: EventTemplate): string | null {
   if (!t.is_recurring) return null;
-  const days = t.recurrence_days.split(',').map(Number).filter(n => !isNaN(n) && n >= 0 && n <= 6);
+  const days = (t.recurrence_days ?? '').split(',').map(Number).filter(n => !isNaN(n) && n >= 0 && n <= 6);
   if (days.length === 0) return 'Weekly';
   return `Weekly · ${days.map(d => DOW_SHORT[d]).join(' ')}`;
 }
@@ -93,7 +93,7 @@ export function TemplateManagerModal({ onSaved }: { onSaved: () => void }) {
 
   const startNew = () => setDraft({ id: 'new', name: '', title: '', duration: 60, calendarId: timelines[0]?.id ?? 0 });
   const startEdit = (t: EventTemplate) => setDraft({
-    id: t.id, name: t.name, title: t.title, duration: t.duration_minutes || 60, calendarId: t.calendar_id,
+    id: t.id, name: t.name, title: t.title, duration: t.duration_minutes || 60, calendarId: t.calendar_id ?? timelines[0]?.id ?? 0,
   });
 
   async function saveDraft() {
@@ -132,7 +132,7 @@ export function TemplateManagerModal({ onSaved }: { onSaved: () => void }) {
       title: t.title,
       calendarId: t.calendar_id || undefined,
       isRecurring: t.is_recurring,
-      recurrenceDays: t.recurrence_days,
+      recurrenceDays: t.recurrence_days ?? undefined,
       description: t.description || undefined,
     });
   }

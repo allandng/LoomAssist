@@ -1440,7 +1440,7 @@ export function CalendarPage() {
       title: t.title,
       calendarId: t.calendar_id || undefined,
       isRecurring: t.is_recurring,
-      recurrenceDays: t.recurrence_days,
+      recurrenceDays: t.recurrence_days ?? undefined,
     });
   }, [openEventEditor]);
 

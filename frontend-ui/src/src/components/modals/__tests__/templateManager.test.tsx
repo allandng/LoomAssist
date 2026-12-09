@@ -59,6 +59,23 @@ describe('TemplateManagerModal', () => {
     expect(screen.getByLabelText('Name')).toBeTruthy();
   });
 
+  // The API sends null for a field that was never set.
+  it('lists a template with unset fields and saves the timeline its form shows', async () => {
+    const unset: EventTemplate = {
+      id: 6, name: 'Focus', title: 'Deep work', description: null, duration_minutes: 90,
+      is_recurring: true, recurrence_days: null, calendar_id: null,
+    };
+    vi.mocked(listTemplates).mockResolvedValue([unset]);
+    vi.mocked(updateEventTemplate).mockImplementation(async (id, p) => ({ ...unset, ...p, id }));
+    renderManager();
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Edit template Focus' }));
+    expect((screen.getByLabelText('Timeline') as HTMLSelectElement).value).toBe('1');
+    fireEvent.click(screen.getByRole('button', { name: 'Save template' }));
+
+    await waitFor(() => expect(updateEventTemplate).toHaveBeenCalledWith(6, expect.objectContaining({ calendar_id: 1 })));
+  });
+
   it('creates a template from the empty state', async () => {
     vi.mocked(listTemplates).mockResolvedValue([]);
     vi.mocked(createTemplate).mockImplementation(async p => ({ ...p, id: 9 }));

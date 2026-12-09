@@ -12,6 +12,8 @@ export interface Calendar {
   term_end?:   string | null;  // ISO date
 }
 
+// As GET /events/ sends it: a field that was never set arrives as null, and
+// PUT and POST accept null for it.
 export interface Event {
   id: number;
   title: string;
@@ -19,17 +21,17 @@ export interface Event {
   end_time: string;         // ISO datetime
   calendar_id: number;
   is_recurring: boolean;
-  recurrence_days: string;  // comma-sep day nums e.g. "1,3"
-  recurrence_end: string;   // ISO date
-  description: string;
-  unique_description: string; // per-occurrence override
-  reminder_minutes: number;
-  external_uid: string;     // duplicate prevention (ICS imports)
-  timezone: string;         // default 'local'
+  recurrence_days: string | null;  // comma-sep day nums e.g. "1,3"
+  recurrence_end: string | null;   // ISO date
+  description: string | null;
+  unique_description: string | null; // per-occurrence override
+  reminder_minutes: number | null;
+  external_uid: string | null;     // duplicate prevention (ICS imports)
+  timezone: string | null;         // default 'local'
   is_all_day: boolean;
-  skipped_dates: string;    // comma-sep YYYY-MM-DD exceptions
-  per_day_times: string;    // JSON {"1":{"start":"09:00","end":"17:00"}, ...}
-  checklist: string;        // JSON [{"text":"...","done":false}, ...]
+  skipped_dates: string | null;    // comma-sep YYYY-MM-DD exceptions
+  per_day_times: string | null;    // JSON {"1":{"start":"09:00","end":"17:00"}, ...}
+  checklist: string | null;        // JSON [{"text":"...","done":false}, ...]
   actual_start?: string | null;
   actual_end?:   string | null;
   location?: string | null;
@@ -53,11 +55,11 @@ export interface EventTemplate {
   id: number;
   name: string;
   title: string;
-  description: string;
+  description: string | null;
   duration_minutes: number; // default 60
   is_recurring: boolean;
-  recurrence_days: string;
-  calendar_id: number;
+  recurrence_days: string | null;
+  calendar_id: number | null;
 }
 
 export interface Task {

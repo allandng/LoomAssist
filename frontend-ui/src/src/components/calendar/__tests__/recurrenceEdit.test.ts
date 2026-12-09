@@ -125,7 +125,7 @@ describe('per-day times', () => {
       oldStart: wedDec9.start, oldEnd: wedDec9.end,
       newStart: at(2026, 12, 9, 9, 30), newEnd: at(2026, 12, 9, 10, 0),
     }, 'all'));
-    expect(JSON.parse(after.per_day_times)).toEqual({ 5: { start: '14:30', end: '15:30' } });
+    expect(JSON.parse(after.per_day_times!)).toEqual({ 5: { start: '14:30', end: '15:30' } });
   });
 
   it('"all events" is not offered when a per-day time would leave its day', () => {

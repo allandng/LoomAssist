@@ -73,7 +73,7 @@ describe('shiftSeries moves the date lists', () => {
 });
 
 describe('shiftSeries and per-day times', () => {
-  const perDay = (ev: Event) => JSON.parse(ev.per_day_times) as Record<string, { start: string; end: string }>;
+  const perDay = (ev: Event) => JSON.parse(ev.per_day_times!) as Record<string, { start: string; end: string }>;
 
   it('writes shifted per-day times as zero-padded HH:MM', () => {
     const ev = { ...standup, per_day_times: JSON.stringify({ 1: { start: '09:05', end: '10:00' } }) };

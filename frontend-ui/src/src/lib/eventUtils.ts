@@ -14,14 +14,14 @@ export function occurrenceTitle(event: Event): string {
 }
 
 /** Parse per_day_times JSON silently, returns {} on malformed input. */
-export function parsePerDayTimes(raw: string): Record<number, { start: string; end: string }> {
+export function parsePerDayTimes(raw: string | null | undefined): Record<number, { start: string; end: string }> {
   if (!raw) return {};
   try { return JSON.parse(raw); } catch { return {}; }
 }
 
 /** Parse checklist JSON silently. Items prefixed with `📖 ` are flagged
  *  isReading (no schema change — Option A from features 3D). */
-export function parseChecklist(raw: string): Array<{ text: string; done: boolean; isReading?: boolean }> {
+export function parseChecklist(raw: string | null | undefined): Array<{ text: string; done: boolean; isReading?: boolean }> {
   if (!raw) return [];
   try {
     const items = JSON.parse(raw) as Array<{ text: string; done: boolean }>;
@@ -34,7 +34,7 @@ export function parseChecklist(raw: string): Array<{ text: string; done: boolean
 }
 
 /** Parse comma-sep YYYY-MM-DD skipped_dates. */
-function parseSkipped(raw: string): Set<string> {
+function parseSkipped(raw: string | null): Set<string> {
   return new Set(raw ? raw.split(',').filter(Boolean) : []);
 }
 

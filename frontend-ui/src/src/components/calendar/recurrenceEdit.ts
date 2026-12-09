@@ -57,13 +57,15 @@ function shiftDay(ymd: string, days: number): string {
   return localDay(new Date(y, m - 1, d + days));
 }
 
-function shiftDayList(raw: string, days: number): string {
-  return raw.split(',').filter(Boolean).map(d => shiftDay(d, days)).join(',');
+// A list the row never had (null) stays null.
+function shiftDayList(raw: string | null, days: number): string | null {
+  return raw && raw.split(',').filter(Boolean).map(d => shiftDay(d, days)).join(',');
 }
 
 const weekday = (dow: number, days: number) => (((dow + days) % 7) + 7) % 7;
 
-function shiftWeekdays(raw: string, days: number): string {
+function shiftWeekdays(raw: string | null, days: number): string | null {
+  if (!raw) return raw;
   const out = new Set(raw.split(',').filter(Boolean).map(n => weekday(Number(n), days)));
   return [...out].sort((a, b) => a - b).join(',');
 }
