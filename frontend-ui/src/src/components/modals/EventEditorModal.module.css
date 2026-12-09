@@ -99,7 +99,10 @@
 
 .grow { flex: 1 1 auto; min-width: 0; }
 .dateInput { flex: 1 1 auto; min-width: 128px; }
-.timeInput { flex: 0 0 auto; width: 96px; }
+/* Start – end stay together; when the date and both times don't fit one line,
+   the pair wraps below the date instead of clipping the AM/PM field. */
+.timeRange { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
+.timeInput { flex: 0 0 auto; width: 120px; }
 .dash { color: var(--text-dim); font-size: var(--text-sm); }
 .subLabel { font-size: var(--text-xs); color: var(--text-muted); }
 

@@ -801,9 +801,11 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
             <>
               <div className={styles.inline}>
                 <div className={styles.dateInput}><Input type="date" value={startDate} aria-label="Date" onChange={e => onDateChange(e.target.value)} /></div>
-                <div className={styles.timeInput}><Input type="time" step={300} value={startTime} aria-label="Start time" onChange={e => onStartTimeChange(e.target.value)} /></div>
-                <span className={styles.dash} aria-hidden="true">–</span>
-                <div className={styles.timeInput}><Input type="time" step={300} value={endTime} aria-label="End time" onChange={e => onEndTimeChange(e.target.value)} invalid={endInvalid} /></div>
+                <div className={styles.timeRange}>
+                  <div className={styles.timeInput}><Input type="time" step={300} value={startTime} aria-label="Start time" onChange={e => onStartTimeChange(e.target.value)} /></div>
+                  <span className={styles.dash} aria-hidden="true">–</span>
+                  <div className={styles.timeInput}><Input type="time" step={300} value={endTime} aria-label="End time" onChange={e => onEndTimeChange(e.target.value)} invalid={endInvalid} /></div>
+                </div>
               </div>
               {showEndDate && (
                 <div className={styles.inline}>
