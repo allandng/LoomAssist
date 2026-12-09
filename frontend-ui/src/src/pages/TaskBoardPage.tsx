@@ -368,7 +368,7 @@ export function TaskBoardPage() {
 
           <HabitsPanel />
 
-          <TaskTemplatesPanel timelines={timelines} onCreated={reload} />
+          <TaskTemplatesPanel onCreated={reload} />
 
           <Section small title="Activity">
             <DensityHeatmap

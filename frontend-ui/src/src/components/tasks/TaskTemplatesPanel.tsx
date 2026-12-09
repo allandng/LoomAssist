@@ -1,24 +1,17 @@
 import { useEffect, useState } from 'react';
 import styles from './TaskTemplatesPanel.module.css';
-import {
-  listTaskTemplates, createTaskTemplate, deleteTaskTemplate,
-  createEvent, createTask,
-} from '../../api';
-import type { TaskTemplate, Calendar } from '../../types';
+import { listTaskTemplates, createTaskTemplate, deleteTaskTemplate, createTask } from '../../api';
+import type { TaskTemplate } from '../../types';
 import { useNotifications } from '../../store/notifications';
 import { Section, IconButton, Button, Input, Select, Badge, Skeleton, Icon, Icons, confirm } from '../ui';
 import { PRIORITY_LABEL, PRIORITY_TONE, type Priority } from './taskUtils';
 
 interface TaskTemplatesPanelProps {
-  timelines: Calendar[];
   /** Called after a task was created from a template so the board can refresh. */
   onCreated?: () => void;
 }
 
-const SCAFFOLD_DELAY_MS = 60 * 60 * 1000;
-const SCAFFOLD_LENGTH_MS = 30 * 60 * 1000;
-
-export function TaskTemplatesPanel({ timelines, onCreated }: TaskTemplatesPanelProps) {
+export function TaskTemplatesPanel({ onCreated }: TaskTemplatesPanelProps) {
   const { addNotification } = useNotifications();
   const [tpls, setTpls]         = useState<TaskTemplate[]>([]);
   const [loading, setLoading]   = useState(true);
@@ -57,7 +50,7 @@ export function TaskTemplatesPanel({ timelines, onCreated }: TaskTemplatesPanelP
         description: null,
         default_priority: priority,
         recurrence_days: null,
-        calendar_id: timelines[0]?.id ?? null,
+        calendar_id: null,
       });
       resetForm();
       reload();
@@ -69,36 +62,10 @@ export function TaskTemplatesPanel({ timelines, onCreated }: TaskTemplatesPanelP
   }
 
   async function handleInstantiate(tpl: TaskTemplate) {
-    // A task needs a backing event; scaffold a short one starting in an hour.
-    const calId = tpl.calendar_id ?? timelines[0]?.id;
-    if (!calId) {
-      addNotification({ type: 'warning', title: 'No timeline available', message: 'Create a timeline first.' });
-      return;
-    }
     try {
-      const start = new Date();
-      start.setTime(start.getTime() + SCAFFOLD_DELAY_MS);
-      const end = new Date(start.getTime() + SCAFFOLD_LENGTH_MS);
-      const { event } = await createEvent({
-        title: tpl.title,
-        start_time: start.toISOString(),
-        end_time: end.toISOString(),
-        calendar_id: calId,
-        is_recurring: false,
-        recurrence_days: '',
-        recurrence_end: '',
-        description: tpl.description ?? '',
-        unique_description: '',
-        reminder_minutes: 0,
-        external_uid: '',
-        timezone: 'local',
-        is_all_day: false,
-        skipped_dates: '',
-        per_day_times: '',
-        checklist: '',
-      });
+      // A plain task: no backing event, so the calendar stays as it was.
       await createTask({
-        event_id: event.id,
+        event_id: 0,
         is_complete: false,
         note: tpl.title,
         status: 'backlog',
@@ -176,7 +143,7 @@ export function TaskTemplatesPanel({ timelines, onCreated }: TaskTemplatesPanelP
           <Skeleton height={26} />
         </div>
       ) : tpls.length === 0 ? (
-        !adding && <p className={styles.hint}>Save a template to create recurring chores in one click.</p>
+        !adding && <p className={styles.hint}>Save a task you add often and create it in one click.</p>
       ) : (
         <ul className={styles.list}>
           {tpls.map(tpl => (
