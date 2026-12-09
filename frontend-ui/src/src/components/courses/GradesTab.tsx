@@ -24,7 +24,7 @@ interface Props {
   onAddAssignment: () => void;
 }
 
-const gradeColor = (g: number | null): string => (g == null ? 'var(--text-dim)' : g >= 70 ? 'var(--success)' : 'var(--error)');
+const gradeColor = (g: number | null): string => (g == null ? 'var(--text-muted)' : g >= 70 ? 'var(--success)' : 'var(--error)');
 
 export function GradesTab({ course, assignments, grade, loading, error, onReload, assumedPct, onAssumedPct, onEditWeights, onAddAssignment }: Props) {
   const sliderId = useId();
