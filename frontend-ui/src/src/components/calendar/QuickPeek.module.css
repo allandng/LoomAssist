@@ -103,7 +103,7 @@
   font-family: var(--font-reading);
   font-size: var(--text-md);
   color: var(--text-main);
-  line-height: var(--leading-body);
+  line-height: var(--leading-reading);
   padding: var(--space-3) var(--space-4);
   background: var(--bg-subtle);
   border-radius: var(--radius-md);
@@ -184,9 +184,11 @@
   transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
+/* Checked, as the kit's Checkbox: an accent fill. */
 .checkBoxDone {
-  background: var(--text-dim);
-  border-color: var(--text-dim);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--text-on-accent);
 }
 
 .checkMore {

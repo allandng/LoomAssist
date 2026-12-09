@@ -71,7 +71,7 @@
 
 .day:focus-visible {
   outline: var(--focus-ring);
-  outline-offset: -1px;
+  outline-offset: -2px;
 }
 
 /* Visible-range band (week / day views): a neutral row, like any current row. */

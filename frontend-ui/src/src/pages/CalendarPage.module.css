@@ -300,11 +300,13 @@
   z-index: var(--z-popover);
 }
 
+/* The "+N more" popover is titled with its date, in the display serif. */
 :global(.fc .fc-popover-header) {
   background: var(--bg-panel);
   color: var(--text-main);
-  font-size: var(--text-sm);
-  font-weight: 600;
+  font-family: var(--font-display);
+  font-size: var(--text-md);
+  font-weight: 400;
   padding: var(--space-2) var(--space-3);
   border-radius: var(--radius-md) var(--radius-md) 0 0;
 }
