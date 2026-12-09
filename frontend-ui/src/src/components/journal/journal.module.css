@@ -64,8 +64,14 @@
 .recordBtn:active:not(:disabled) { transform: scale(0.97); }
 .recordBtn:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }
 .recordBtn:disabled { cursor: not-allowed; background: var(--bg-subtle); color: var(--text-muted); box-shadow: none; }
+/* Stop: a soft error fill with an error glyph and ring. White on --error
+   fails contrast in every theme. */
 .recordBtnActive,
-.recordBtnActive:hover:not(:disabled) { background: var(--error); }
+.recordBtnActive:hover:not(:disabled) {
+  background: var(--error-soft);
+  color: var(--error);
+  box-shadow: inset 0 0 0 2px var(--error);
+}
 
 .recordText { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
 .recordStatus { font-size: var(--text-md); font-weight: 600; color: var(--text-main); font-variant-numeric: tabular-nums; }
