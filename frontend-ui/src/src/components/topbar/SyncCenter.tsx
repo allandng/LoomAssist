@@ -35,7 +35,8 @@ export function SyncCenter() {
 
   const hasError  = connections.some(c => c.status === 'auth_expired' || c.status === 'error');
   const isSyncing = connections.some(c => c.status === 'connected' && (statuses.find(s => s.connection_id === c.id)?.last_synced_at == null));
-  const dotClass  = hasError ? styles.dotError : isSyncing ? styles.dotSyncing : connections.length === 0 ? styles.dotOff : styles.dotOk;
+  // No connection, no status: a grey dot there reads as an unread marker.
+  const dotClass  = connections.length === 0 ? null : hasError ? styles.dotError : isSyncing ? styles.dotSyncing : styles.dotOk;
   const title = connections.length === 0
     ? 'Sync — no connections yet'
     : hasError ? 'Sync needs attention' : isSyncing ? 'Syncing…' : 'Sync';
@@ -54,7 +55,7 @@ export function SyncCenter() {
         aria-haspopup="dialog"
         aria-expanded={open}
       >
-        <span className={[styles.dot, dotClass].join(' ')} aria-hidden="true" />
+        {dotClass && <span className={[styles.dot, dotClass].join(' ')} aria-hidden="true" />}
         <Icon d={Icons.sync} size={15} className={isSyncing ? styles.spin : undefined} />
         {reviewCount > 0 && (
           <span className={styles.triggerBadge} aria-hidden="true">{reviewCount > 9 ? '9+' : reviewCount}</span>

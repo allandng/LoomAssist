@@ -29,7 +29,6 @@
 }
 .dotOk      { background: var(--success); }
 .dotError   { background: var(--error); }
-.dotOff     { background: var(--text-dim); }
 .dotSyncing { background: var(--accent); animation: pulse 1.4s var(--ease-standard) infinite; }
 
 @keyframes pulse {

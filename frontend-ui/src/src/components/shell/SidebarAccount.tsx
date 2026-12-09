@@ -1,6 +1,7 @@
 import { useNavigate } from 'react-router-dom';
 import styles from './SidebarAccount.module.css';
 import { Avatar, Tooltip } from '../ui';
+import { LocalAvatar } from './LocalAvatar';
 import { useAccount } from '../../contexts/AccountContext';
 import { useSync } from '../../contexts/SyncContext';
 import { useCalendarNav } from '../../contexts/CalendarNavContext';
@@ -24,16 +25,20 @@ export function SidebarAccount({ collapsed = false }: SidebarAccountProps) {
   const name = signedIn ? (account!.display_name || account!.email) : status === 'loading' ? 'Loading…' : 'Local mode';
   const detail = signedIn ? account!.email : 'Data stays on this device';
 
+  // With no connection nothing syncs: the calendar's refetch label is about
+  // loading local events, so it only describes sync once a connection exists.
+  const syncing = connections.length > 0;
+  const calendar = syncing ? syncStatus : null;
   const connError = connections.some(c => c.status === 'auth_expired' || c.status === 'error');
   const tone: 'error' | 'warning' | 'ok' | 'off' =
-    connError || syncStatus?.error ? 'error'
+    !syncing ? 'off'
+    : connError || calendar?.error ? 'error'
     : reviewCount > 0 ? 'warning'
-    : connections.length > 0 || syncStatus ? 'ok'
-    : 'off';
+    : 'ok';
   const dotLabel =
-    tone === 'error' ? (syncStatus?.error ? syncStatus.label : 'Sync needs attention')
+    tone === 'error' ? (calendar?.error ? calendar.label : 'Sync needs attention')
     : tone === 'warning' ? `${reviewCount} to review`
-    : tone === 'ok' ? (syncStatus?.label ?? 'Synced')
+    : tone === 'ok' ? (calendar?.label ?? 'Synced')
     : 'Not syncing';
 
   const row = (
@@ -45,8 +50,10 @@ export function SidebarAccount({ collapsed = false }: SidebarAccountProps) {
       title={collapsed ? undefined : `${detail} · ${dotLabel}`}
     >
       <span className={styles.avatarWrap}>
-        <Avatar name={signedIn ? name : null} size={collapsed ? 28 : 26} className={signedIn ? '' : styles.avatarLocal} />
-        <span className={[styles.dot, styles[`dot_${tone}`]].join(' ')} aria-hidden="true" />
+        {signedIn
+          ? <Avatar name={name} size={collapsed ? 28 : 26} />
+          : <LocalAvatar size={collapsed ? 28 : 26} />}
+        {tone !== 'off' && <span className={[styles.dot, styles[`dot_${tone}`]].join(' ')} aria-hidden="true" />}
       </span>
       {!collapsed && (
         <span className={styles.text}>

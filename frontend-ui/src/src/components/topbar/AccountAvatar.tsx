@@ -4,6 +4,7 @@
 
 import { useNavigate } from 'react-router-dom';
 import { Avatar } from '../ui';
+import { LocalAvatar } from '../shell/LocalAvatar';
 import { useAccount } from '../../contexts/AccountContext';
 import styles from './AccountAvatar.module.css';
 
@@ -30,7 +31,7 @@ export function AccountAvatar() {
       title={title}
       aria-label={title}
     >
-      <Avatar name={name} size={26} className={signedIn ? undefined : styles.local} />
+      {signedIn ? <Avatar name={name} size={26} /> : <LocalAvatar size={26} />}
     </button>
   );
 }
