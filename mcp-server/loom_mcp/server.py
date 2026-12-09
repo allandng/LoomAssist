@@ -224,9 +224,13 @@ def _unreadable(ids: tuple[str, ...], effect: str = "") -> str:
 
 def _event_write(status: str, summary: str, event: Event, rows: EventRows) -> Outcome:
     nearby = [row for row in ops.expand(rows.events, event.start, event.end) if row.event_id != event.id]
+    shown, omitted = _capped(nearby, SLOT_ROWS)
+    if omitted:
+        summary += (f" also_in_this_slot shows {len(shown)} other events in that slot; {omitted} more are not "
+                    f"listed. list_events over the slot shows them all.")
     summary += _unreadable(rows.unreadable)
-    return summary, EventWrite(status=status, summary=summary, event=event, also_in_this_slot=nearby[:SLOT_ROWS],
-                               unreadable_event_ids=list(rows.unreadable))
+    return summary, EventWrite(status=status, summary=summary, event=event, also_in_this_slot=shown,
+                               also_in_this_slot_omitted=omitted, unreadable_event_ids=list(rows.unreadable))
 
 
 def _capped(rows: list, limit: int) -> tuple[list, int]:

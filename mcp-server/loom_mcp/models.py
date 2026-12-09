@@ -258,6 +258,8 @@ class EventWrite(Frozen):
     event: Event | None
     """None only when the change was made but could not be read back. The summary says so."""
     also_in_this_slot: list[Occurrence]
+    also_in_this_slot_omitted: int = Field(default=0, description=(
+        "Other events in the slot past the 20 that also_in_this_slot shows."))
     unreadable_event_ids: list[str] = Field(default_factory=list, description=(
         "Stored events whose times could not be read. They are left out of this result; get_event says why."))
 

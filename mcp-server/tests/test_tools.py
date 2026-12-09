@@ -567,6 +567,22 @@ class TestUnreadableRows:
         assert "11" not in broken.unreadable
 
 
+class TestCrowdedSlot:
+    async def test_rows_past_twenty_are_counted(self, client, store):
+        """Before the fix also_in_this_slot stopped at 20 rows and said nothing about the rest."""
+        for n in range(25):
+            store.add_event(str(100 + n), f"Block {n}", "2026-12-14T09:00:00", "2026-12-14T10:00:00")
+        result = await ok(client, "create_event", {"title": "One more", "start": "2026-12-14T09:00:00",
+                                                   "end": "2026-12-14T10:00:00", "calendar_id": "1",
+                                                   "allow_conflicts": True})
+        assert len(result["also_in_this_slot"]) == 20 and result["also_in_this_slot_omitted"] == 5
+        assert "5 more" in result["summary"]
+
+    async def test_a_quiet_slot_omits_nothing(self, client):
+        result = await ok(client, "create_event", LUNCH_FRIDAY)
+        assert result["also_in_this_slot_omitted"] == 0
+
+
 class TestTaskAlreadySo:
     """Before the fix complete_task(false) on a task in progress sent it back to the backlog."""
 
