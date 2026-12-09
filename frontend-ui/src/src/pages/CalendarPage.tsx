@@ -27,7 +27,9 @@ import { DragShader, type DragState, type SelectRange } from '../components/cale
 import { QuickCreatePopover, type QuickCreateAnchor } from '../components/calendar/QuickCreatePopover';
 import { SelectionBar } from '../components/calendar/SelectionBar';
 import { TodayLineFreshness } from '../components/calendar/TodayLineFreshness';
-import { filterCounts as countFilters, keepThisWeek, localDay, occurrencesOf } from '../components/calendar/occurrences';
+import {
+  filterCounts as countFilters, keepThisWeek, localDay, occurrencesOf, occurrenceWithRow, type Occurrence,
+} from '../components/calendar/occurrences';
 import {
   changeFromFC, planDelete, planDuplicate, planOccurrenceChange, planSnooze,
   type EventOp, type OccurrenceChange, type RecurrenceScope,
@@ -270,8 +272,9 @@ export function CalendarPage() {
 
   // QuickPeek state. A hover peek is passive; a single click pins an interactive
   // one. `anchorEl` is the originating pill — focus returns to it on Esc.
+  // `occ` is the date it opened on; `event` is the row, refreshed by peek edits.
   const [peek, setPeek] = useState<
-    { event: Event; x: number; y: number; pinned: boolean; keyboard: boolean; anchorEl: HTMLElement | null } | null
+    { event: Event; occ: Occurrence | null; x: number; y: number; pinned: boolean; keyboard: boolean; anchorEl: HTMLElement | null } | null
   >(null);
   const peekTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const peekHideTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -649,6 +652,15 @@ export function CalendarPage() {
     [events, timelines],
   );
 
+  const occurrenceById = useMemo(() => new Map(visibleOccurrences.map(o => [o.id, o])), [visibleOccurrences]);
+  const occurrenceByIdRef = useRef(occurrenceById);
+  useEffect(() => { occurrenceByIdRef.current = occurrenceById; }, [occurrenceById]);
+  // The date a pill stands for. A prep block stands for its lecture's date.
+  const findOccurrence = useCallback(
+    (fcId: string | undefined) => (fcId ? occurrenceByIdRef.current.get(fcId.replace(/_prep$/, '')) ?? null : null),
+    [],
+  );
+
   // Does the visible range hold any occurrence? Drives the empty-state overlay.
   const rangeHasEvents = useMemo(() => {
     if (nav.view === 'Year') return visibleOccurrences.some(o => o.start.getFullYear() === yearCursor);
@@ -671,11 +683,10 @@ export function CalendarPage() {
     },
     onOpenPeek: (ev, el) => {
       const r = el.getBoundingClientRect();
-      setPeek({ event: ev, x: r.right, y: r.top, pinned: true, keyboard: true, anchorEl: el });
+      setPeek({ event: ev, occ: findOccurrence(el.dataset.fcId), x: r.right, y: r.top, pinned: true, keyboard: true, anchorEl: el });
     },
   });
 
-  const occurrenceById = useMemo(() => new Map(visibleOccurrences.map(o => [o.id, o])), [visibleOccurrences]);
   // Selected dates still on the grid. A date that moved or was deleted drops out.
   const selectedOccurrences = useMemo(
     () => [...selectedEventIds].flatMap(id => occurrenceById.get(id) ?? []),
@@ -918,12 +929,13 @@ export function CalendarPage() {
     if (isModifier) {
       setPeek(null);
     } else {
+      const occ = findOccurrence(fcId);
       setPeek(prev =>
-        prev && prev.pinned && prev.event.id === ev.id
+        prev && prev.pinned && prev.event.id === ev.id && prev.occ?.id === occ?.id
           ? null
-          : { event: ev, x: rect.right, y: rect.top, pinned: true, keyboard: false, anchorEl: el });
+          : { event: ev, occ, x: rect.right, y: rect.top, pinned: true, keyboard: false, anchorEl: el });
     }
-  }, [openEventEditor, cancelPeekHide]);
+  }, [openEventEditor, cancelPeekHide, findOccurrence]);
 
   const handleMouseEnter = useCallback((arg: EventHoveringArg) => {
     if (window.matchMedia('(hover: none)').matches) return;
@@ -935,12 +947,13 @@ export function CalendarPage() {
     if (peekTimerRef.current) clearTimeout(peekTimerRef.current);
     peekTimerRef.current = setTimeout(() => {
       const ev: Event = arg.event.extendedProps.event;
+      const occ = findOccurrence(arg.event.id);
       const rect = (arg.el as HTMLElement).getBoundingClientRect();
       setPeek(prev => (prev && prev.pinned)
         ? prev
-        : { event: ev, x: rect.right, y: rect.top, pinned: false, keyboard: false, anchorEl: arg.el as HTMLElement });
+        : { event: ev, occ, x: rect.right, y: rect.top, pinned: false, keyboard: false, anchorEl: arg.el as HTMLElement });
     }, 300);
-  }, [cancelPeekHide]);
+  }, [cancelPeekHide, findOccurrence]);
 
   const handleMouseLeave = useCallback(() => {
     if (peekTimerRef.current) { clearTimeout(peekTimerRef.current); peekTimerRef.current = null; }
@@ -948,55 +961,43 @@ export function CalendarPage() {
   }, [schedulePeekHide]);
 
   // ---- Pinned-peek actions ----
-  const handlePeekEdit = useCallback((ev: Event) => {
+  // Each acts on the date the peek opened on, with the peek's fresher row.
+
+  const handlePeekEdit = useCallback((ev: Event, occ: Occurrence | null) => {
     closePeek();
-    openEventEditor(ev);
+    openEventEditor(ev, undefined, occ?.instanceDate);
   }, [closePeek, openEventEditor]);
 
-  const handlePeekDuplicate = useCallback(async (ev: Event) => {
+  // Duplicate copies the date as a one-off event at the same time.
+  const handlePeekDuplicate = useCallback(async (ev: Event, occ: Occurrence | null) => {
     closePeek();
-    const { id: _oldId, ...base } = ev;
+    const o = occurrenceWithRow(ev, occ);
     try {
-      const { event: created } = await createEvent(base);
-      pushUndo({
-        label: `Duplicate "${ev.title}"`,
-        undo: async () => { await deleteEvent(created.id); await loadAll(); },
-        redo: async () => { /* re-create not directly reversible */ },
-      });
+      await runOps(planDuplicate({ event: ev, allDay: o.allDay || !!ev.is_all_day }, o.start, o.end), `Duplicate "${ev.title}"`);
       addNotification(buildMutationToast({ verb: 'Duplicated', object: ev.title, undo: undoLast }));
-      await loadAll();
     } catch {
       addNotification({ type: 'error', title: 'Duplicate failed', message: 'Could not copy event.' });
     }
-  }, [closePeek, pushUndo, undoLast, loadAll, addNotification]);
+  }, [closePeek, runOps, undoLast, addNotification]);
 
-  const handlePeekDelete = useCallback(async (ev: Event) => {
-    const ok = await confirm({
-      title: `Delete "${ev.title}"?`,
-      description: ev.is_recurring
-        ? 'This removes every occurrence of the recurring event. You can undo from the toast.'
-        : 'You can undo from the toast.',
-      destructive: true,
-      confirmLabel: 'Delete',
-    });
-    if (!ok) return;
+  // Delete of a date of a series asks: only this date, or every date.
+  const handlePeekDelete = useCallback(async (ev: Event, occ: Occurrence | null) => {
+    const o = occurrenceWithRow(ev, occ);
+    const question = deletePrompt([o]);
+    const scope: RecurrenceScope | null = question.kind === 'scope'
+      ? await askScope(question.ask)
+      : (await confirm({ title: question.title, description: question.description, destructive: true, confirmLabel: 'Delete' })) ? 'one' : null;
+    if (!scope) return;
     closePeek();
-    const snapshot = { ...ev };
     try {
-      await deleteEvent(ev.id);
-      pushUndo({
-        label: `Delete "${ev.title}"`,
-        undo: async () => { const { id: _id, ...p } = snapshot; await createEvent(p); await loadAll(); },
-        redo: async () => { await deleteEvent(ev.id); await loadAll(); },
-      });
+      await runOps(planDelete([o], scope), `Delete "${ev.title}"`);
       // The toast is a pointer into the undo stack: its Undo button pops the
       // top entry (the delete we just pushed).
       addNotification(buildMutationToast({ verb: 'Deleted', object: ev.title, undo: undoLast }));
-      await loadAll();
     } catch {
       addNotification({ type: 'error', title: 'Delete failed', message: 'Could not delete event.' });
     }
-  }, [closePeek, pushUndo, undoLast, loadAll, addNotification]);
+  }, [askScope, closePeek, runOps, undoLast, addNotification]);
 
   const handlePeekClockToggle = useCallback(async (ev: Event) => {
     const isIn = !!ev.actual_start && !ev.actual_end;
@@ -1741,15 +1742,16 @@ export function CalendarPage() {
         {peek && (
           <QuickPeek
             event={peek.event}
+            occurrence={peek.occ}
             timelines={timelines}
             anchorX={peek.x}
             anchorY={peek.y}
             pinned={peek.pinned}
             keyboardOpen={peek.keyboard}
             onClose={closePeek}
-            onEdit={handlePeekEdit}
-            onDuplicate={handlePeekDuplicate}
-            onDelete={handlePeekDelete}
+            onEdit={ev => handlePeekEdit(ev, peek.occ)}
+            onDuplicate={ev => void handlePeekDuplicate(ev, peek.occ)}
+            onDelete={ev => void handlePeekDelete(ev, peek.occ)}
             onClockToggle={handlePeekClockToggle}
             onChecklistToggle={idx => void handlePeekChecklistToggle(peek.event, idx)}
             onHoverEnter={cancelPeekHide}

@@ -59,6 +59,12 @@ export function occurrencesOf(inputs: EventInput[]): Occurrence[] {
   return out;
 }
 
+/** `occ` with a fresher copy of its row. Without a date, the row's own first date stands in. */
+export function occurrenceWithRow(ev: Event, occ: Occurrence | null): Occurrence {
+  if (occ) return { ...occ, event: ev };
+  return { id: String(ev.id), event: ev, start: new Date(ev.start_time), end: new Date(ev.end_time), allDay: !!ev.is_all_day };
+}
+
 /** The week the grid shows for `now`: Sunday 00:00 local to the next Sunday. */
 export function weekRange(now: Date): { start: Date; end: Date } {
   const start = new Date(now.getFullYear(), now.getMonth(), now.getDate() - now.getDay());

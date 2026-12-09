@@ -9,6 +9,8 @@ import { pushEscapeHandler } from '../../lib/escapeStack';
 
 interface QuickPeekProps {
   event: Event;
+  /** The date the peek was opened on. A series row's own times are its first date. */
+  occurrence?: { start: Date; end: Date } | null;
   timelines: Calendar[];
   anchorX: number;
   anchorY: number;
@@ -32,6 +34,7 @@ const OFFSET = 12;
 
 export function QuickPeek({
   event,
+  occurrence,
   timelines,
   anchorX,
   anchorY,
@@ -97,8 +100,8 @@ export function QuickPeek({
   const checklist = parseChecklist(event.checklist).map((c, idx) => ({ ...c, __idx: idx }));
   const done = checklist.filter(c => c.done).length;
 
-  const startDT = new Date(event.start_time);
-  const endDT   = new Date(event.end_time);
+  const startDT = occurrence?.start ?? new Date(event.start_time);
+  const endDT   = occurrence?.end ?? new Date(event.end_time);
   const datePart = startDT.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
   const timePart = event.is_all_day
     ? 'All day'
