@@ -140,6 +140,13 @@
   align-items: start;
 }
 
+/* Ends and Skip a date. The skip column also holds the add button, so equal
+   halves leave its date field 8px short of the 149px a date needs at 14px and
+   the button wraps. Content-sized columns share the rest of the row instead. */
+.grid2:has(.inline) {
+  grid-template-columns: auto auto;
+}
+
 .dependsGrid {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

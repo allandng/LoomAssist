@@ -460,7 +460,11 @@
   display: none;
 }
 
-/* Taller time-grid events: title on top, time + chips beneath. */
+/* Taller time-grid events: title on top, time + chips beneath. A one-hour
+   event is 47px tall (two 24px slots less FC's 1px gap). Two title lines and
+   the time row fit it only at tight leading with no row gap:
+   2 + 2 × (13 × 1.2) + 11 × 1.2 = 46.4px. A week column leaves the time row
+   about 88px, so "12:30pm" and a travel chip sit 2px apart. */
 :global(.fc-timegrid-event:not(.fc-timegrid-event-short)) .pill {
   display: grid;
   grid-template-columns: auto minmax(0, 1fr);
@@ -470,9 +474,11 @@
     'time  chips';
   align-content: start;
   align-items: start;
-  row-gap: var(--space-1);
+  row-gap: 0;
+  column-gap: var(--space-1);
   padding-top: var(--space-1);
   padding-bottom: var(--space-1);
+  line-height: var(--leading-tight);
   white-space: normal;
 }
 
@@ -481,6 +487,7 @@
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow-wrap: anywhere;
+  line-height: var(--leading-tight);
 }
 
 /* Short events (< ~2 slots) drop the time label — vertical position already
@@ -494,7 +501,7 @@
   font-size: var(--text-2xs);
   background: var(--bg-subtle);
   color: var(--text-muted);
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-xs);
   font-family: var(--font-numeric);
   font-variant-numeric: tabular-nums lining-nums;
@@ -506,7 +513,7 @@
   display: inline-flex;
   align-items: center;
   gap: 1px;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
   font-weight: 600;
@@ -532,7 +539,7 @@
 .travelChip {
   flex-shrink: 0;
   display: inline-block;
-  padding: 0 var(--space-2);
+  padding: 0 var(--space-1);
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
   font-weight: 500;
