@@ -112,7 +112,7 @@ After a plan change, update the matching `features/<screen>.md` and run `lint`.
 
 - `scripts/verify.mjs`: the CLI.
 - `scripts/lib/stack.mjs`: launch, doctor, down, the real database hash, the seeded-week reader.
-- `scripts/lib/cdp.mjs`: Chrome launch and the CDP connection.
+- `scripts/lib/cdp.mjs`: Chrome launch and the CDP connection. The launch and every command wait at most 30s, then fail with the file or command they waited for, so a stuck Chrome fails the case instead of hanging the run.
 - `scripts/lib/driver.mjs`: locators, actions, assertions, the report.
 - `scripts/lib/lint.mjs`: plan and feature-map checks.
 - `features/`: one file per screen with its checks by punch-list id. Start at `features/README.md`.

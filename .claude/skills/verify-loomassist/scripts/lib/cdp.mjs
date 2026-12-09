@@ -21,9 +21,12 @@ export function findChrome() {
   return candidates.find((p) => existsSync(p)) ?? null;
 }
 
+// Every wait on Chrome has a deadline, so a stuck browser fails the run and names what it waited for.
+export const CDP_TIMEOUT_MS = 30000;
+
 // Launch Chrome with its own profile folder and a debugging port the OS picks.
 // The port is read back from DevToolsActivePort, so two runs never collide.
-export async function launchChrome({ chromePath = findChrome(), profileDir, headless = true, args = [] } = {}) {
+export async function launchChrome({ chromePath = findChrome(), profileDir, headless = true, args = [], timeoutMs = CDP_TIMEOUT_MS } = {}) {
   if (!chromePath) throw new Error('Chrome not found. Set CHROME_PATH to chrome.exe.');
   mkdirSync(profileDir, { recursive: true });
   const portFile = path.join(profileDir, 'DevToolsActivePort');
@@ -41,10 +44,17 @@ export async function launchChrome({ chromePath = findChrome(), profileDir, head
     if (!existsSync(portFile)) return null;
     const [port, wsPath] = readFileSync(portFile, 'utf8').split(/\r?\n/);
     return port && wsPath ? `ws://127.0.0.1:${port}${wsPath}` : null;
-  }, 20000, 100);
-  if (!ws) { killTree(proc.pid); throw new Error('Chrome did not open a debugging port within 20s'); }
-  const conn = await connect(ws);
-  const version = await conn.send('Browser.getVersion');
+  }, timeoutMs, 100);
+  if (!ws) { killTree(proc.pid); throw new Error(`Chrome did not write ${portFile} within ${timeoutMs / 1000}s`); }
+  let conn, version;
+  try {
+    conn = await connect(ws, { timeoutMs });
+    version = await conn.send('Browser.getVersion');
+  } catch (e) {
+    conn?.close();
+    killTree(proc.pid);
+    throw e;
+  }
   return {
     proc, conn, version: version.product, profileDir,
     async close() {
@@ -57,9 +67,13 @@ export async function launchChrome({ chromePath = findChrome(), profileDir, head
 }
 
 // One browser-level socket. Page sessions are flattened: each message carries its sessionId.
-export async function connect(wsUrl) {
+export async function connect(wsUrl, { timeoutMs = CDP_TIMEOUT_MS } = {}) {
   const ws = new WebSocket(wsUrl);
-  await new Promise((res, rej) => { ws.addEventListener('open', res, { once: true }); ws.addEventListener('error', () => rej(new Error(`cannot connect to ${wsUrl}`)), { once: true }); });
+  await new Promise((res, rej) => {
+    const timer = setTimeout(() => { rej(new Error(`the socket ${wsUrl} did not open within ${timeoutMs / 1000}s`)); ws.close(); }, timeoutMs);
+    ws.addEventListener('open', () => { clearTimeout(timer); res(); }, { once: true });
+    ws.addEventListener('error', () => { clearTimeout(timer); rej(new Error(`cannot connect to ${wsUrl}`)); }, { once: true });
+  });
   let nextId = 0;
   const pending = new Map();
   const listeners = new Set();
@@ -78,8 +92,14 @@ export async function connect(wsUrl) {
     send(method, params = {}, sessionId) {
       const id = ++nextId;
       return new Promise((resolve, reject) => {
-        pending.set(id, { resolve, reject, method });
-        ws.send(JSON.stringify(sessionId ? { id, method, params, sessionId } : { id, method, params }));
+        const timer = setTimeout(() => {
+          pending.delete(id);
+          reject(new Error(`${method}: Chrome sent no answer within ${timeoutMs / 1000}s`));
+        }, timeoutMs);
+        const done = (fn) => (v) => { clearTimeout(timer); fn(v); };
+        pending.set(id, { resolve: done(resolve), reject: done(reject), method });
+        try { ws.send(JSON.stringify(sessionId ? { id, method, params, sessionId } : { id, method, params })); }
+        catch (e) { pending.delete(id); done(reject)(new Error(`${method}: ${e.message}`)); }
       });
     },
     on(fn) { listeners.add(fn); return () => listeners.delete(fn); },

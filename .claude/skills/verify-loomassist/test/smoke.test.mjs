@@ -39,18 +39,21 @@ after(() => {
 const failed = (c) => c.checks.filter((k) => k.status !== 'pass');
 const runSmoke = async (plan) => (await runPlans([{ file: 'smoke', plan }], { outDir, base, log: () => {} })).cases[0];
 
+// Each Chrome command has its own deadline (cdp.mjs); this caps a whole run.
+const CAPPED = { timeout: 120000 };
+
 describe('the launch check', () => {
-  it('reaches the shell on a first launch that would show onboarding, and passes its allowed 404', async () => {
+  it('reaches the shell on a first launch that would show onboarding, and passes its allowed 404', CAPPED, async () => {
     const c = await runSmoke(smokePlan());
     assert.equal(c.status, 'pass', JSON.stringify(failed(c)));
   });
-  it('fails on that page without the onboarding seed, so the page models the gate', async () => {
+  it('fails on that page without the onboarding seed, so the page models the gate', CAPPED, async () => {
     const plan = smokePlan();
     const c = await runSmoke({ ...plan, storage: {}, cases: plan.cases.map((x) => ({ ...x, steps: x.steps.map((s) => ({ ...s, timeout: 2000 })) })) });
     assert.equal(c.status, 'fail');
     assert.deepEqual(failed(c).map((k) => k.kind), ['visible']);
   });
-  it('fails on that page without the allow list, so the page issues the 404', async () => {
+  it('fails on that page without the allow list, so the page issues the 404', CAPPED, async () => {
     const c = await runSmoke({ ...smokePlan(), allow: undefined });
     assert.equal(c.status, 'fail');
     assert.match(failed(c).map((k) => k.detail).join('\n'), /\/reviews\/weekly\?.* -> 404/);

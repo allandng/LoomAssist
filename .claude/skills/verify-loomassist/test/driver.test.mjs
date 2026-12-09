@@ -16,13 +16,14 @@ const check = (caseId, label) => {
   return k;
 };
 
+// Every Chrome command has its own deadline (cdp.mjs). These caps catch anything else that waits.
 before(async () => {
   let base;
   ({ server, base } = await startFixtureServer());
   outDir = mkdtempSync(path.join(os.tmpdir(), 'verify-driver-test-'));
   const plan = JSON.parse(readFileSync(fixturePlanPath, 'utf8'));
   report = await runPlans([{ file: fixturePlanPath, plan }], { outDir, base, log: () => {} });
-});
+}, { timeout: 300000 });
 
 after(() => {
   server?.close();
@@ -133,7 +134,7 @@ describe('evidence', () => {
 });
 
 describe('clock date', () => {
-  it('moves the page clock to another day and keeps it running', async () => {
+  it('moves the page clock to another day and keeps it running', { timeout: 120000 }, async () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-clock-test-'));
     try {
       const plan = { cases: [{ name: 'clock', path: '/page2.html', steps: [
