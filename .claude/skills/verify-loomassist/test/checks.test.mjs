@@ -1,0 +1,87 @@
+// The repaired plan checks against pages that copy the app's markup. Each check must pass on the
+// markup the app renders now and fail on the defect its punch-list id names. Steps are read from
+// plans/*.json by label, so this runs the plan's own text, not a copy of it.
+import assert from 'node:assert/strict';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import http from 'node:http';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { after, before, describe, it } from 'node:test';
+import { runPlans } from '../scripts/lib/driver.mjs';
+import { fillVars, weekVars } from '../scripts/verify.mjs';
+
+const SEED = '2026-12-09';
+const planDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'plans');
+const plans = Object.fromEntries(['screens', 'flows'].map((n) => [n, fillVars(JSON.parse(readFileSync(path.join(planDir, `${n}.json`), 'utf8')), weekVars(SEED))]));
+
+// The steps of a plan case with these labels, in the order given.
+function fromPlan(plan, caseName, ...labels) {
+  const c = plans[plan].cases.find((x) => x.name === caseName);
+  assert.ok(c, `no case ${caseName} in ${plan}`);
+  return labels.map((l) => {
+    const s = c.steps.find((x) => x.label === l);
+    assert.ok(s, `no step labelled "${l}" in ${plan}/${caseName}`);
+    return s;
+  });
+}
+
+const pages = new Map();
+const scenarios = [];
+// A page at /<name> and a case that runs `steps` on it. `fails` lists the labels that must fail;
+// without it every check must pass.
+function scenario(name, { body, css = '', script = '', steps, fails, routes }) {
+  pages.set(`/${name}`, `<!doctype html><html lang="en"><head><meta charset="utf-8"><style>${css}</style></head><body>${body}<script>${script}</script></body></html>`);
+  scenarios.push({ name, path: `/${name}`, steps, fails, routes });
+}
+
+// ---- SH5: off a Mac the shortcut sheet has no Mac glyphs
+const sheet = (keys) => `<div role="dialog" aria-modal="true" aria-labelledby="loom-shortcuts-title"><h2 id="loom-shortcuts-title">Keyboard shortcuts</h2>
+  <ul><li><span>Undo / redo</span> ${keys.map((k) => `<kbd>${k}</kbd>`).join('')}</li><li><span>Close the top layer</span> <kbd>Esc</kbd></li></ul></div>`;
+const sh5 = () => fromPlan('screens', 'shell-shortcut-sheet', 'off a Mac the sheet writes the mod key as Ctrl and shows no Mac glyphs');
+if (process.platform !== 'darwin') {
+  scenario('sh5-fixed', { body: sheet(['Ctrl', 'Z']), steps: sh5() });
+  scenario('sh5-mac-glyphs', { body: sheet(['⌘', 'Z']), steps: sh5(), fails: sh5().map((s) => s.label) });
+}
+
+// ---------------------------------------------------------------- run
+let server, outDir, report;
+
+before(async () => {
+  server = http.createServer((req, res) => {
+    const html = pages.get(new URL(req.url, 'http://x').pathname);
+    if (!html) { res.writeHead(404).end('not found'); return; }
+    res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8' }).end(html);
+  });
+  await new Promise((resolve) => server.listen(0, '127.0.0.1', resolve));
+  outDir = mkdtempSync(path.join(os.tmpdir(), 'verify-checks-test-'));
+  const plan = { settle: 50, expectTimeout: 300, cases: scenarios.map(({ name, path: p, steps, routes }) => ({ name, path: p, steps, routes })) };
+  report = await runPlans([{ file: 'checks', plan }], { outDir, base: `http://127.0.0.1:${server.address().port}`, clockDate: SEED, log: () => {} });
+}, { timeout: 300000 });
+
+after(() => {
+  server?.close();
+  if (outDir) rmSync(outDir, { recursive: true, force: true });
+});
+
+describe('repaired checks', () => {
+  for (const s of scenarios) {
+    it(s.fails ? `${s.name}: fails on the defect` : `${s.name}: passes on the fixed markup`, () => {
+      const c = report.cases.find((x) => x.name === s.name);
+      assert.equal(c.error, undefined, c.error);
+      const checks = c.checks.filter((k) => k.label);
+      const show = (k) => `${k.label}: ${k.status} (${k.detail})`;
+      if (s.fails) {
+        // Only the listed checks are held to the defect; the others may go either way.
+        for (const l of s.fails) {
+          const k = checks.find((x) => x.label === l);
+          assert.ok(k, `no check "${l}" ran`);
+          assert.equal(k.status, 'fail', show(k));
+        }
+      } else {
+        assert.deepEqual(checks.filter((k) => k.status !== 'pass').map(show), []);
+        assert.equal(checks.length, s.steps.filter((x) => x.expect).length, 'every check ran');
+      }
+    });
+  }
+});

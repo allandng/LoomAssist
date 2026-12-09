@@ -76,7 +76,7 @@
       "steps": [
         { "press": "Shift+?" },
         { "expect": "visible", "target": { "role": "dialog", "name": "Keyboard shortcuts" }, "label": "? opens the shortcut sheet" },
-        { "expect": "js", "expr": "(() => { if (/Mac/.test(navigator.platform)) return true; const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getAttribute('aria-label') === 'Keyboard shortcuts'); return !!d && !/[⌘⇧⌥]/.test(d.textContent); })()", "ids": ["SH5"], "label": "off a Mac the sheet shows no Mac glyphs" },
+        { "expect": "js", "expr": "(() => { if (/Mac/.test(navigator.platform)) return true; const named = (e) => (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(/\\s+/).map((id) => document.getElementById(id)?.textContent || '').join(' ')).trim(); const d = [...document.querySelectorAll('[role=dialog]')].find((e) => named(e) === 'Keyboard shortcuts'); const keys = d ? [...d.querySelectorAll('kbd')].map((k) => k.textContent.trim()) : []; return keys.includes('Ctrl') && !/[⌘⇧⌥⌃]/.test(d.textContent); })()", "ids": ["SH5"], "label": "off a Mac the sheet writes the mod key as Ctrl and shows no Mac glyphs" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Keyboard shortcuts" } }, "label": "the sheet title is readable" },
         { "press": "Tab", "repeat": 15 },
         { "expect": "focusWithin", "target": { "role": "dialog", "name": "Keyboard shortcuts" }, "ids": ["SH4"], "label": "Tab stays inside the shortcut sheet" },
