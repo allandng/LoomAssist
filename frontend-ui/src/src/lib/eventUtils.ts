@@ -127,7 +127,15 @@ export function toFCEvents(event: Event, timelines: Calendar[]): EventInput[] {
     const dow = cursor.getDay();
     if (days.includes(dow) && cursor >= originDate) {
       const dateStr = toDateStr(cursor);
-      if (!skipped.has(dateStr)) {
+      if (event.is_all_day && !skipped.has(dateStr)) {
+        results.push({
+          ...base,
+          id: `${event.id}_${dateStr}`,
+          start: dateStr,
+          allDay: true,
+          extendedProps: { event, timelineColor: color, instanceDate: dateStr },
+        });
+      } else if (!skipped.has(dateStr)) {
         const dayTimes = perDay[dow];
         let occStart: Date, occEnd: Date;
 
@@ -152,7 +160,7 @@ export function toFCEvents(event: Event, timelines: Calendar[]): EventInput[] {
           extendedProps: { event, timelineColor: color, instanceDate: dateStr },
         });
 
-        if (event.event_type === 'lecture' && event.prep_minutes && event.prep_minutes > 0 && !event.is_all_day) {
+        if (event.event_type === 'lecture' && event.prep_minutes && event.prep_minutes > 0) {
           const prepStart = new Date(occStart.getTime() - event.prep_minutes * 60_000);
           results.push({
             ...base,

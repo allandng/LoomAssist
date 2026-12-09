@@ -21,7 +21,7 @@ export function templateWeek(view: { type: string; activeStart: Date; activeEnd:
 /** Timed occurrences in the week as template blocks (day_of_week 1 = Mon … 7 = Sun). */
 export function weekTemplateBlocks(occurrences: Occurrence[], week: { start: Date; end: Date }): TimeBlockDef[] {
   return occurrences
-    .filter(o => o.start >= week.start && o.start < week.end && !o.allDay && !o.event.is_all_day)
+    .filter(o => o.start >= week.start && o.start < week.end && !o.allDay)
     .map(({ event: e, start, end }) => ({
       title: e.title,
       day_of_week: ((start.getDay() + 6) % 7) + 1,

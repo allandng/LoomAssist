@@ -49,7 +49,7 @@ export function expandOccurrences(events: Event[], timelines: Calendar[]): Occur
         event: ev,
         start,
         end,
-        allDay: !!fc.allDay || !!ev.is_all_day,
+        allDay: !!fc.allDay,
         date: isoDate(start),
         instanceDate: xp.instanceDate,
       });

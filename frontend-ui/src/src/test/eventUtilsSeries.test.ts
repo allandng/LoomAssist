@@ -1,5 +1,7 @@
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { toFCEvents } from '../lib/eventUtils';
+import { occurrencesOf } from '../components/calendar/occurrences';
+import { planSnooze, type EventOp } from '../components/calendar/recurrenceEdit';
 import type { Event } from '../types';
 
 // East of UTC, local midnight is the previous day in UTC, so a date built from
@@ -34,5 +36,27 @@ describe('a series is keyed by its local dates', () => {
     const out = toFCEvents(base, []);
     expect(out.map(o => o.id)).toEqual(['5_2026-12-07', '5_2026-12-21']);
     expect(out.map(o => o.extendedProps?.instanceDate)).toEqual(['2026-12-07', '2026-12-21']);
+  });
+});
+
+describe('a repeating all-day event', () => {
+  const holiday: Event = {
+    ...base, is_all_day: true, skipped_dates: '',
+    start_time: '2026-12-07T00:00:00', end_time: '2026-12-07T23:59:00',
+  };
+
+  it('draws every date in the all-day row', () => {
+    const out = toFCEvents(holiday, []);
+    expect(out.map(o => [o.start, o.allDay, o.extendedProps?.instanceDate])).toEqual([
+      ['2026-12-07', true, '2026-12-07'],
+      ['2026-12-14', true, '2026-12-14'],
+      ['2026-12-21', true, '2026-12-21'],
+    ]);
+  });
+
+  it('a date snoozed a day stays all-day', () => {
+    const [first] = occurrencesOf(toFCEvents(holiday, []));
+    const create = planSnooze([first], 1).find(o => o.kind === 'create') as Extract<EventOp, { kind: 'create' }>;
+    expect(create.payload).toMatchObject({ is_all_day: true, start_time: '2026-12-08T00:00:00', end_time: '2026-12-08T23:59:00' });
   });
 });

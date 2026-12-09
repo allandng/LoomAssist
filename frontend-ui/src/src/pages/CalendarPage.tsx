@@ -977,7 +977,7 @@ export function CalendarPage() {
     closePeek();
     const o = occurrenceWithRow(ev, occ);
     try {
-      await runOps(planDuplicate({ event: ev, allDay: o.allDay || !!ev.is_all_day }, o.start, o.end), `Duplicate "${ev.title}"`);
+      await runOps(planDuplicate(o, o.start, o.end), `Duplicate "${ev.title}"`);
       addNotification(buildMutationToast({ verb: 'Duplicated', object: ev.title, undo: undoLast }));
     } catch {
       addNotification({ type: 'error', title: 'Duplicate failed', message: 'Could not copy event.' });

@@ -201,8 +201,7 @@ export function planSnooze(occurrences: Occurrence[], days: number): EventOp[] {
   return occurrences.flatMap((o): EventOp[] => {
     if (o.event.is_recurring && o.instanceDate) {
       return [
-        // An all-day series draws its dates on the time grid; the moved date stays all-day.
-        { kind: 'create', payload: detachOccurrence(o.event, applyShift(o.start, shift), applyShift(o.end, shift), o.allDay || o.event.is_all_day) },
+        { kind: 'create', payload: detachOccurrence(o.event, applyShift(o.start, shift), applyShift(o.end, shift), o.allDay) },
         { kind: 'skip', id: o.event.id, date: o.instanceDate },
       ];
     }
