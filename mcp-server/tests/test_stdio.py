@@ -515,6 +515,44 @@ class TestProcess:
             assert json.loads(lines.get()).get("jsonrpc") == "2.0"
         assert any("tool list_calendars failed" in line for line in stderr)
 
+    def test_a_request_the_sdk_cannot_read_still_gets_an_answer(self, stub):
+        """Before the fix a tools/call holding half an emoji (a lone surrogate) got no reply at all."""
+        before = len(tasks(stub))
+        process = subprocess.Popen([sys.executable, "-m", "loom_mcp"], cwd=SERVER_DIR,
+                                   env=os.environ | {"LOOM_API_URL": stub.url}, stdin=subprocess.PIPE,
+                                   stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=True, encoding="utf-8")
+        lines: queue.Queue[str] = queue.Queue()
+        threading.Thread(target=lambda: [lines.put(line) for line in process.stdout], daemon=True).start()
+        threading.Thread(target=lambda: process.stderr.read(), daemon=True).start()
+        for line in [
+            json.dumps({"jsonrpc": "2.0", "id": 1, "method": "initialize",
+                        "params": {"protocolVersion": "2025-11-25", "capabilities": {},
+                                   "clientInfo": {"name": "test", "version": "0"}}}),
+            json.dumps({"jsonrpc": "2.0", "method": "notifications/initialized"}),
+            '{"jsonrpc":"2.0","id":8,"method":"tools/call","params":{"name":"create_task",'
+            r'"arguments":{"title":"Buy \ud83d cake"}}}',
+            r'{"jsonrpc":"2.0","method":"notifications/cancelled","params":{"reason":"\ud83d"}}',
+            '{"jsonrpc":"2.0","id":"nine","method":"tools/list","params":[1]}',
+            json.dumps({"jsonrpc": "2.0", "id": 10, "method": "tools/list"}),
+            r'{"jsonrpc":"2.0","id":11,"method":"tools/call","params":{"name":"create_task","arguments":{"title":"\ud83d"}}}',
+        ]:
+            process.stdin.write(line + "\n")
+        process.stdin.flush()
+        answers = {}
+        try:
+            while len(answers) < 5:
+                message = json.loads(lines.get(timeout=20))
+                answers[message.get("id")] = message
+            process.stdin.close()
+            assert process.wait(timeout=10) == 0
+        finally:
+            process.kill()
+        assert answers[8]["error"]["code"] == -32602 and "half of a character" in answers[8]["error"]["message"]
+        assert answers["nine"]["error"]["code"] == -32600
+        assert answers[11]["error"]["code"] == -32602
+        assert len(answers[10]["result"]["tools"]) == 12 and set(answers) == {1, 8, "nine", 10, 11}
+        assert len(tasks(stub)) == before
+
     @pytest.mark.parametrize("setting, value", [
         ("LOOM_MCP_LOG", "verbose"), ("LOOM_MCP_LOG", ""), ("LOOM_MCP_TIMEOUT", "nan"),
         ("LOOM_MCP_TIMEOUT", "-1"), ("LOOM_MCP_TIMEOUT", "0"), ("LOOM_MCP_TIMEOUT", "inf"),

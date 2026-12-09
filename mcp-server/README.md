@@ -98,6 +98,9 @@ applied (the app did not answer in time or failed mid-change). A change the app 
 whose answer could not be read back is not an error: the result says it was made, and
 its `event` or `task` is null.
 
+A request the protocol layer cannot read, such as text holding half of a character (a
+lone UTF-16 surrogate), is answered with a JSON-RPC error that says why. Nothing is run.
+
 ## What reaches Claude
 
 Everything a tool returns is sent to Claude, the model behind the client, as part of the

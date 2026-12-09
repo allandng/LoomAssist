@@ -28,6 +28,7 @@ from mcp.server.stdio import stdio_server
 from loom_mcp.backend import HttpBackend, loopback_url
 from loom_mcp.locking import ProcessLock, lock_path
 from loom_mcp.server import build_server
+from loom_mcp.transport import AnswerUnreadable
 
 DEFAULT_URL = "http://127.0.0.1:8000"
 EXIT_CONFIG = 2
@@ -80,7 +81,7 @@ def main() -> int:
 
     async def serve() -> None:
         async with stdio_server() as (read, write):
-            await server.run(read, write, server.create_initialization_options())
+            await server.run(AnswerUnreadable(read, write), write, server.create_initialization_options())
 
     anyio.run(serve)
     return 0
