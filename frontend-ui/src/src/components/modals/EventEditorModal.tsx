@@ -11,7 +11,7 @@ import {
   confirm as confirmDialog, prompt as promptDialog, type MenuEntry,
 } from '../ui';
 import { useModal, type EventEditorPrefill } from '../../contexts/ModalContext';
-import { useUndo } from '../../contexts/UndoContext';
+import { useUndo, type UndoEntry } from '../../contexts/UndoContext';
 import { useNotifications } from '../../store/notifications';
 import {
   createEvent, updateEvent, deleteEvent,
@@ -235,8 +235,16 @@ interface EventEditorModalProps {
 
 export function EventEditorModal({ event, date, instanceDate, startISO, endISO, prefill, timelines, onSaved, onEventSaved }: EventEditorModalProps) {
   const { close, openStudyBlock } = useModal();
-  const { push: pushUndo } = useUndo();
+  const { push } = useUndo();
   const { addNotification } = useNotifications();
+
+  // Every step the editor pushes writes to the service on undo and redo, so
+  // the calendar reloads after each to show the rows as they now are.
+  const pushUndo = useCallback((entry: UndoEntry) => push({
+    label: entry.label,
+    undo: async () => { await entry.undo(); onSaved(); },
+    redo: async () => { await entry.redo(); onSaved(); },
+  }), [push, onSaved]);
   const ids = useId();
 
   const isEdit = !!event;
