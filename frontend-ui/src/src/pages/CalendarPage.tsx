@@ -28,10 +28,17 @@ import { QuickCreatePopover, type QuickCreateAnchor } from '../components/calend
 import { SelectionBar } from '../components/calendar/SelectionBar';
 import { TodayLineFreshness } from '../components/calendar/TodayLineFreshness';
 import { filterCounts as countFilters, keepThisWeek, localDay, occurrencesOf } from '../components/calendar/occurrences';
+import {
+  changeFromFC, planDuplicate, planOccurrenceChange,
+  type EventOp, type OccurrenceChange, type RecurrenceScope,
+} from '../components/calendar/recurrenceEdit';
+import { applyOps } from '../components/calendar/eventOps';
+import { useScopeDialog } from '../components/calendar/useScopeDialog';
 import { useCalendarNav } from '../contexts/CalendarNavContext';
 import { useUndo } from '../contexts/UndoContext';
 import { useModal } from '../contexts/ModalContext';
 import { pushEscapeHandler } from '../lib/escapeStack';
+import { announce } from '../lib/announce';
 import { useReminders } from '../hooks/useReminders';
 import { useEventKeyNav } from '../hooks/useEventKeyNav';
 import { useEventEndPrompts, type EndedOccurrence } from '../hooks/useEventEndPrompts';
@@ -185,6 +192,7 @@ export function CalendarPage() {
     openEventEditor, openAvailability, openICSImport, openSyllabus, openTimeBlockTemplate, openMissedEvents, openTimelineEditor, openTemplateManager, modal,
   } = useModal();
   const { addNotification } = useNotifications();
+  const [askScope, scopeDialog] = useScopeDialog();
 
   // Data
   const [events, setEvents] = useState<Event[]>([]);
@@ -696,62 +704,77 @@ export function CalendarPage() {
   }, []);
 
   // ---- FullCalendar event handlers (memoized to avoid FC re-renders) ----
+
+  // Run planned writes and record them as one undo step. A failed write rolls
+  // back the ones before it and throws, so nothing half-done reaches the stack.
+  const runOps = useCallback(async (ops: EventOp[], label: string) => {
+    const applied = await applyOps(ops);
+    pushUndo({
+      label,
+      undo: async () => { await applied.undo(); await loadAll(); },
+      redo: async () => { await applied.redo(); await loadAll(); },
+    });
+    await loadAll();
+  }, [pushUndo, loadAll]);
+
+  // A change to one date of a repeating event: this date only, or every date
+  // the same way. A one-off event is its own row and needs no question.
+  const pickScope = useCallback(async (
+    verb: 'Move' | 'Change', ev: Event, instanceDate: string | undefined, change: OccurrenceChange,
+  ): Promise<RecurrenceScope | null> => {
+    if (!ev.is_recurring || !instanceDate) return 'all';
+    const everyDate = planOccurrenceChange(ev, instanceDate, change, 'all');
+    return askScope({
+      title: `${verb} "${ev.title}"?`,
+      description: `"${ev.title}" repeats. ${verb} only this date, or every date the same way?`,
+      allUnavailable: everyDate
+        ? undefined
+        : 'Only this date can change this way. Applied to every date, some dates would cross into another day.',
+    });
+  }, [askScope]);
+
+  const warnSleepWindow = useCallback((change: OccurrenceChange) => {
+    const sw = checkSleepWindow(change.newStart.toISOString(), change.newEnd.toISOString(), !!change.allDay);
+    if (!sw) return;
+    addNotification({
+      type: 'warning',
+      title: 'Past sleep window',
+      message: sw.message,
+      collapseKey: 'sleep-window',
+      autoRemoveMs: 6000,
+    });
+  }, [addNotification]);
+
+  // A drag moves one date. FullCalendar has already moved the pill; a cancel
+  // or a failed write puts it back and records no undo.
   const handleEventDrop = useCallback(async (arg: EventDropArg) => {
     if (arg.event.extendedProps.isPrepBlock) { arg.revert(); return; }
     const ev: Event = arg.event.extendedProps.event;
-    const prevStart = arg.oldEvent.start!;
-    const prevEnd   = arg.oldEvent.end ?? new Date(prevStart.getTime() + 3_600_000);
-    const newStart  = arg.event.start!;
-    const newEnd    = arg.event.end ?? new Date(newStart.getTime() + (prevEnd.getTime() - prevStart.getTime()));
+    const instanceDate: string | undefined = arg.event.extendedProps.instanceDate;
+    const change = changeFromFC(arg.oldEvent, arg.event);
 
-    // Alt-drag duplicates: leave the original in place and create a copy at
-    // the drop time.
+    // Alt-drag copies the dragged date to the drop time as a one-off event.
     if ((arg.jsEvent as MouseEvent | undefined)?.altKey) {
       arg.revert();
-      const { id: _oldId, ...base } = ev;
-      const copyPayload = { ...base, start_time: newStart.toISOString(), end_time: newEnd.toISOString() };
       try {
-        const { event: created } = await createEvent(copyPayload);
-        pushUndo({
-          label: `Duplicate "${ev.title}"`,
-          undo: async () => { await deleteEvent(created.id); await loadAll(); },
-          redo: async () => { /* re-create not directly reversible */ },
-        });
-        await loadAll();
+        await runOps(planDuplicate({ event: ev, allDay: !!change.allDay }, change.newStart, change.newEnd), `Duplicate "${ev.title}"`);
       } catch {
         addNotification({ type: 'error', title: 'Duplicate failed', message: 'Could not copy event.' });
       }
       return;
     }
 
-    const payload = { ...ev, start_time: newStart.toISOString(), end_time: newEnd.toISOString() };
-    const revert  = { ...ev, start_time: prevStart.toISOString(), end_time: prevEnd.toISOString() };
-
+    const scope = await pickScope('Move', ev, instanceDate, change);
+    const ops = scope && planOccurrenceChange(ev, instanceDate, change, scope);
+    if (!ops) { arg.revert(); return; }
     try {
-      // Optimistic: FC already moved the pill. Persist, then record undo — a
-      // failed PUT reverts and pushes no undo entry.
-      await updateEvent(ev.id, payload);
-      pushUndo({
-        label: `Move "${ev.title}"`,
-        undo: async () => { await updateEvent(ev.id, revert); await loadAll(); },
-        redo: async () => { await updateEvent(ev.id, payload); await loadAll(); },
-      });
-      await loadAll();
-      const sw = checkSleepWindow(payload.start_time, payload.end_time, !!ev.is_all_day);
-      if (sw) {
-        addNotification({
-          type: 'warning',
-          title: 'Past sleep window',
-          message: sw.message,
-          collapseKey: 'sleep-window',
-          autoRemoveMs: 6000,
-        });
-      }
+      await runOps(ops, `Move "${ev.title}"`);
+      warnSleepWindow(change);
     } catch {
       arg.revert();
       addNotification({ type: 'error', title: 'Move failed', message: 'Could not update event.' });
     }
-  }, [pushUndo, loadAll, addNotification]);
+  }, [runOps, pickScope, warnSleepWindow, addNotification]);
 
   // ---- Drag shader callbacks ----
   const handleEventDragStart = useCallback((arg: EventDragStartArg) => {
@@ -793,32 +816,37 @@ export function CalendarPage() {
   const handleEventResize = useCallback(async (arg: EventResizeDoneArg) => {
     if (arg.event.extendedProps.isPrepBlock) { arg.revert(); return; }
     const ev: Event = arg.event.extendedProps.event;
-    const prevEnd  = arg.oldEvent.end!;
-    const newEnd   = arg.event.end!;
-
+    const instanceDate: string | undefined = arg.event.extendedProps.instanceDate;
+    const change = changeFromFC(arg.oldEvent, arg.event);
+    const scope = await pickScope('Change', ev, instanceDate, change);
+    const ops = scope && planOccurrenceChange(ev, instanceDate, change, scope);
+    if (!ops) { arg.revert(); return; }
     try {
-      await updateEvent(ev.id, { ...ev, end_time: newEnd.toISOString() });
-      pushUndo({
-        label: `Resize "${ev.title}"`,
-        undo: async () => { await updateEvent(ev.id, { ...ev, end_time: prevEnd.toISOString() }); await loadAll(); },
-        redo: async () => { await updateEvent(ev.id, { ...ev, end_time: newEnd.toISOString() });  await loadAll(); },
-      });
-      await loadAll();
-      const sw = checkSleepWindow(ev.start_time, newEnd.toISOString(), !!ev.is_all_day);
-      if (sw) {
-        addNotification({
-          type: 'warning',
-          title: 'Past sleep window',
-          message: sw.message,
-          collapseKey: 'sleep-window',
-          autoRemoveMs: 6000,
-        });
-      }
+      await runOps(ops, `Resize "${ev.title}"`);
+      warnSleepWindow(change);
     } catch {
       arg.revert();
       addNotification({ type: 'error', title: 'Resize failed', message: 'Could not update event.' });
     }
-  }, [pushUndo, loadAll, addNotification]);
+  }, [runOps, pickScope, warnSleepWindow, addNotification]);
+
+  // Keyboard move-mode (useEventKeyNav) writes a moved date's times into its
+  // row, which for a repeating event rewrites every date. Until the hook hands
+  // its commit to the page, a date of a series doesn't enter move-mode.
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (!(e.metaKey || e.ctrlKey) || !e.key.startsWith('Arrow')) return;
+      const target = e.target as HTMLElement | null;
+      if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
+      const focused = document.querySelector<HTMLElement>('.loom-event-kbfocus');
+      if (!focused?.dataset.recurring || document.getElementById('loom-kbmove-phantom')) return;
+      e.preventDefault();
+      e.stopImmediatePropagation();
+      announce('This event repeats. Drag it to move one date or every date, or press E to edit it.');
+    };
+    window.addEventListener('keydown', onKey, true);
+    return () => window.removeEventListener('keydown', onKey, true);
+  }, []);
 
   // Hover-grace helpers: don't drop a passive peek the instant the cursor
   // leaves the pill — give ~500ms so the user can move onto the card.
@@ -1667,6 +1695,8 @@ export function CalendarPage() {
               info.el
                 .querySelectorAll('[class*="pillTime"],[class*="pillChips"]')
                 .forEach(n => n.setAttribute('aria-hidden', 'true'));
+              (info.el as HTMLElement).dataset.fcId = info.event.id;
+              if (info.event.extendedProps.instanceDate) (info.el as HTMLElement).dataset.recurring = 'true';
               if (!isPrep && start && end) {
                 registerEl(info.event.id, { el: info.el as HTMLElement, ev, instanceDate: info.event.extendedProps.instanceDate, start, end });
               }
@@ -1760,6 +1790,8 @@ export function CalendarPage() {
             onHoverLeave={schedulePeekHide}
           />
         )}
+
+        {scopeDialog}
 
         {quickCreate && timelines.length > 0 && (
           <QuickCreatePopover
