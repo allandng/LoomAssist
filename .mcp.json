@@ -1,0 +1,10 @@
+{
+  "mcpServers": {
+    "loomassist": {
+      "type": "stdio",
+      "command": "uv",
+      "args": ["run", "--quiet", "--directory", "${CLAUDE_PROJECT_DIR:-.}/mcp-server", "python", "-m", "loom_mcp"],
+      "env": { "LOOM_API_URL": "http://127.0.0.1:8000" }
+    }
+  }
+}
