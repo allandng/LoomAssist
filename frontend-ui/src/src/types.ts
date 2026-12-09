@@ -114,6 +114,14 @@ export interface JournalEntry {
   event_id: number | null;
 }
 
+/** PUT /journal/{id}: omitted fields are untouched, `mood: null` and `event_id: null` clear. */
+export type JournalEntryPatch = Partial<Pick<JournalEntry, 'transcript' | 'mood' | 'event_id' | 'date'>>;
+
+export interface JournalTranscript {
+  text: string;
+  duration_seconds: number | null;
+}
+
 export interface Subscription {
   id: number;
   name: string;
@@ -340,6 +348,14 @@ export interface InboxItem {
   proposed_duration: number | null;
   scheduled_event_id: number | null;
   archived: boolean;
+}
+
+export interface InboxProposal {
+  proposed_start: string | null;
+  proposed_duration: number | null;
+  rationale: string;
+  /** 'ai' when the local model chose the slot, 'fallback' for the first free slot. Absent from older backends. */
+  source?: 'ai' | 'fallback';
 }
 
 // Phase 14: LAN Sync

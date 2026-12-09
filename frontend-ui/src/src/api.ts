@@ -406,9 +406,7 @@ export const listInbox = (): Promise<InboxItem[]> =>
 export const createInboxItem = (text: string): Promise<InboxItem> =>
   req('POST', '/inbox', { text });
 
-export const proposeInboxItem = (
-  id: number,
-): Promise<{ proposed_start: string | null; proposed_duration: number | null; rationale: string }> =>
+export const proposeInboxItem = (id: number): Promise<import('./types').InboxProposal> =>
   req('POST', `/inbox/${id}/propose`);
 
 export const scheduleInboxItem = (
@@ -463,6 +461,21 @@ export const listJournal = (from?: string, to?: string): Promise<import('./types
 
 export const deleteJournalEntry = (id: number): Promise<void> =>
   req('DELETE', `/journal/${id}`);
+
+/** Whisper only: returns the transcript and writes nothing, so the user can review it before saving. */
+export async function transcribeJournal(blob: Blob): Promise<import('./types').JournalTranscript> {
+  const form = new FormData();
+  form.append('audio', blob, 'journal.webm');
+  const res = await fetch(`${BASE}/journal/transcribe`, { method: 'POST', body: form });
+  if (!res.ok) throw await apiError(res, `POST /journal/transcribe → ${res.status}`);
+  return res.json();
+}
+
+export const updateJournalEntry = (
+  id: number,
+  patch: import('./types').JournalEntryPatch,
+): Promise<import('./types').JournalEntry> =>
+  req('PUT', `/journal/${id}`, patch);
 
 // ---- Subscriptions (Phase 9) ----
 
