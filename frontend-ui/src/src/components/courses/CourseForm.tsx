@@ -33,7 +33,7 @@ const rowsSignature = (rows: WeightRow[]) => JSON.stringify(rows.map(r => [r.nam
 /** Create / edit a course: identity, timeline, colour and the grade-weight table. */
 export function CourseForm({ initial, timelines, submitting, onSubmit, onCancel, onDelete }: Props) {
   const editing = !!initial;
-  const ids = { name: useId(), code: useId(), instructor: useId(), timeline: useId() };
+  const ids = { name: useId(), code: useId(), instructor: useId(), timeline: useId(), category: useId() };
   const [name, setName] = useState(initial?.name ?? '');
   const [code, setCode] = useState(initial?.code ?? '');
   const [instructor, setInstructor] = useState(initial?.instructor ?? '');
@@ -58,7 +58,19 @@ export function CourseForm({ initial, timelines, submitting, onSubmit, onCancel,
     [rows],
   );
   const total = weightsTotal(parsedWeights.filter(w => Number.isFinite(w.weight)));
-  const weightErrors = rows.some(r => (r.name.trim() === '') !== (r.weight.trim() === '') || (r.weight.trim() !== '' && (!Number.isFinite(Number(r.weight)) || Number(r.weight) < 0)));
+  // Grades average per category name, so a row may not reuse an earlier row's name.
+  const duplicateKeys = useMemo(() => {
+    const seen = new Set<string>();
+    const dup = new Set<number>();
+    for (const r of rows) {
+      const n = r.name.trim().toLowerCase();
+      if (!n) continue;
+      if (seen.has(n)) dup.add(r.key);
+      else seen.add(n);
+    }
+    return dup;
+  }, [rows]);
+  const weightErrors = duplicateKeys.size > 0 || rows.some(r => (r.name.trim() === '') !== (r.weight.trim() === '') || (r.weight.trim() !== '' && (!Number.isFinite(Number(r.weight)) || Number(r.weight) < 0)));
   const nameError = touched && !name.trim() ? 'A course name is required.' : undefined;
 
   const totalBadge = rows.length === 0
@@ -151,6 +163,8 @@ export function CourseForm({ initial, timelines, submitting, onSubmit, onCancel,
                 const nameMissing = r.name.trim() === '' && r.weight.trim() !== '';
                 const weightBad = r.weight.trim() !== '' && (!Number.isFinite(Number(r.weight)) || Number(r.weight) < 0);
                 const weightMissing = r.weight.trim() === '' && r.name.trim() !== '';
+                const duplicate = duplicateKeys.has(r.key);
+                const duplicateId = `${ids.category}-${r.key}`;
                 return (
                   <li key={r.key} className={styles.weightRow}>
                     <Input
@@ -158,7 +172,8 @@ export function CourseForm({ initial, timelines, submitting, onSubmit, onCancel,
                       aria-label="Category name"
                       placeholder="Midterm"
                       value={r.name}
-                      invalid={nameMissing}
+                      invalid={nameMissing || duplicate}
+                      aria-describedby={duplicate ? duplicateId : undefined}
                       onChange={e => updateRow(r.key, { name: e.target.value })}
                     />
                     <div className={styles.weightInput}>
@@ -178,6 +193,9 @@ export function CourseForm({ initial, timelines, submitting, onSubmit, onCancel,
                       <span className={styles.weightUnit} aria-hidden="true">%</span>
                     </div>
                     <IconButton size="sm" icon={Icons.x} label="Remove category" onClick={() => setRows(prev => prev.filter(x => x.key !== r.key))} />
+                    {duplicate && (
+                      <p id={duplicateId} className={styles.weightError} role="alert">Another category already has this name.</p>
+                    )}
                   </li>
                 );
               })}
