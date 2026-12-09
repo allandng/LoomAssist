@@ -48,7 +48,9 @@ import { ShortcutSheet } from './components/shell/ShortcutSheet';
 import { JumpToDate } from './components/shell/JumpToDate';
 import { ConfirmBar, type ConfirmBarItem } from './components/ConfirmBar';
 import { getCrashFlag, exportLogs, getCachedWeeklyReview, generateWeeklyReview, getBriefing, transcribeAudio, applyVoiceIntent } from './api';
-import { getISOWeek, lastMonday } from './lib/eventUtils';
+import { getISOWeek } from './lib/eventUtils';
+import { currentWeekStart } from './lib/time';
+import { applyTheme, readTheme } from './lib/theme';
 
 const DEST_TO_PATH: Record<Destination, string> = {
   home: '/home', calendar: '/calendar', tasks: '/tasks', focus: '/focus', inbox: '/inbox', courses: '/courses', journal: '/journal', settings: '/settings',
@@ -63,10 +65,8 @@ const INBOX_POLL_MS = 60_000;
 
 // Apply saved theme + font before first render to avoid flash
 if (typeof document !== 'undefined') {
-  const theme = localStorage.getItem('loom-theme');
-  document.body.classList.toggle('light-mode',     theme === 'light');
-  document.body.classList.toggle('high-contrast',  theme === 'high-contrast');
-  document.body.classList.toggle('font-dyslexic',  localStorage.getItem('loom_font_dyslexic') === 'true');
+  applyTheme(readTheme());
+  document.body.classList.toggle('font-dyslexic', localStorage.getItem('loom_font_dyslexic') === 'true');
 }
 
 /** Reads the new key; falls back to (and migrates from) the legacy key. */
@@ -330,7 +330,8 @@ function Shell() {
   }, []);
 
   // Sunday ≥ 21:00 auto-trigger: ensure a cached weekly review exists for the
-  // just-ending week, then fire one notification per week.
+  // week ending tonight, then fire one notification per week. From Monday,
+  // Home's "Last week" (lastFullWeekStart) reads this same week.
   useEffect(() => {
     const now = new Date();
     if (now.getDay() !== 0 || now.getHours() < 21) return; // only Sun 9pm onward
@@ -339,8 +340,7 @@ function Shell() {
     const storageKey = 'loom_last_review_week';
     if (localStorage.getItem(storageKey) === isoWeek) return; // already triggered this week
 
-    const reviewWeekStart = lastMonday(now); // Monday at the start of the just-ending week
-    const weekStartISO = reviewWeekStart.toISOString();
+    const weekStartISO = currentWeekStart(now).toISOString();
 
     (async () => {
       try {

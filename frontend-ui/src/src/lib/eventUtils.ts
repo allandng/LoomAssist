@@ -218,17 +218,6 @@ export function renderDescription(desc: string): string {
   return html;
 }
 
-/** Human-readable time elapsed since a Date. */
-export function relativeTime(since: Date): string {
-  const secs = Math.floor((Date.now() - since.getTime()) / 1000);
-  if (secs < 10) return 'just now';
-  if (secs < 60) return `${secs}s ago`;
-  const mins = Math.floor(secs / 60);
-  if (mins < 60) return `${mins} min ago`;
-  const hrs = Math.floor(mins / 60);
-  return `${hrs}h ago`;
-}
-
 /** ISO week string "YYYY-Www" for a given date — used to deduplicate the Monday review trigger. */
 export function getISOWeek(date: Date): string {
   const d = new Date(Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()));

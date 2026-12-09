@@ -40,7 +40,7 @@ export type KeybindAction =
 // order exactly: 1=Month, 2=Week, 3=Day, 4=Year, 5=Agenda.
 export const KEYBIND_DEFAULTS: Record<KeybindAction, KeybindDef> = {
   sidebar_toggle:  { key: 'b',          label: 'B',   description: 'Toggle sidebar',                context: 'Global' },
-  focus_mode:      { key: 'f',          label: 'F',   description: 'Go to Focus Mode',              context: 'Global' },
+  focus_mode:      { key: 'f',          label: 'F',   description: 'Go to Focus',                   context: 'Global' },
   new_event:       { key: 'n',          label: 'N',   description: 'New event',                     context: 'Global' },
   search:          { key: '/',          label: '/',   description: 'Focus search',                  context: 'Global' },
   inbox:           { key: 'i',          label: 'I',   description: 'Toggle inbox',                  context: 'Global' },
