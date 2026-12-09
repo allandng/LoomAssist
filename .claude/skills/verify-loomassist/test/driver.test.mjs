@@ -8,7 +8,7 @@ import { after, before, describe, it } from 'node:test';
 import { parseKey, runPlans } from '../scripts/lib/driver.mjs';
 import { fixturePlanPath, startFixtureServer } from './fixture-server.mjs';
 
-let server, report, outDir;
+let server, base, report, outDir;
 const byId = (id) => report.cases.find((c) => c.id === id);
 const check = (caseId, label) => {
   const k = byId(caseId).checks.find((x) => x.label === label);
@@ -16,9 +16,22 @@ const check = (caseId, label) => {
   return k;
 };
 
+// Runs cases of its own against the fixture server and returns them by name.
+async function runCases(cases) {
+  const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-cases-test-'));
+  try {
+    const r = await runPlans([{ file: 'cases', plan: { settle: 100, expectTimeout: 800, cases } }], { outDir: dir, base, log: () => {} });
+    return Object.fromEntries(r.cases.map((c) => [c.name, c]));
+  } finally { rmSync(dir, { recursive: true, force: true }); }
+}
+const checkOf = (c, label) => {
+  const k = c.checks.find((x) => x.label === label);
+  assert.ok(k, `no check labelled "${label}" in ${c.id}${c.error ? ` (${c.error})` : ''}`);
+  return k;
+};
+
 // Every Chrome command has its own deadline (cdp.mjs). These caps catch anything else that waits.
 before(async () => {
-  let base;
   ({ server, base } = await startFixtureServer());
   outDir = mkdtempSync(path.join(os.tmpdir(), 'verify-driver-test-'));
   const plan = JSON.parse(readFileSync(fixturePlanPath, 'utf8'));
@@ -149,10 +162,48 @@ describe('clock date', () => {
   });
 });
 
+describe('typing', () => {
+  const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
+  const TEXT = `${PRINTABLE_ASCII} café 😀`;
+  let cases;
+  before(async () => {
+    cases = await runCases([
+      { name: 'every-character', path: '/keys.html', steps: [
+        { type: TEXT, into: { role: 'textbox', name: 'Field' } },
+        { expect: 'js', expr: "document.getElementById('field').value", label: 'report only: what the field holds' },
+        { expect: 'js', expr: 'JSON.stringify(window.keydowns)', label: 'report only: the keys the page saw' },
+      ] },
+      { name: 'letter-shortcut', path: '/keys.html', steps: [
+        { type: 'n' },
+        { expect: 'text', target: { css: '#shortcut-out' }, equals: 'n shortcut', label: 'a letter typed with no field focused reaches the page' },
+      ] },
+    ]);
+  }, { timeout: 120000 });
+
+  it('puts every printable character, an accented letter and an emoji into the focused field', () => {
+    assert.equal(checkOf(cases['every-character'], 'report only: what the field holds').measured, TEXT);
+  });
+  it('sends each ASCII character as the key a US keyboard has for it, with Shift where the keyboard needs it', () => {
+    const seen = JSON.parse(checkOf(cases['every-character'], 'report only: the keys the page saw').measured);
+    const first = (key) => seen.find((k) => k.key === key);
+    assert.deepEqual(first('a'), { key: 'a', code: 'KeyA', keyCode: 65, shift: false });
+    assert.deepEqual(first('A'), { key: 'A', code: 'KeyA', keyCode: 65, shift: true });
+    assert.deepEqual(first('('), { key: '(', code: 'Digit9', keyCode: 57, shift: true });
+    assert.deepEqual(first('.'), { key: '.', code: 'Period', keyCode: 190, shift: false });
+    assert.deepEqual(first('"'), { key: '"', code: 'Quote', keyCode: 222, shift: true });
+    const navigation = new Set([33, 34, 35, 36, 37, 38, 39, 40, 45, 46]);
+    assert.deepEqual(seen.filter((k) => navigation.has(k.keyCode)), [], 'no character arrives as an arrow, Home, End, Page, Insert or Delete key');
+  });
+  it('a letter typed with no field focused still reaches the page, so single-key shortcuts fire', () => {
+    assert.equal(checkOf(cases['letter-shortcut'], 'a letter typed with no field focused reaches the page').status, 'pass');
+  });
+});
+
 describe('parseKey', () => {
   it('maps combos to the key, code and modifiers Chrome expects', () => {
     assert.deepEqual(parseKey('Ctrl+K'), { key: 'k', code: 'KeyK', vk: 75, text: undefined, modifiers: 2 });
     assert.deepEqual(parseKey('Shift+?'), { key: '?', code: 'Slash', vk: 191, text: '?', modifiers: 8 });
+    assert.deepEqual(parseKey('('), { key: '(', code: 'Digit9', vk: 57, text: '(', modifiers: 0 });
     assert.deepEqual(parseKey('Enter'), { key: 'Enter', code: 'Enter', vk: 13, text: '\r', modifiers: 0 });
     assert.throws(() => parseKey('Hyper+x'), /unknown modifier/);
   });

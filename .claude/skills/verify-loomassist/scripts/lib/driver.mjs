@@ -214,8 +214,15 @@ const NAMED_KEYS = {
   ArrowLeft: [37, 'ArrowLeft'], ArrowUp: [38, 'ArrowUp'], ArrowRight: [39, 'ArrowRight'], ArrowDown: [40, 'ArrowDown'],
   Home: [36, 'Home'], End: [35, 'End'], PageUp: [33, 'PageUp'], PageDown: [34, 'PageDown'], Space: [32, 'Space', ' '],
 };
-const PUNCT = { '/': [191, 'Slash'], '?': [191, 'Slash'], '[': [219, 'BracketLeft'], ']': [221, 'BracketRight'], ',': [188, 'Comma'],
-  '.': [190, 'Period'], '-': [189, 'Minus'], '=': [187, 'Equal'], ';': [186, 'Semicolon'], "'": [222, 'Quote'], '`': [192, 'Backquote'], '\\': [220, 'Backslash'] };
+// Every printable ASCII character on a US keyboard: its key code, its Windows virtual key, and whether
+// it needs Shift. A character's own char code is not its virtual key: "(" is 40, the Down arrow.
+const US_KEYS = {};
+const addKey = (code, vk, plain, shifted) => { US_KEYS[plain] = [code, vk, false]; if (shifted) US_KEYS[shifted] = [code, vk, true]; };
+for (let i = 0; i < 26; i++) addKey(`Key${String.fromCharCode(65 + i)}`, 65 + i, String.fromCharCode(97 + i), String.fromCharCode(65 + i));
+[...')!@#$%^&*('].forEach((shifted, d) => addKey(`Digit${d}`, 48 + d, String(d), shifted));
+for (const [code, vk, plain, shifted] of [['Space', 32, ' '], ['Backquote', 192, '`', '~'], ['Minus', 189, '-', '_'], ['Equal', 187, '=', '+'],
+  ['BracketLeft', 219, '[', '{'], ['BracketRight', 221, ']', '}'], ['Backslash', 220, '\\', '|'], ['Semicolon', 186, ';', ':'], ['Quote', 222, "'", '"'],
+  ['Comma', 188, ',', '<'], ['Period', 190, '.', '>'], ['Slash', 191, '/', '?']]) addKey(code, vk, plain, shifted);
 const MOD_BITS = { Alt: 1, Ctrl: 2, Control: 2, Meta: 4, Cmd: 4, Shift: 8 };
 
 export function parseKey(combo) {
@@ -233,8 +240,7 @@ export function parseKey(combo) {
   }
   if ([...keyName].length !== 1) throw new Error(`unknown key "${keyName}" in "${combo}"`);
   const ch = /^[a-z]$/i.test(keyName) ? (modifiers & 8 ? keyName.toUpperCase() : keyName.toLowerCase()) : keyName;
-  let vk = ch.toUpperCase().charCodeAt(0), code = /[a-z]/i.test(ch) ? `Key${ch.toUpperCase()}` : /\d/.test(ch) ? `Digit${ch}` : ch;
-  if (PUNCT[ch]) [vk, code] = PUNCT[ch];
+  const [code, vk] = US_KEYS[ch] ?? ['', 0];
   return { key: ch, code, vk, text: modifiers & 7 ? undefined : ch, modifiers };
 }
 
@@ -458,9 +464,13 @@ async function runAction(page, s, ctx) {
   } else if ('type' in s) {
     if (s.into) await clickAt(page, s.into, {}, t);
     if (s.clear) await page.evaluate(`(() => { const a = document.activeElement; if (a && a.select) a.select(); else document.execCommand('selectAll'); })()`);
+    // A character on the US keyboard is its key, with Shift where the keyboard needs it. Anything else
+    // (an accented letter, an emoji) arrives as text, the way an input method delivers it.
     for (const ch of String(s.type)) {
+      const k = US_KEYS[ch];
       if (ch === '\n') await page.key(parseKey('Enter'));
-      else await page.key({ key: ch, code: '', vk: ch.toUpperCase().charCodeAt(0), text: ch, modifiers: 0 });
+      else if (k) await page.key({ key: ch, code: k[0], vk: k[1], text: ch, modifiers: k[2] ? MOD_BITS.Shift : 0 });
+      else await page.send('Input.insertText', { text: ch });
     }
   } else if ('press' in s) {
     const k = parseKey(s.press);

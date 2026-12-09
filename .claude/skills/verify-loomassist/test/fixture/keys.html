@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>keys fixture</title>
+<link rel="icon" href="data:,">
+</head>
+<body>
+<input id="field" aria-label="Field">
+<p id="shortcut-out"></p>
+<script>
+  window.keydowns = [];
+  document.addEventListener('keydown', (e) => {
+    window.keydowns.push({ key: e.key, code: e.code, keyCode: e.keyCode, shift: e.shiftKey });
+    if (document.activeElement === document.body && e.key === 'n') document.getElementById('shortcut-out').textContent = 'n shortcut';
+  });
+</script>
+</body>
+</html>
