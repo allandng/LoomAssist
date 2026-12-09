@@ -44,6 +44,7 @@ from loom_mcp.models import (
     EventRows,
     EventWrite,
     FindFreeTimeArgs,
+    FreeSlot,
     FreeTime,
     GetEventArgs,
     ListCalendarsArgs,
@@ -334,13 +335,15 @@ def find_free_time(d: Deps, a: FindFreeTimeArgs) -> Outcome:
     hours = f"{a.day_start_hour:02d}:00 to {a.day_end_hour:02d}:00"
     if spans:
         summary = (f"{_plural(len(spans), 'free slot')} of {a.duration_minutes} minutes between {describe(start)} "
-                   f"and {describe(end)}, within {hours}.")
+                   f"and {describe(end)}, within {hours}. Each is the earliest start in a free gap; free_from and "
+                   f"free_until give the whole gap.")
     else:
         summary = (f"No free slot of {a.duration_minutes} minutes between {describe(start)} and {describe(end)} "
                    f"within {hours}. Try a wider window, other hours or a shorter duration.")
     one = len(stored.unreadable) == 1
     summary += _unreadable(stored.unreadable, f", so a slot may overlap {'it' if one else 'one of them'}")
-    return summary, FreeTime(slots=[Slot(start=s, end=e) for s, e in spans], now=now, timezone=zone_label(now),
+    slots = [FreeSlot(start=s, end=e, free_from=gap_start, free_until=gap_end) for (s, e), (gap_start, gap_end) in spans]
+    return summary, FreeTime(slots=slots, now=now, timezone=zone_label(now),
                              unreadable_event_ids=list(stored.unreadable))
 
 
@@ -601,8 +604,9 @@ SPECS: tuple[Spec, ...] = (
          "Find free slots of a given length between start and end, inside daily hours. Use it to suggest when "
          "something could go, or after create_event reports a conflict. Busy time is every timed event in every "
          "calendar, including repeating occurrences, travel time and lecture prep; all-day events do not block. "
-         "Returns at most max_slots slots, the earliest in each free gap, on quarter hours and never in the past. "
-         "Changes nothing.",
+         "Returns at most max_slots slots, the earliest in each free gap, on quarter hours and never in the past; "
+         "each slot's free_from and free_until give the whole gap, so a free day is one slot that is free until "
+         "day_end_hour. Changes nothing.",
          FindFreeTimeArgs, FreeTime, READ, find_free_time),
     Spec("list_tasks",
          "List tasks from the user's task board: open (default), done, or all. Returns each task's id, title, "

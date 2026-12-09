@@ -151,15 +151,15 @@ def _gaps(lo: datetime, hi: datetime, busy: list[Span]) -> list[Span]:
 
 
 def free_slots(events: Iterable[Event], start: datetime, end: datetime, *, duration: timedelta,
-               day_start_hour: int, day_end_hour: int, max_slots: int, now: datetime) -> list[Span]:
-    """The earliest free slot in each free gap, inside the daily hours, never before `now`.
+               day_start_hour: int, day_end_hour: int, max_slots: int, now: datetime) -> list[tuple[Span, Span]]:
+    """The earliest free slot in each free gap, inside the daily hours, never before `now`, with that gap.
 
     Timed occurrences are busy, plus their travel and lecture prep time.
     All-day events are not busy. A slot never starts, ends or runs across a change of the clocks.
     """
     busy = _busy(events, start, end)
     start = max(start, now)
-    slots: list[Span] = []
+    slots: list[tuple[Span, Span]] = []
     day: date = start.date()
     while day < end.date() or (day == end.date() and end.time() > time()):
         lo = max(datetime.combine(day, time()) + timedelta(hours=day_start_hour), start)
@@ -169,7 +169,7 @@ def free_slots(events: Iterable[Event], start: datetime, end: datetime, *, durat
             while slot_start + duration <= gap_end and not runs_straight(slot_start, slot_start + duration):
                 slot_start += SLOT_STEP  # never offer a time the clock skips, or a slot shorter than it looks
             if slot_start + duration <= gap_end:
-                slots.append((slot_start, slot_start + duration))
+                slots.append(((slot_start, slot_start + duration), (gap_start, gap_end)))
                 if len(slots) == max_slots:
                     return slots
         day += timedelta(days=1)

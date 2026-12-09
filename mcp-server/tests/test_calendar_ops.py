@@ -172,13 +172,13 @@ class TestSkippedHourSlots:
         slots = ops.free_slots([night], dt("2027-03-14T00:00:00"), dt("2027-03-15T00:00:00"),
                                duration=timedelta(hours=1), day_start_hour=0, day_end_hour=6, max_slots=5,
                                now=dt("2027-03-01T00:00:00"))
-        assert slots == [(dt("2027-03-14T03:00:00"), dt("2027-03-14T04:00:00"))]
+        assert [slot for slot, _gap in slots] == [(dt("2027-03-14T03:00:00"), dt("2027-03-14T04:00:00"))]
 
     def test_a_slot_that_spans_the_skipped_hour_is_not_offered(self):
         slots = ops.free_slots([], dt("2027-03-14T00:00:00"), dt("2027-03-15T00:00:00"),
                                duration=timedelta(hours=3), day_start_hour=1, day_end_hour=8, max_slots=5,
                                now=dt("2027-03-01T00:00:00"))
-        assert slots == [(dt("2027-03-14T03:00:00"), dt("2027-03-14T06:00:00"))]
+        assert [slot for slot, _gap in slots] == [(dt("2027-03-14T03:00:00"), dt("2027-03-14T06:00:00"))]
 
 
 class TestFreeSlots:
@@ -187,7 +187,16 @@ class TestFreeSlots:
     def slots(self, events, start, end, **kwargs):
         options = dict(duration=timedelta(minutes=60), day_start_hour=9, day_end_hour=18, max_slots=5,
                        now=self.NOW) | kwargs
-        return [(s.isoformat(), e.isoformat()) for s, e in ops.free_slots(events, dt(start), dt(end), **options)]
+        return [(s.isoformat(), e.isoformat())
+                for (s, e), _gap in ops.free_slots(events, dt(start), dt(end), **options)]
+
+    def test_each_slot_carries_the_free_gap_it_sits_in(self):
+        busy = [ev("1", "2026-12-10T09:30:00", "2026-12-10T12:00:00")]
+        found = ops.free_slots(busy, dt("2026-12-10T00:00:00"), dt("2026-12-11T00:00:00"),
+                               duration=timedelta(minutes=60), day_start_hour=9, day_end_hour=18, max_slots=5,
+                               now=self.NOW)
+        assert found == [((dt("2026-12-10T12:00:00"), dt("2026-12-10T13:00:00")),
+                          (dt("2026-12-10T12:00:00"), dt("2026-12-10T18:00:00")))]
 
     def test_empty_day_gives_the_first_hour(self):
         assert self.slots([], "2026-12-10T00:00:00", "2026-12-11T00:00:00") == [

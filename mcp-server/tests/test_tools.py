@@ -197,8 +197,18 @@ class TestReads:
     async def test_find_free_time(self, client):
         result = await ok(client, "find_free_time", {"start": "2026-12-10", "end": "2026-12-10",
                                                      "duration_minutes": 60, "day_start_hour": 13})
-        assert result["slots"] == [{"start": "2026-12-10T13:00:00", "end": "2026-12-10T14:00:00"},
-                                   {"start": "2026-12-10T15:00:00", "end": "2026-12-10T16:00:00"}]
+        assert result["slots"] == [{"start": "2026-12-10T13:00:00", "end": "2026-12-10T14:00:00",
+                                    "free_from": "2026-12-10T13:00:00", "free_until": "2026-12-10T14:00:00"},
+                                   {"start": "2026-12-10T15:00:00", "end": "2026-12-10T16:00:00",
+                                    "free_from": "2026-12-10T15:00:00", "free_until": "2026-12-10T18:00:00"}]
+
+    async def test_a_free_day_says_the_whole_day_is_free(self, client):
+        """Before the fix a free 09:00 to 18:00 day came back as one free hour, with no gap length."""
+        result = await client.call_tool("find_free_time", {"start": "2026-12-13", "end": "2026-12-13"})  # a Sunday
+        assert result.structured_content["slots"] == [{
+            "start": "2026-12-13T09:00:00", "end": "2026-12-13T10:00:00",
+            "free_from": "2026-12-13T09:00:00", "free_until": "2026-12-13T18:00:00"}]
+        assert "free_until" in result.content[0].text
 
     async def test_find_free_time_window_shorter_than_the_duration(self, client):
         message = await err(client, "find_free_time", {"start": "2026-12-10T09:00:00", "end": "2026-12-10T09:30:00"})
@@ -593,6 +603,7 @@ class TestOneStory:
         store.add_event("12", "Conference", "2026-12-14T00:00:00", "2026-12-14T23:59:59", all_day=True)
         slot = (await ok(client, "find_free_time", {"start": "2026-12-14", "end": "2026-12-14",
                                                     "max_slots": 1}))["slots"][0]
+        slot = {"start": slot["start"], "end": slot["end"]}
         message = await err(client, "create_event", {"title": "Sync", **slot, "calendar_id": "1"})
         assert "id 12" in message and "all-day" in message and "allow_conflicts=true" in message
         assert "Pick another time with find_free_time" not in message
@@ -765,7 +776,8 @@ class TestSkippedHour:
     async def test_find_free_time_does_not_offer_it(self, client):
         result = await ok(client, "find_free_time", {"start": "2027-03-14", "end": "2027-03-14", "day_start_hour": 2,
                                                      "day_end_hour": 5})
-        assert result["slots"][0] == {"start": "2027-03-14T03:00:00", "end": "2027-03-14T04:00:00"}
+        slot = result["slots"][0]
+        assert (slot["start"], slot["end"]) == ("2027-03-14T03:00:00", "2027-03-14T04:00:00")
 
     @pytest.mark.parametrize("name, args", [
         ("create_event", {**LUNCH_FRIDAY, "start": "2027-03-14T02:30:00", "end": "2027-03-14T03:30:00"}),

@@ -72,7 +72,9 @@ converted to local time before it is stored. An argument that names a day (a due
 the date to cancel, an all-day event's days) keeps the date as written, and any time
 after it is ignored. A time the computer's clock skips when it springs forward (02:30 on
 a US spring-forward night) is refused, and `find_free_time` never offers a slot that
-starts, ends or runs across a change of the clocks. Dates from 1970-01-02 to 2999-12-31 are
+starts, ends or runs across a change of the clocks. Each slot `find_free_time` offers is the
+earliest start in a free gap, and its `free_from` and `free_until` give the whole gap within
+the daily hours. Dates from 1970-01-02 to 2999-12-31 are
 accepted; the app itself stores events only from 1970 to 2100.
 
 | Tool | Changes | API call |

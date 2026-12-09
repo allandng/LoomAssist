@@ -295,8 +295,13 @@ class EventDetail(Event):
         "start and end, which may fall on a date the calendar does not show; null when it shows no date at all."))
 
 
+class FreeSlot(Slot):
+    free_from: LocalTime = Field(description="Where the free gap this slot starts in begins, within the daily hours.")
+    free_until: LocalTime = Field(description="Where that free gap ends, within the daily hours.")
+
+
 class FreeTime(Frozen):
-    slots: list[Slot]
+    slots: list[FreeSlot]
     now: LocalTime
     timezone: str
     unreadable_event_ids: list[str] = Field(default_factory=list, description=(
