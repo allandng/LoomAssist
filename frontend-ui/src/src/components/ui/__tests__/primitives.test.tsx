@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { Button, EmptyState, ProgressRing, Segmented, StatTile } from '..';
+import { Button, Checkbox, EmptyState, ProgressRing, Segmented, StatTile } from '..';
 import { Icon, Icons } from '../../shared/Icon';
 import { readSource } from '../../../styles/__tests__/themeCascade';
 import buttonStyles from '../Button.module.css';
@@ -54,6 +54,25 @@ describe('ProgressRing', () => {
     const ring = container.querySelector(`.${controlStyles.ring}`)!;
     const positioned = selectors.flatMap(s => [...container.querySelectorAll(s)]);
     expect(positioned).toEqual([ring.querySelector(':scope > svg')]);
+  });
+});
+
+describe('Checkbox check ink', () => {
+  const box = (color?: string) => {
+    const { container } = render(<Checkbox checked readOnly color={color} aria-label="Sync" />);
+    return container.querySelector('input + span') as HTMLElement;
+  };
+
+  it('uses white on a dark calendar color and black on a light one', () => {
+    expect(box('#8E24AA').style.getPropertyValue('--cb-ink')).toBe('var(--ink-on-dark)');
+    expect(box('#3F51B5').style.getPropertyValue('--cb-ink')).toBe('var(--ink-on-dark)');
+    expect(box('#F6BF26').style.getPropertyValue('--cb-ink')).toBe('var(--ink-on-light)');
+    expect(box('#fff').style.getPropertyValue('--cb-ink')).toBe('var(--ink-on-light)');
+  });
+
+  it('leaves the default accent fill to --text-on-accent', () => {
+    expect(box().style.getPropertyValue('--cb-ink')).toBe('');
+    expect(box('rebeccapurple').style.getPropertyValue('--cb-ink')).toBe('');
   });
 });
 

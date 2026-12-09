@@ -161,6 +161,20 @@ export function Switch({ checked, onChange, label, description, disabled, id, si
 }
 
 /* ── Checkbox ────────────────────────────────────────────────────────────── */
+
+/** The check ink for a caller's fill: black or white, whichever contrasts more. Hex fills only. */
+function inkOn(color: string): string | undefined {
+  const m = /^#([0-9a-f]{3}|[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(color.trim());
+  if (!m) return undefined;
+  const hex = m[1].length === 3 ? [...m[1]].map(c => c + c).join('') : m[1];
+  const [r, g, b] = [0, 2, 4].map(i => {
+    const c = parseInt(hex.slice(i, i + 2), 16) / 255;
+    return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4;
+  });
+  const l = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return (l + 0.05) / 0.05 >= 1.05 / (l + 0.05) ? 'var(--ink-on-light)' : 'var(--ink-on-dark)';
+}
+
 export interface CheckboxProps extends Omit<InputHTMLAttributes<HTMLInputElement>, 'type' | 'size'> {
   label?: ReactNode;
   /** Renders as a circular "task done" toggle. */
@@ -178,7 +192,7 @@ export const Checkbox = forwardRef<HTMLInputElement, CheckboxProps>(function Che
   return (
     <label htmlFor={cbId} className={[styles.checkbox, round ? styles.round : '', className ?? ''].join(' ')}>
       <input ref={ref} id={cbId} type="checkbox" className={styles.checkboxInput} {...rest} />
-      <span className={styles.box} style={color ? ({ '--cb-color': color } as React.CSSProperties) : undefined}>
+      <span className={styles.box} style={color ? ({ '--cb-color': color, '--cb-ink': inkOn(color) } as React.CSSProperties) : undefined}>
         <Icon d={Icons.check} size={11} strokeWidth={3} />
       </span>
       {label && <span className={styles.checkboxLabel}>{label}</span>}

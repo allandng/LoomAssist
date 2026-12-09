@@ -38,6 +38,7 @@ module. If a value you want isn't on a scale, pick the nearest token.
 | Window / canvas / panel / popover / chip fill / well | `--bg-app` `--bg-main` `--bg-panel` `--bg-elevated` `--bg-subtle` `--bg-inset` |
 | Hover / pressed fills | `--bg-hover` `--bg-active` |
 | Switch thumb | `--bg-knob` (white in every theme) |
+| Ink on a caller-picked fill | `--ink-on-light` (black) and `--ink-on-dark` (white), the same in every theme; pick by the fill's luminance, as `Checkbox color` does |
 | Hairlines | `--border` (default), `--border-strong` (inputs, emphasis) |
 | Ink | `--text-main` `--text-muted` `--text-dim` `--text-on-accent` (ink on an `--accent` fill: dark in dark and high contrast, white in light) |
 | Accent | `--accent` (fills), `--accent-text` (ink), `--accent-soft` / `--accent-softer` (tints), `--accent-hover` |

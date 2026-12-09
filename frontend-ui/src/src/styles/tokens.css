@@ -35,6 +35,11 @@
   --bg-active:   color-mix(in srgb, #FFFFFF 9%, transparent);
   --bg-knob:     #FFFFFF;   /* switch thumb, every theme */
 
+  /* Ink on a caller-picked fill (a timeline color), chosen by the fill's
+     luminance, not by theme. Every theme. */
+  --ink-on-light: #000000;
+  --ink-on-dark:  #FFFFFF;
+
   /* ── Borders ─────────────────────────────────────────────────────────── */
   --border:        #262932;
   --border-strong: #353947;
