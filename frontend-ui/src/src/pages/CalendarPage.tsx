@@ -26,6 +26,7 @@ import { YearView } from '../components/calendar/YearView';
 import { DragShader, type DragState, type SelectRange } from '../components/calendar/DragShader';
 import { QuickCreatePopover, type QuickCreateAnchor } from '../components/calendar/QuickCreatePopover';
 import { SelectionBar } from '../components/calendar/SelectionBar';
+import { DayHeader } from '../components/calendar/DayHeader';
 import { TodayLineFreshness } from '../components/calendar/TodayLineFreshness';
 import {
   filterCounts as countFilters, keepThisWeek, localDay, occurrencesOf, occurrenceWithRow, type Occurrence,
@@ -80,11 +81,6 @@ const FC_VIEW: Record<string, string> = {
 };
 
 const PANEL_KEY = 'loom:panel:calendar';
-// Localized short weekday names indexed by day-of-week (0 = Sunday).
-// 2023-01-01 is a Sunday; local-midnight dates keep the label stable.
-const WEEKDAY_SHORT: string[] = Array.from({ length: 7 }, (_, i) =>
-  new Date(2023, 0, 1 + i).toLocaleDateString([], { weekday: 'short' }),
-);
 const EMPTY_DISMISS_KEY = 'loom_calendar_empty_dismissed';
 
 // Module-level cache of the deadline-chip threshold (days). Read once at module
@@ -1132,23 +1128,9 @@ export function CalendarPage() {
     <EventPill info={info} timelines={timelines} />
   ), [timelines]);
 
-  // Column headers: weekday small caps + day number (accent disc on today).
-  // Month view carries only the weekday.
-  const dayHeaderContent = useCallback((arg: DayHeaderContentArg) => {
-    // Use FC's day-of-week index, not `arg.date`: in month view the header
-    // dates are UTC-midnight, so formatting them locally shifts the label a
-    // day west of Greenwich (SAT above the Sunday column).
-    const dow = WEEKDAY_SHORT[arg.dow] ?? arg.text;
-    if (arg.view.type === 'dayGridMonth') {
-      return <span className={styles.colDow}>{dow}</span>;
-    }
-    return (
-      <>
-        <span className={[styles.colDow, arg.isToday ? styles.colDowToday : ''].join(' ')}>{dow}</span>
-        <span className={[styles.colNum, arg.isToday ? styles.colNumToday : ''].join(' ')}>{arg.date.getDate()}</span>
-      </>
-    );
-  }, []);
+  const dayHeaderContent = useCallback((arg: DayHeaderContentArg) => (
+    <DayHeader viewType={arg.view.type} dow={arg.dow} date={arg.date} isToday={arg.isToday} text={arg.text} textId={arg.textId} />
+  ), []);
 
   // ---- Bulk delete (SelectionBar / Delete key) ----
   // Acts on the selected dates: a one-off goes, a date of a series is skipped.
