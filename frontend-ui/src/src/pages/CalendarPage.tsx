@@ -647,9 +647,7 @@ export function CalendarPage() {
   // A series is one row; every count, dot and filter below works on its dates.
   // "This week" is judged per date, so it filters after expansion.
   const fcEvents = useMemo(() => {
-    const rowFilters = new Set(activeFilters);
-    rowFilters.delete('thisweek');
-    const inputs = buildFCEvents(events, timelines, hiddenTimelineIds, rowFilters);
+    const inputs = buildFCEvents(events, timelines, hiddenTimelineIds, activeFilters);
     return activeFilters.has('thisweek') ? keepThisWeek(inputs, new Date()) : inputs;
   }, [events, timelines, hiddenTimelineIds, activeFilters]);
   const visibleOccurrences = useMemo(() => occurrencesOf(fcEvents), [fcEvents]);

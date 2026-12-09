@@ -172,28 +172,22 @@ export function toFCEvents(event: Event, timelines: Calendar[]): EventInput[] {
   return results;
 }
 
-/** Convert all events to FullCalendar format, skipping hidden timelines. */
+/**
+ * Convert all events to FullCalendar format, skipping hidden timelines. The
+ * checklist and recurring filters judge the row; "this week" judges each date,
+ * so callers apply it to the result (calendar/occurrences keepThisWeek).
+ */
 export function buildFCEvents(
   events: Event[],
   timelines: Calendar[],
   hiddenIds: Set<number>,
   activeFilters: Set<string>,
 ): EventInput[] {
-  const now = new Date();
-  const weekStart = new Date(now);
-  weekStart.setDate(now.getDate() - now.getDay());
-  const weekEnd = new Date(weekStart);
-  weekEnd.setDate(weekStart.getDate() + 7);
-
   return events
     .filter(ev => !hiddenIds.has(ev.calendar_id))
     .filter(ev => {
       if (activeFilters.has('checklist') && !ev.checklist) return false;
       if (activeFilters.has('recurring') && !ev.is_recurring) return false;
-      if (activeFilters.has('thisweek')) {
-        const start = new Date(ev.start_time);
-        if (start < weekStart || start >= weekEnd) return false;
-      }
       return true;
     })
     .flatMap(ev => toFCEvents(ev, timelines));
@@ -226,15 +220,4 @@ export function getISOWeek(date: Date): string {
   const yearStart = new Date(Date.UTC(d.getUTCFullYear(), 0, 1));
   const week = Math.ceil(((d.getTime() - yearStart.getTime()) / 86_400_000 + 1) / 7);
   return `${d.getUTCFullYear()}-W${String(week).padStart(2, '0')}`;
-}
-
-/** Return the most recent Monday at midnight local time. */
-export function lastMonday(from: Date = new Date()): Date {
-  const d = new Date(from);
-  const dow = d.getDay(); // 0=Sun, 1=Mon, …
-  // days since last Monday (if today is Mon, go back 7 to get the *previous* Mon)
-  const daysBack = dow === 1 ? 7 : (dow + 6) % 7;
-  d.setDate(d.getDate() - daysBack);
-  d.setHours(0, 0, 0, 0);
-  return d;
 }
