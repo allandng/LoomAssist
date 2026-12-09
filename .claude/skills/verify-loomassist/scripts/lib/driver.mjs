@@ -627,6 +627,22 @@ async function runExpect(page, s, ctx) {
 }
 
 // ---------------------------------------------------------------- case and plan runners
+// Move the page's clock to another calendar day, keeping the time of day and letting it run.
+export function clockShiftMs(day, now = new Date()) {
+  if (!day) return 0;
+  const m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(day);
+  if (!m) throw new Error(`clock date must be YYYY-MM-DD, got ${day}`);
+  const target = new Date(Number(m[1]), Number(m[2]) - 1, Number(m[3]), now.getHours(), now.getMinutes(), now.getSeconds(), now.getMilliseconds());
+  return target.getTime() - now.getTime();
+}
+
+function clockShift(ms) {
+  return `(() => { const off = ${ms}; const D = Date;
+    function Shifted(...a) { if (!new.target) return new D(D.now() + off).toString(); return a.length ? new D(...a) : new D(D.now() + off); }
+    Shifted.prototype = D.prototype; Shifted.now = () => D.now() + off; Shifted.parse = D.parse; Shifted.UTC = D.UTC;
+    Object.defineProperty(Shifted, 'name', { value: 'Date' }); globalThis.Date = Shifted; })();`;
+}
+
 function storageSeed(local, session) {
   return `(() => { try { if (sessionStorage.getItem('__verify_seeded')) return; localStorage.clear(); sessionStorage.clear();
     const l = ${JSON.stringify(local)}, s = ${JSON.stringify(session)};
@@ -652,6 +668,8 @@ async function runCase(browser, plan, c, opts) {
     if (plan.reducedMotion) await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     const local = { ...(plan.storage ?? {}), ...(plan.themeKey ? { [plan.themeKey]: v.theme } : {}), ...(c.storage ?? {}) };
     await page.send('Page.addScriptToEvaluateOnNewDocument', { source: storageSeed(local, c.session ?? {}) });
+    const shift = clockShiftMs(opts.clockDate);
+    if (shift) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: clockShift(shift) });
     for (const r of c.routes ?? []) await page.addRoute(r);
 
     const steps = [...(c.path !== undefined && c.path !== null ? [{ goto: c.path }] : []), ...(c.steps ?? [])];
@@ -707,17 +725,17 @@ export function formatCase(e) {
 }
 
 // Run plans in one Chrome, one fresh browser context per case. Writes report.json and summary.txt.
-export async function runPlans(plans, { outDir, base, chromePath, headless = true, only, variants, profileDir, log = (s) => console.log(s) }) {
+export async function runPlans(plans, { outDir, base, chromePath, headless = true, only, variants, profileDir, clockDate, log = (s) => console.log(s) }) {
   const shotsDir = path.join(outDir, 'shots');
   mkdirSync(shotsDir, { recursive: true });
   const browser = await launchChrome({ chromePath, headless, profileDir: profileDir ?? path.join(os.tmpdir(), `verify-chrome-${process.pid}-${Date.now()}`) });
-  const report = { startedAt: new Date().toISOString(), base, chrome: browser.version, node: process.version, platform: process.platform, plans: [], cases: [] };
+  const report = { startedAt: new Date().toISOString(), base, clockDate: clockDate ?? null, chrome: browser.version, node: process.version, platform: process.platform, plans: [], cases: [] };
   try {
     for (const { file, plan } of plans) {
       report.plans.push(file);
       const caseBase = base ?? plan.base;
       for (const c of expandPlan(plan, { only, variants })) {
-        const e = await runCase(browser, plan, c, { base: caseBase, outDir, shotsDir });
+        const e = await runCase(browser, plan, c, { base: caseBase, outDir, shotsDir, clockDate });
         e.plan = path.basename(file);
         report.cases.push(e);
         log(formatCase(e));

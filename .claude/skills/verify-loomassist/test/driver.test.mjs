@@ -120,6 +120,22 @@ describe('evidence', () => {
   });
 });
 
+describe('clock date', () => {
+  it('moves the page clock to another day and keeps it running', async () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-clock-test-'));
+    try {
+      const plan = { cases: [{ name: 'clock', path: '/page2.html', steps: [
+        { expect: 'js', expr: "(() => { const d = new Date(); return d.getFullYear() === 2031 && d.getMonth() === 1 && d.getDate() === 3; })()", label: 'new Date() is on the clock date' },
+        { expect: 'js', expr: "new Date(Date.now()).toDateString() === 'Mon Feb 03 2031' && new Date(2020, 0, 1).getFullYear() === 2020", label: 'Date.now and explicit dates' },
+        { expect: 'js', expr: "new Date() instanceof Date && typeof Date() === 'string'", label: 'instanceof and Date() still work' },
+        { expect: 'js', expr: "(async () => { const a = Date.now(); await new Promise((r) => setTimeout(r, 120)); return Date.now() - a >= 100; })()", label: 'the clock runs' },
+      ] }] };
+      const r = await runPlans([{ file: 'clock', plan }], { outDir: dir, base: report.base, clockDate: '2031-02-03', log: () => {} });
+      assert.deepEqual(r.cases[0].checks.filter((k) => k.status !== 'pass'), []);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
 describe('parseKey', () => {
   it('maps combos to the key, code and modifiers Chrome expects', () => {
     assert.deepEqual(parseKey('Ctrl+K'), { key: 'k', code: 'KeyK', vk: 75, text: undefined, modifiers: 2 });

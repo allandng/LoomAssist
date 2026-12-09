@@ -1,0 +1,107 @@
+// The CLI's pure parts and its refusals, without launching the app.
+import assert from 'node:assert/strict';
+import { spawnSync } from 'node:child_process';
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { describe, it } from 'node:test';
+import { lintFeatures, lintPlan } from '../scripts/lib/lint.mjs';
+import { fillVars, weekVars } from '../scripts/verify.mjs';
+
+const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'verify.mjs');
+const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, TEMP: os.tmpdir() } });
+
+describe('seeded week variables', () => {
+  it('name the Monday to Sunday that holds the seed day', () => {
+    assert.deepEqual(weekVars('2026-12-09'), {
+      TODAY: '2026-12-09', MON: '2026-12-07', TUE: '2026-12-08', WED: '2026-12-09', THU: '2026-12-10', FRI: '2026-12-11', SAT: '2026-12-12', SUN: '2026-12-13',
+    });
+    assert.equal(weekVars('2026-12-13').MON, '2026-12-07', 'Sunday belongs to the week before it');
+    assert.equal(weekVars('2026-12-07').SUN, '2026-12-13');
+    assert.equal(weekVars('2027-01-01').MON, '2026-12-28', 'across a year end');
+  });
+  it('fill plan strings and refuse unknown names', () => {
+    const vars = weekVars('2026-12-09');
+    assert.deepEqual(fillVars({ steps: [{ expect: 'visible', target: { css: 'td[data-date="{{TUE}}"]' } }] }, vars),
+      { steps: [{ expect: 'visible', target: { css: 'td[data-date="2026-12-08"]' } }] });
+    assert.throws(() => fillVars('{{NEXT_WEEK}}', vars), /unknown plan variable \{\{NEXT_WEEK\}\}/);
+  });
+});
+
+describe('lint', () => {
+  it('accepts a well-formed plan and collects its ids', () => {
+    const r = lintPlan('ok', { cases: [{ name: 'home', path: '/home', steps: [
+      { click: { role: 'button', name: '/^New event/' } },
+      { expect: 'contrast', target: { role: 'button', name: '/^New event/' }, ids: ['HO5'], label: 'label readable' },
+    ] }] });
+    assert.deepEqual(r.problems, []);
+    assert.deepEqual([...r.ids.keys()], ['HO5']);
+  });
+  it('names each mistake', () => {
+    const r = lintPlan('bad', { cases: [
+      { name: 'Bad Name', steps: [
+        { clik: { role: 'button' } },
+        { expect: 'visibel', target: { role: 'button' }, label: 'x' },
+        { expect: 'visible', target: { role: 'button', nmae: 'x' }, label: 'y' },
+        { expect: 'contrast', target: { css: 'p' }, ids: ['P0-1'], label: 'z' },
+        { expect: 'visible', target: { css: 'p' } },
+        { press: 'Hyper+x' },
+        { goto: '/calendar?d={{NEXTWEEK}}' },
+      ] },
+      { name: 'dup', variants: 'nope', steps: [] },
+      { name: 'dup', steps: [] },
+    ] });
+    const text = r.problems.join('\n');
+    for (const want of [/case name must be lowercase/, /needs exactly one action/, /unknown key "clik"/, /unknown expect "visibel"/, /unknown locator key "nmae"/,
+      /"P0-1" is not a punch-list id/, /expect needs a label/, /unknown modifier/, /unknown variable \{\{NEXTWEEK\}\}/, /unknown variant set "nope"/, /duplicate case name/]) {
+      assert.match(text, want);
+    }
+  });
+  it('cross-checks the feature map against the plans', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-lint-test-'));
+    try {
+      const features = path.join(dir, 'features');
+      mkdirSync(features);
+      writeFileSync(path.join(features, 'README.md'), '# Map\n\nIndex.\n\n- [Home](./home.md)\n');
+      writeFileSync(path.join(features, 'home.md'), '# Home\n\nThe landing page.\n\n## Sub-features\n\n- `HO5` label\n- `HO9` not checked\n\n## How to get to it (user POV)\n\n- x\n\n## Driving it with verify-loomassist\n\n- case `home-screen` and case `missing-case`\n\n## Gotchas\n\n- y\n');
+      writeFileSync(path.join(features, 'tasks.md'), '# Tasks\n\nBoard.\n\n## Sub-features\n\n## Gotchas\n');
+      const r = lintFeatures(features, new Map([['HO5', ['p/home-screen']], ['TA2', ['p/tasks-screen']]]), new Set(['home-screen']));
+      const text = r.problems.join('\n');
+      assert.match(text, /names case `missing-case`/);
+      assert.match(text, /HO9 is listed in features\/home\.md but no plan check carries it/);
+      assert.match(text, /TA2 is checked in p\/tasks-screen but no feature file lists it/);
+      assert.match(text, /features\/tasks\.md: H2s must be exactly/);
+      assert.match(text, /does not link \.\/tasks\.md/);
+      assert.doesNotMatch(text, /HO5/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+});
+
+describe('cli', () => {
+  it('prints help and exits 0', () => {
+    const r = run('--help');
+    assert.equal(r.status, 0);
+    assert.match(r.stdout, /usage: node verify\.mjs <command>/);
+  });
+  it('rejects an unknown command or option with exit 2', () => {
+    assert.equal(run('launch').status, 2);
+    assert.equal(run('run', '--colour').status, 2);
+  });
+  it('refuses to run or stop a run that does not exist', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-cli-test-'));
+    try {
+      const r = run('run', '--run-dir', dir);
+      assert.equal(r.status, 2);
+      assert.match(r.stderr, /nothing is running\. Run "up" first/);
+      const d = run('down', '--run-dir', dir);
+      assert.equal(d.status, 0);
+      assert.match(d.stdout, /DOWN: done/);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
+  it('rejects a malformed seed day before touching anything', () => {
+    const r = run('up', '--seed-today', '2026-13-40', '--run-dir', path.join(os.tmpdir(), 'verify-never-created'));
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /--seed-today must be YYYY-MM-DD/);
+  });
+});
