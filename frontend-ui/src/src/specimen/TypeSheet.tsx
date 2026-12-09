@@ -129,9 +129,9 @@ export function TypeSheet() {
         </section>
 
         <section className={s.block} aria-label="Mono">
-          <span className={s.label}>Mono face, for times and key hints</span>
-          <span className={s.mono} style={{ fontSize: v('--text-sm') }}>09:00 to 10:15 · Wed, Dec 9 · {modKey}+K</span>
-          <span className={s.mono} style={{ fontSize: v('--text-base') }}>Focus 25:00 · Break 05:00</span>
+          <span className={s.label}>Mono face, for strings a machine reads. Times, counts and key hints use the sans</span>
+          <span className={s.mono} style={{ fontSize: v('--text-sm') }}>--accent-text · loom-backup.sqlite3 · 127.0.0.1:8000</span>
+          <span className={s.mono} style={{ fontSize: v('--text-base') }}>Pairing code 482 913</span>
         </section>
       </div>
 
@@ -160,7 +160,7 @@ export function TypeSheet() {
           {TEXT_STEPS.slice(-3).map(step => (
             <div key={step} className={s.roleLine} data-token={step}>
               <span className={s.token}>{step}</span>
-              <div className={s.roleSamples} style={{ fontSize: v(step), fontWeight: (STEP_SET[step] ?? BODY_SET).weight }}>
+              <div className={s.roleSamples} style={{ fontSize: v(step) }}>
                 <span className={ROLES.display.className}>Wednesday, December 9</span>
                 <span className={ROLES.display.className}>Courses</span>
               </div>

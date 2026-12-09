@@ -98,6 +98,8 @@ describe('specimen sheets', () => {
     expect(role('reading')).toHaveTextContent('var(--font-reading, var(--font-sans))');
     expect(steps('reading')).toEqual(['--text-base', bySize[bySize.indexOf('--text-base') + 1]]);
     expect(role('reading')).toHaveTextContent(/Łukasz.*Zoë.*Río.*Győr/);
+    // The product sets the display face at 400; no inline weight may override it here.
+    expect([...role('display').querySelectorAll<HTMLElement>('[style]')].map(e => e.style.fontWeight).filter(Boolean)).toEqual([]);
   });
 
   it('the form sheet lists control and row heights under their own heading, not under spacing', () => {

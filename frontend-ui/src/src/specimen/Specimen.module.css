@@ -79,7 +79,8 @@
 .roleName { font-size: var(--text-sm); font-weight: 600; color: var(--text-main); }
 .roleLine { display: grid; grid-template-columns: calc(var(--space-8) * 3) minmax(0, 1fr); gap: var(--space-4); align-items: baseline; }
 .roleSamples { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-7); line-height: var(--leading-tight); color: var(--text-main); }
-.roleDisplay { font-family: var(--font-display, var(--font-sans)); white-space: nowrap; }
+/* The display face is set at 400 wherever the product uses it. */
+.roleDisplay { font-family: var(--font-display, var(--font-sans)); font-weight: 400; white-space: nowrap; }
 .roleNumeric { font-family: var(--font-numeric, var(--font-mono)); font-variant-numeric: tabular-nums; white-space: nowrap; }
 .roleReading { margin: 0; max-width: var(--sheet-w); font-family: var(--font-reading, var(--font-sans)); line-height: var(--leading-body); color: var(--text-main); }
 .readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-7); }
@@ -153,7 +154,7 @@
 .listRow { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); font-size: var(--text-base); color: var(--text-main); }
 .listRow:first-child { border-top: none; }
 .listTitle { flex: 1; min-width: 0; }
-.listTime { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-muted); }
+.listTime { font-family: var(--font-numeric); font-size: var(--text-sm); color: var(--text-muted); }
 .ringValue { font-size: var(--text-md); font-weight: 600; color: var(--text-main); }
 .cardText { margin: 0; font-size: var(--text-base); color: var(--text-muted); line-height: var(--leading-body); }
 .glyphs { display: flex; flex-wrap: wrap; gap: var(--space-4); color: var(--text-muted); }
