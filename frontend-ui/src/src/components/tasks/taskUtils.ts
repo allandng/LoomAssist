@@ -229,6 +229,7 @@ export function groupTasks(
     id: String(tl.id), label: tl.name, color: tl.color,
     tasks: byTimeline.get(tl.id) ?? [], preset: { calendar_id: tl.id },
   }));
-  groups.push({ id: NO_TIMELINE_GROUP, label: 'No timeline', color: null, tasks: orphans, preset: {} });
-  return groups;
+  // Plain tasks have no event, so most tasks land here: lead with it when it has any.
+  const none: TaskGroup = { id: NO_TIMELINE_GROUP, label: 'No timeline', color: null, tasks: orphans, preset: {} };
+  return orphans.length > 0 ? [none, ...groups] : [...groups, none];
 }

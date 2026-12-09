@@ -82,7 +82,7 @@
 
 .column,
 .skeletonCol {
-  flex: 0 0 calc(var(--space-8) * 6);
+  flex: 1 0 calc(var(--space-8) * 5);
   display: flex;
   flex-direction: column;
   background: var(--bg-panel);
