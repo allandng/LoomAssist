@@ -22,6 +22,8 @@ export function SyllabusModal({ onSaved }: SyllabusModalProps) {
   const ids = useId();
   const [file, setFile] = useState<File | null>(null);
   const [events, setEvents] = useState<SyllabusEvent[] | null>(null);
+  // Back returns to the file step but keeps the scan, so Continue is instant.
+  const [reviewing, setReviewing] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(false);
   const [saving, setSaving] = useState(false);
@@ -36,6 +38,7 @@ export function SyllabusModal({ onSaved }: SyllabusModalProps) {
     if (!/\.pdf$/i.test(f.name)) { setError('Choose a PDF syllabus.'); return; }
     setError(null);
     setFile(f);
+    setEvents(null); // a different file needs a fresh scan
   }
 
   async function handleScan() {
@@ -51,6 +54,7 @@ export function SyllabusModal({ onSaved }: SyllabusModalProps) {
       }
       setEvents(result);
       setSelected(new Set(result.map((_, i) => i)));
+      setReviewing(true);
     } catch {
       setError('Could not read that file. Check that it is a text PDF, not a scan.');
     } finally {
@@ -97,16 +101,18 @@ export function SyllabusModal({ onSaved }: SyllabusModalProps) {
     </Field>
   );
 
+  const review = reviewing ? events : null;
+
   return (
     <ModalShell
       title="Scan a syllabus"
-      subtitle={events ? `${events.length} dated item${events.length !== 1 ? 's' : ''} found in ${file?.name ?? 'the file'}` : 'Pull deadlines and exams out of a PDF'}
+      subtitle={review ? `${review.length} dated item${review.length !== 1 ? 's' : ''} found in ${file?.name ?? 'the file'}` : 'Pull deadlines and exams out of a PDF'}
       size="md"
       onClose={close}
       confirmOnClose={!!events}
     >
       <ModalStack>
-        {!events && (
+        {!review && (
           <>
             <label
               className={[styles.dropZone, dragOver ? styles.dropZoneActive : '', file ? styles.dropZoneHasFile : ''].join(' ')}
@@ -138,17 +144,17 @@ export function SyllabusModal({ onSaved }: SyllabusModalProps) {
           </>
         )}
 
-        {events && (
+        {review && (
           <>
             <div className={styles.tableHead}>
-              <span className={styles.tableTitle}>{selected.size} of {events.length} selected</span>
+              <span className={styles.tableTitle}>{selected.size} of {review.length} selected</span>
               <div className={styles.tableActions}>
-                <Button variant="subtle" size="sm" onClick={() => setSelected(new Set(events.map((_, i) => i)))}>Select all</Button>
+                <Button variant="subtle" size="sm" onClick={() => setSelected(new Set(review.map((_, i) => i)))}>Select all</Button>
                 <Button variant="subtle" size="sm" onClick={() => setSelected(new Set())}>Clear</Button>
               </div>
             </div>
             <div className={styles.rows} role="list" aria-label="Extracted events">
-              {events.map((ev, i) => {
+              {review.map((ev, i) => {
                 const on = selected.has(i);
                 return (
                   <div key={i} role="listitem" className={[styles.rowItem, on ? '' : styles.rowOff].join(' ')}>
@@ -164,16 +170,20 @@ export function SyllabusModal({ onSaved }: SyllabusModalProps) {
           </>
         )}
 
-        {error && <ModalNotice tone={events ? 'error' : 'warning'} icon={<Icon d={Icons.alertCircle} size={13} />}>{error}</ModalNotice>}
+        {error && <ModalNotice tone={review ? 'error' : 'warning'} icon={<Icon d={Icons.alertCircle} size={13} />}>{error}</ModalNotice>}
       </ModalStack>
 
-      <ModalFooter left={events ? <Button variant="ghost" icon={Icons.arrowLeft} onClick={() => { setEvents(null); setError(null); }}>Back</Button> : undefined}>
-        {!events ? (
+      <ModalFooter left={review ? <Button variant="ghost" icon={Icons.arrowLeft} onClick={() => { setReviewing(false); setError(null); }}>Back</Button> : undefined}>
+        {!review ? (
           <>
             <Button variant="ghost" onClick={close}>Cancel</Button>
-            <Button variant="primary" icon={Icons.sparkles} onClick={() => { void handleScan(); }} disabled={!file} loading={loading}>
-              {loading ? 'Scanning' : 'Scan'}
-            </Button>
+            {events ? (
+              <Button variant="primary" icon={Icons.arrowRight} onClick={() => setReviewing(true)}>Continue</Button>
+            ) : (
+              <Button variant="primary" icon={Icons.sparkles} onClick={() => { void handleScan(); }} disabled={!file} loading={loading}>
+                {loading ? 'Scanning' : 'Scan'}
+              </Button>
+            )}
           </>
         ) : (
           <>
