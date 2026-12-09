@@ -7,6 +7,7 @@ import { APP_VERSION, REPO_URL, ISSUES_URL, LICENSE } from '../../lib/version';
 import { errMessage, openExternal, platformLabel } from './util';
 import { modLabel } from '../../lib/platform';
 import styles from './settings.module.css';
+import { settingsSectionId } from './settingsHash';
 
 /** Settings → Advanced + About. */
 export function AboutSection() {
@@ -26,7 +27,7 @@ export function AboutSection() {
   }
 
   return (
-    <div className={styles.stackLg} id="advanced">
+    <div className={styles.stackLg} id={settingsSectionId('advanced')}>
       <Card as="section" aria-labelledby="settings-advanced-title">
         <CardHeader title={<span id="settings-advanced-title">Advanced</span>} description="Maintenance tasks you rarely need." />
         <CardBody>
@@ -46,7 +47,7 @@ export function AboutSection() {
         </CardBody>
       </Card>
 
-      <Card as="section" id="about" aria-labelledby="settings-about-title">
+      <Card as="section" id={settingsSectionId('about')} aria-labelledby="settings-about-title">
         <CardHeader title={<span id="settings-about-title">About LoomAssist</span>} description="A local-first planner. Your data and AI inference stay on this device." />
         <CardBody>
           <Row label="Version"><Badge tone="neutral"><span className={styles.mono}>{APP_VERSION}</span></Badge></Row>

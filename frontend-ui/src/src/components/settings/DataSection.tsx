@@ -7,6 +7,7 @@ import {
 import { useNotifications } from '../../store/notifications';
 import { downloadBlob, errMessage, todayStamp } from './util';
 import styles from './settings.module.css';
+import { settingsSectionId } from './settingsHash';
 
 /** Settings → Data & backup: one backup flow (plain or encrypted), restore, logs. */
 export function DataSection() {
@@ -123,7 +124,7 @@ export function DataSection() {
   }
 
   return (
-    <div className={styles.stackLg} id="data">
+    <div className={styles.stackLg} id={settingsSectionId('data')}>
       <Card as="section" aria-labelledby="settings-backup-title">
         <CardHeader
           title={<span id="settings-backup-title">Data &amp; backup</span>}
@@ -178,7 +179,7 @@ export function DataSection() {
         </CardBody>
       </Card>
 
-      <Card as="section" id="logs" aria-labelledby="settings-logs-title">
+      <Card as="section" id={settingsSectionId('logs')} aria-labelledby="settings-logs-title">
         <CardHeader
           title={<span id="settings-logs-title">Logs</span>}
           description="Diagnostics written by the app. Useful when reporting a problem."

@@ -3,7 +3,7 @@
 // out of view.
 
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { scrollToSettingsHash } from '../settingsHash';
+import { scrollToSettingsHash, settingsSectionId } from '../settingsHash';
 
 function rect(top: number): DOMRect {
   return { top, bottom: top + 10, left: 0, right: 0, width: 0, height: 10, x: 0, y: top, toJSON: () => ({}) } as DOMRect;
@@ -23,7 +23,7 @@ describe('scrollToSettingsHash', () => {
     const scroller = document.createElement('div');
     scroller.style.overflowY = 'auto';
     const section = document.createElement('section');
-    section.id = 'data';
+    section.id = settingsSectionId('data');
     scroller.appendChild(section);
     document.body.appendChild(scroller);
 

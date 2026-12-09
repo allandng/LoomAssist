@@ -22,6 +22,15 @@ export function resolveSettingsHash(hash: string): string {
   return HASH_ALIASES[h] ?? h;
 }
 
+/**
+ * The element id of the section a hash names. It never equals the hash: on a
+ * fresh load the browser scrolls to an element whose id matches the hash, and
+ * that scroll moves the document too, hiding the top bar.
+ */
+export function settingsSectionId(hash: string): string {
+  return `settings-${resolveSettingsHash(hash)}`;
+}
+
 /** Gap left above a section after scrolling to it (--space-6). */
 const SCROLL_GAP = 24;
 
@@ -38,8 +47,7 @@ function scrollParent(el: HTMLElement): HTMLElement | null {
  * every ancestor, including the app frame, which hid the top bar.
  */
 export function scrollToSettingsHash(hash: string): void {
-  const id = resolveSettingsHash(hash);
-  const el = id ? document.getElementById(id) : null;
+  const el = document.getElementById(settingsSectionId(hash));
   const scroller = el && scrollParent(el);
   if (!el || !scroller) return;
   const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - SCROLL_GAP;

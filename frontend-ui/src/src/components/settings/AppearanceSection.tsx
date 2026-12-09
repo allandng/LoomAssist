@@ -3,6 +3,7 @@ import { Card, CardHeader, CardBody, Row, Segmented, Switch, Input } from '../ui
 import { loadSleepWindowPrefs, saveSleepWindowPrefs } from '../../lib/sleepWindow';
 import { applyTheme, readTheme, THEME_CHANGED_EVENT, type Theme } from '../../lib/theme';
 import styles from './settings.module.css';
+import { settingsSectionId } from './settingsHash';
 
 function readBool(key: string, fallback: boolean): boolean {
   const v = localStorage.getItem(key);
@@ -51,7 +52,7 @@ export function AppearanceSection() {
   }
 
   return (
-    <Card as="section" id="appearance" aria-labelledby="settings-appearance-title">
+    <Card as="section" id={settingsSectionId('appearance')} aria-labelledby="settings-appearance-title">
       <CardHeader title={<span id="settings-appearance-title">Appearance</span>} description="Theme, type and how the calendar grid is drawn on this device." />
       <CardBody>
         <Row label="Theme" description="Dark is the default. High contrast meets WCAG AAA for body text.">

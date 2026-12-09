@@ -14,13 +14,14 @@ import { CloudSyncSection } from './CloudSyncSection';
 import { errMessage } from './util';
 import { relativeTime } from '../../lib/time';
 import styles from './settings.module.css';
+import { settingsSectionId } from './settingsHash';
 
 /** Settings → Sync: nearby devices, the encrypted cloud vault and read-only iCal feeds. */
 export function SyncSection() {
   return (
-    <div className={styles.stackLg} id="sync">
+    <div className={styles.stackLg} id={settingsSectionId('sync')}>
       <LanSyncCard />
-      <Card as="section" id="cloud-sync" aria-labelledby="settings-cloud-title">
+      <Card as="section" id={settingsSectionId('cloud-sync')} aria-labelledby="settings-cloud-title">
         <CardHeader
           title={<span id="settings-cloud-title">Encrypted cloud vault</span>}
           description="Sync events and tasks between your own devices through an end-to-end encrypted vault (AES-256-GCM). The server only ever stores ciphertext; the password never leaves this device."
@@ -108,7 +109,7 @@ function LanSyncCard() {
   const empty = peers !== null && peers.length === 0 && discovered.length === 0 && !pairInfo;
 
   return (
-    <Card as="section" id="lan-sync" flush aria-labelledby="settings-lan-title">
+    <Card as="section" id={settingsSectionId('lan-sync')} flush aria-labelledby="settings-lan-title">
       <CardHeader
         title={<span id="settings-lan-title">Nearby devices</span>}
         description="Sync directly with another device running LoomAssist on the same network. Nothing leaves your network."
@@ -301,7 +302,7 @@ function SubscriptionsCard() {
   }
 
   return (
-    <Card as="section" id="subscriptions" flush aria-labelledby="settings-subs-title">
+    <Card as="section" id={settingsSectionId('subscriptions')} flush aria-labelledby="settings-subs-title">
       <CardHeader
         title={<span id="settings-subs-title">Calendar subscriptions</span>}
         description="Follow public .ics feeds read-only. Events land in the timeline you choose and refresh on a schedule."

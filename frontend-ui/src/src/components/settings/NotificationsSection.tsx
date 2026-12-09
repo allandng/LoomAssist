@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Card, CardHeader, CardBody, Row, Switch, Badge, Button } from '../ui';
 import styles from './settings.module.css';
+import { settingsSectionId } from './settingsHash';
 
 function useLocalToggle(key: string, fallback: boolean): [boolean, (next: boolean) => void] {
   const [value, setValue] = useState<boolean>(() => {
@@ -50,7 +51,7 @@ export function NotificationsSection() {
   })();
 
   return (
-    <Card as="section" id="notifications" aria-labelledby="settings-notifications-title">
+    <Card as="section" id={settingsSectionId('notifications')} aria-labelledby="settings-notifications-title">
       <CardHeader title={<span id="settings-notifications-title">Notifications</span>} description="Reminders and alerts on this device. Nothing here is sent anywhere." />
       <CardBody>
         <Row label="Event reminders" description="Notify before events that have a reminder set, in the app and through the system.">

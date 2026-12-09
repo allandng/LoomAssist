@@ -5,6 +5,7 @@ import {
   type KeybindAction, type KeybindDef, type KeybindContext,
 } from '../../lib/keybindConfig';
 import styles from './settings.module.css';
+import { settingsSectionId } from './settingsHash';
 
 const CONTEXTS: KeybindContext[] = ['Global', 'Calendar'];
 const ALL_ACTIONS = Object.keys(KEYBIND_DEFAULTS) as KeybindAction[];
@@ -82,7 +83,7 @@ export function KeyboardSection() {
   }
 
   return (
-    <Card as="section" id="keybindings" flush aria-labelledby="settings-keyboard-title">
+    <Card as="section" id={settingsSectionId('keybindings')} flush aria-labelledby="settings-keyboard-title">
       <CardHeader
         title={<span id="settings-keyboard-title">Keyboard shortcuts</span>}
         description="Choose Change, then press the new key combination. Escape cancels."

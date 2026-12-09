@@ -6,7 +6,3 @@
   gap: var(--space-6);
   padding-bottom: var(--space-8);
 }
-
-/* Deep links land with breathing room under the top of the scroll area. */
-.sections > * { scroll-margin-top: var(--space-5); }
-.sections :global([id]) { scroll-margin-top: var(--space-5); }
