@@ -73,7 +73,15 @@ function loadPlans(names) {
   const all = readdirSync(dir).filter((f) => f.endsWith('.json')).map((f) => f.replace(/\.json$/, ''));
   const pick = names ? names.split(',').map((s) => s.trim()) : all;
   for (const n of pick) if (!all.includes(n)) throw new Error(`no plan "${n}" in ${dir}. Plans: ${all.join(', ')}`);
-  return pick.map((n) => ({ file: path.join(dir, `${n}.json`), plan: JSON.parse(readFileSync(path.join(dir, `${n}.json`), 'utf8')) }));
+  const loaded = pick.map((n) => ({ file: path.join(dir, `${n}.json`), plan: JSON.parse(readFileSync(path.join(dir, `${n}.json`), 'utf8')) }));
+  // Without --plans, a plan's "order" decides: read-only screens run before the flows that change data.
+  return names ? loaded : loaded.sort((a, b) => (a.plan.order ?? 99) - (b.plan.order ?? 99) || a.file.localeCompare(b.file));
+}
+
+// The real today, except on a Sunday. The seed lays out Monday to Sunday, the calendar shows Sunday to
+// Saturday, so on a Sunday the calendar would open on the week after the seeded Monday.
+export function defaultSeedDay(now = new Date()) {
+  return localDate(now.getDay() === 0 ? new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1) : now);
 }
 
 function checkSeedToday(v) {
@@ -105,7 +113,7 @@ async function cmdDoctor() {
 async function cmdUp() {
   const repo = path.resolve(opt.repo ?? defaultRepo);
   const python = findPython(repo, opt.python);
-  const seedToday = checkSeedToday(opt['seed-today'] ?? localDate());
+  const seedToday = checkSeedToday(opt['seed-today'] ?? defaultSeedDay());
   const backendOnly = !!opt['backend-only'];
   const pre = await doctor({ repo, python, services: loomServices({ repo, python, env: {} }).filter((s) => !backendOnly || s.name === 'backend') });
   const bad = pre.filter((r) => r.status !== 'ok' && !(backendOnly && /frontend deps|chrome/.test(r.name)));
@@ -119,6 +127,8 @@ async function cmdUp() {
   const vars = weekVars(seedToday);
   console.log(`run dir    ${runDir}`);
   console.log(`seed today ${seedToday} (week ${vars.MON} to ${vars.SUN})`);
+  if (!opt['seed-today'] && seedToday !== localDate()) console.log('note       today is a Sunday, so the seed day is Saturday: the calendar week starts on Sunday and would not show the seeded Monday');
+  if (seedToday === vars.SUN) console.log('WARN: the seed day is a Sunday. The calendar week starts on Sunday, so week checks miss the seeded Monday. Pass --seed-today with a weekday.');
   console.log(`temp db    ${env.LOOM_DB_PATH}`);
   console.log(`real db    ${realDb} (hashed, never opened)`);
   const state = await up({

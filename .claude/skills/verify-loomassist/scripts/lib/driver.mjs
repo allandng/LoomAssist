@@ -406,10 +406,12 @@ async function target(page, loc, timeout) {
   return found[0];
 }
 
-async function clickAt(page, loc, { button = 'left', count = 1 }, timeout) {
+// "through" clicks the element's spot even when another element covers it, the way a user clicks a
+// calendar slot that sits under the day columns. The covering element gets the event.
+async function clickAt(page, loc, { button = 'left', count = 1, through = false }, timeout) {
   const id = await target(page, loc, timeout);
   const pt = await page.pointFor(id);
-  if (pt.error) throw new Error(`cannot click ${describeLocator(loc)}: ${pt.error}`);
+  if (pt.error && !(through && pt.x !== undefined)) throw new Error(`cannot click ${describeLocator(loc)}: ${pt.error}`);
   await page.mouse('mouseMoved', pt.x, pt.y);
   for (let i = 1; i <= count; i++) {
     await page.mouse('mousePressed', pt.x, pt.y, { button, buttons: button === 'left' ? 1 : 2, clickCount: i });
@@ -425,12 +427,13 @@ async function runAction(page, s, ctx) {
     const r = await page.send('Page.navigate', { url });
     if (r.errorText) throw new Error(`navigation to ${url} failed: ${r.errorText}`);
     await loaded;
-    await page.idle();
+    // "after" caps the wait for the network to go quiet, so a check can see a held request's loading state.
+    await page.idle(400, s.after ?? 10000);
     await sleep(s.settle ?? ctx.plan.settle ?? 300);
     return;
   }
-  if ('click' in s) await clickAt(page, s.click, { button: 'left', count: 1 }, t);
-  else if ('dblclick' in s) await clickAt(page, s.dblclick, { button: 'left', count: 2 }, t);
+  if ('click' in s) await clickAt(page, s.click, { button: 'left', count: 1, through: s.through }, t);
+  else if ('dblclick' in s) await clickAt(page, s.dblclick, { button: 'left', count: 2, through: s.through }, t);
   else if ('rightclick' in s) await clickAt(page, s.rightclick, { button: 'right', count: 1 }, t);
   else if ('hover' in s) {
     const pt = await page.pointFor(await target(page, s.hover, t));
@@ -665,6 +668,7 @@ async function runCase(browser, plan, c, opts) {
     for (const d of ['Page', 'Runtime', 'Network', 'DOM', 'Accessibility']) await page.send(`${d}.enable`);
     await page.send('Emulation.setDeviceMetricsOverride', { width: v.width, height: v.height, deviceScaleFactor: 1, mobile: false });
     await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
+    await page.send('Emulation.setLocaleOverride', { locale: plan.locale ?? 'en-US' });
     if (plan.reducedMotion) await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
     const local = { ...(plan.storage ?? {}), ...(plan.themeKey ? { [plan.themeKey]: v.theme } : {}), ...(c.storage ?? {}) };
     await page.send('Page.addScriptToEvaluateOnNewDocument', { source: storageSeed(local, c.session ?? {}) });

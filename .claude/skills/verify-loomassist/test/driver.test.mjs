@@ -43,6 +43,12 @@ describe('actions', () => {
     assert.equal(check(c.id, 'a failed route reaches the page').status, 'pass');
     assert.equal(c.checks.find((k) => k.kind === 'network').status, 'pass');
   });
+  it('goto with after leaves a held request loading, and pages run in en-US', () => {
+    const c = byId('loading-state@dark@1280x820');
+    assert.equal(c.status, 'pass', JSON.stringify(c.checks.filter((k) => k.status !== 'pass')));
+    assert.equal(check(c.id, 'a held request is still loading after goto').status, 'pass');
+    assert.equal(check(c.id, 'pages run in en-US').status, 'pass');
+  });
   it('an action whose target never appears stops the case with an error', () => {
     const c = byId('action-error@dark@1280x820');
     assert.equal(c.status, 'error');
@@ -112,11 +118,11 @@ describe('variants', () => {
 describe('evidence', () => {
   it('writes report.json, summary.txt and a screenshot per case', () => {
     const saved = JSON.parse(readFileSync(path.join(outDir, 'report.json'), 'utf8'));
-    assert.equal(saved.cases.length, 8);
+    assert.equal(saved.cases.length, 9);
     assert.equal(saved.result, 'FAIL');
     for (const c of saved.cases) assert.ok(existsSync(path.join(outDir, c.screenshots.at(-1))), `screenshot for ${c.id}`);
     const summary = readFileSync(path.join(outDir, 'summary.txt'), 'utf8');
-    assert.match(summary, /failing ids: P0-1\nunchecked ids \(their case stopped early\): P1-9\nRESULT: FAIL {2}cases 6\/8 passed \(1 failed, 1 errors\)/);
+    assert.match(summary, /failing ids: P0-1\nunchecked ids \(their case stopped early\): P1-9\nRESULT: FAIL {2}cases 7\/9 passed \(1 failed, 1 errors\)/);
   });
 });
 

@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { describe, it } from 'node:test';
 import { lintFeatures, lintPlan } from '../scripts/lib/lint.mjs';
-import { fillVars, weekVars } from '../scripts/verify.mjs';
+import { defaultSeedDay, fillVars, weekVars } from '../scripts/verify.mjs';
 
 const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'verify.mjs');
 const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, TEMP: os.tmpdir() } });
@@ -26,6 +26,11 @@ describe('seeded week variables', () => {
     assert.deepEqual(fillVars({ steps: [{ expect: 'visible', target: { css: 'td[data-date="{{TUE}}"]' } }] }, vars),
       { steps: [{ expect: 'visible', target: { css: 'td[data-date="2026-12-08"]' } }] });
     assert.throws(() => fillVars('{{NEXT_WEEK}}', vars), /unknown plan variable \{\{NEXT_WEEK\}\}/);
+  });
+  it('default the seed day to today, or Saturday when today is a Sunday', () => {
+    assert.equal(defaultSeedDay(new Date(2026, 11, 9, 15)), '2026-12-09');
+    assert.equal(defaultSeedDay(new Date(2026, 11, 13, 15)), '2026-12-12', 'a Sunday falls back to the Saturday of the seeded week');
+    assert.equal(defaultSeedDay(new Date(2026, 10, 1, 0, 5)), '2026-10-31', 'across a month start');
   });
 });
 

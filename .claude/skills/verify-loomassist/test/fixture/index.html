@@ -21,6 +21,7 @@
   #far { position: absolute; top: 2400px; }
   #under { position: absolute; left: 910px; top: 310px; }
   #overlay { position: fixed; left: 900px; top: 300px; width: 300px; height: 50px; background: #00f; }
+  #lane, #cover { position: absolute; left: 1000px; top: 120px; width: 120px; height: 30px; }
   #dragbox { position: absolute; left: 600px; top: 120px; width: 60px; height: 40px; background: #eee; touch-action: none; }
   #pill { position: absolute; left: 700px; top: 420px; width: 80px; height: 30px; background: #ddd; }
   #dropzone { position: absolute; left: 700px; top: 500px; width: 160px; height: 50px; border: 1px dashed #000; }
@@ -58,7 +59,7 @@
 </section>
 <section>
   <button id="fetch-404">Load missing</button>
-  <button id="fetch-data">Load data</button> <span id="data-out"></span>
+  <button id="fetch-data">Load data</button> <span id="data-out"></span> <span id="locale-out"></span>
   <button id="post">Save</button> <span id="post-out"></span>
   <button id="log-error">Log error</button>
   <a href="/page2.html">Next page</a>
@@ -71,6 +72,8 @@
 <div id="dropzone">Drop here</div> <span id="drop-out"></span>
 <div id="under">Under overlay</div>
 <div id="overlay"></div>
+<div id="lane">Lane</div>
+<div id="cover"></div>
 <div id="far">Far below</div>
 <div role="dialog" aria-label="Palette" hidden>
   <input aria-label="Query">
@@ -101,14 +104,19 @@
     }
   });
   document.getElementById('fetch-404').addEventListener('click', () => fetch('/missing').catch(() => {}));
-  document.getElementById('fetch-data').addEventListener('click', async () => {
+  const loadData = async () => {
     try { const r = await fetch('/api/data'); document.getElementById('data-out').textContent = 'data ' + (await r.json()).n; }
     catch { document.getElementById('data-out').textContent = 'data failed'; }
-  });
+  };
+  document.getElementById('fetch-data').addEventListener('click', loadData);
+  if (location.search.includes('autoload')) { document.getElementById('data-out').textContent = 'loading'; loadData(); }
+  document.getElementById('locale-out').textContent = new Date(2030, 0, 1, 9, 5).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) + ' ' + navigator.language;
   document.getElementById('post').addEventListener('click', async () => {
     const r = await fetch('/api/save', { method: 'POST', body: '{}' }); document.getElementById('post-out').textContent = 'saved ' + r.status;
   });
   document.getElementById('log-error').addEventListener('click', () => console.error('boom from fixture'));
+  window.coverClicks = 0;
+  document.getElementById('cover').addEventListener('click', () => { window.coverClicks += 1; });
   document.getElementById('pill').addEventListener('dragstart', (e) => e.dataTransfer.setData('application/x-test', 'pill-1'));
   const zone = document.getElementById('dropzone');
   zone.addEventListener('dragover', (e) => e.preventDefault());

@@ -40,6 +40,8 @@
         { "expect": "text", "target": { "css": "#drop-out" }, "equals": "dropped pill-1", "label": "a native drag drops with its data" },
         { "click": { "role": "button", "name": "Double me" } },
         { "expect": "visible", "target": { "role": "button", "name": "Double me" }, "label": "the page takes clicks after a native drag" },
+        { "click": { "css": "#lane" }, "through": true },
+        { "expect": "js", "expr": "window.coverClicks === 1", "label": "a click through lands on what covers the target" },
         { "scroll": { "css": "#scroller" }, "dy": 300 },
         { "expect": "js", "expr": "document.getElementById('scroller').scrollTop > 0", "label": "the wheel scrolls the container" },
         { "route": "/api/data$", "json": { "n": 42 } },
@@ -60,6 +62,16 @@
       "steps": [
         { "click": { "role": "button", "name": "Load data" } },
         { "expect": "text", "target": { "css": "#data-out" }, "equals": "data failed", "label": "a failed route reaches the page" }
+      ]
+    },
+    {
+      "name": "loading-state",
+      "routes": [{ "route": "/api/data$", "delay": 2500, "json": { "n": 7 } }],
+      "steps": [
+        { "goto": "/?autoload", "after": 300 },
+        { "expect": "text", "target": { "css": "#data-out" }, "equals": "loading", "timeout": 0, "label": "a held request is still loading after goto" },
+        { "expect": "text", "target": { "css": "#data-out" }, "equals": "data 7", "timeout": 5000, "label": "then it answers" },
+        { "expect": "text", "target": { "css": "#locale-out" }, "equals": "9:05 AM en-US", "label": "pages run in en-US" }
       ]
     },
     {

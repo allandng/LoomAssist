@@ -6,7 +6,7 @@ import { ACTIONS, EXPECTS, LOCATOR_KEYS, expandPlan, parseKey, parseVariant } fr
 export const ITEM_ID = /^(SH|SE|SR|ON|SI|CA|MO|HO|TA|FO|CO|JO|IN|X)\d+$/;
 export const FEATURE_H2 = ['Sub-features', 'How to get to it (user POV)', 'Driving it with verify-loomassist', 'Gotchas'];
 const VARS = new Set(['TODAY', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
-const STEP_KEYS = new Set([...ACTIONS, 'expect', 'target', 'into', 'clear', 'repeat', 'to', 'offset', 'steps', 'hold', 'dx', 'dy',
+const STEP_KEYS = new Set([...ACTIONS, 'expect', 'target', 'into', 'clear', 'repeat', 'to', 'offset', 'steps', 'hold', 'dx', 'dy', 'through',
   'json', 'body', 'status', 'fail', 'delay', 'method', 'timeout', 'settle', 'after', 'only', 'ids', 'label', 'stop',
   'equals', 'notEquals', 'matches', 'contains', 'notContains', 'count', 'min', 'max', 'expr', 'url', 'prop', 'all', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight']);
 const LOCATOR_EXTRA = new Set(['name', 'level', 'within', 'nth']);

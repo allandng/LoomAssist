@@ -35,7 +35,7 @@ export async function launchChrome({ chromePath = findChrome(), profileDir, head
     '--hide-scrollbars', '--force-color-profile=srgb', '--mute-audio',
     '--use-fake-ui-for-media-stream', '--use-fake-device-for-media-stream',
     '--disable-background-timer-throttling', '--disable-renderer-backgrounding',
-    '--window-size=1280,820', ...args, 'about:blank',
+    '--window-size=1280,820', '--lang=en-US', ...args, 'about:blank',
   ], { stdio: 'ignore', windowsHide: true, detached: process.platform !== 'win32' });
   const ws = await waitUntil(() => {
     if (!existsSync(portFile)) return null;
