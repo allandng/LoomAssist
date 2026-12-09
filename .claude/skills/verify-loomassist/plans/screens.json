@@ -175,7 +175,8 @@
       "steps": [
         { "press": "5" },
         { "expect": "visible", "target": { "css": ".fc-listWeek-view" }, "label": "5 switches to agenda" },
-        { "expect": "text", "target": { "css": ".fc-list-day-cushion" }, "all": true, "matches": "/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z][a-z]{2} \\d{1,2}$/", "ids": ["CA9"], "label": "each day header is one row like Mon, Dec 7" },
+        { "expect": "text", "target": { "css": ".fc-list-day-cushion" }, "all": true, "matches": "/^(Sun|Mon|Tue|Wed|Thu|Fri|Sat), [A-Z][a-z]{2} \\d{1,2}( ?Today)?$/", "ids": ["CA9"], "label": "each day header reads like Mon, Dec 7, with only a Today badge after it" },
+        { "expect": "js", "expr": "(() => { const rows = [...document.querySelectorAll('.fc-list-day-cushion')]; if (!rows.length) return false; return rows.every((r) => { const w = document.createTreeWalker(r, NodeFilter.SHOW_TEXT); const boxes = []; for (let n = w.nextNode(); n; n = w.nextNode()) { if (!n.textContent.trim()) continue; const g = document.createRange(); g.selectNodeContents(n); const rs = [...g.getClientRects()].filter((x) => x.width > 0); if (rs.length !== 1) return false; boxes.push(rs[0]); } return boxes.length > 0 && Math.max(...boxes.map((b) => b.top)) < Math.min(...boxes.map((b) => b.bottom)); }); })()", "ids": ["CA9"], "label": "each day header's date and badge sit on one line" },
         { "expect": "contrast", "target": { "css": ".fc-list-event-title" }, "label": "agenda titles are readable" }
       ]
     },

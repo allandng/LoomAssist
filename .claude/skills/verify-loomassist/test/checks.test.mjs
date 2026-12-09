@@ -53,6 +53,20 @@ const ca4 = () => fromPlan('screens', 'calendar-year', 'the seeded Tuesday count
 scenario('ca4-fixed', { body: year(3), steps: ca4() });
 scenario('ca4-series-counted-once', { body: year(2), steps: ca4(), fails: [ca4()[0].label] });
 
+// ---- CA9: agenda day headers are one "Mon, Dec 7" row; today's carries a Today badge
+const cushion = (inner, style = '') => `<table><tr><th><div class="fc-list-day-cushion" style="${style}">${inner}</div></th></tr></table>`;
+const ca9 = () => fromPlan('screens', 'calendar-agenda', 'each day header reads like Mon, Dec 7, with only a Today badge after it',
+  "each day header's date and badge sit on one line");
+scenario('ca9-fixed', {
+  body: cushion('<span><span>Mon, Dec 7</span></span>') + cushion('<span><span>Wed, Dec 9</span><span class="badge" style="margin-left:6px">Today</span></span>'),
+  steps: ca9(),
+});
+scenario('ca9-stacked', {
+  body: cushion('<span style="display:block;text-transform:uppercase">Mon</span><span style="display:block">7</span>'),
+  steps: ca9(), fails: ca9().map((s) => s.label),
+});
+scenario('ca9-wrapped', { body: cushion('<span>Mon, Dec 7</span>', 'width:40px'), steps: ca9(), fails: [ca9()[1].label] });
+
 // ---------------------------------------------------------------- run
 let server, outDir, report;
 

@@ -11,7 +11,7 @@ The FullCalendar surface at /calendar with month, week, day, a custom year view 
 - One click selects one occurrence. Delete names its scope (`CA5`).
 - At 960 the panel starts collapsed behind Show panel (`CA6`).
 - Weekday labels and the today disc meet contrast (`CA7`, `CA8`).
-- Agenda day headers read as one row like Mon, Dec 7 (`CA9`).
+- Agenda day headers read as one row like Mon, Dec 7, with a Today badge on today's row (`CA9`).
 - Loading never claims there are no timelines. With the backend down the page offers Retry (`CA10`).
 - Meetings carry no Due soon chip (`CA11`). Save week as template no longer floats over the grid (`CA12`).
 - The empty day carries no key hint (`CA13`). With no timelines a slot click says to create one (`CA14`).
@@ -36,6 +36,7 @@ The FullCalendar surface at /calendar with month, week, day, a custom year view 
 - A slot lane sits under the day columns. Click it with `"through": true` and the column underneath takes the click. A lane's center is the middle column, which is Wednesday in a Sunday-first week.
 - Event pills are `draggable="true"` for the task board. A pointer drag may start a native HTML drag instead of FullCalendar's drag. The driver finishes such a drag with drag events, as Chrome would for a user.
 - Year view day cells are buttons named like "Tuesday, December 8, 2026, 3 events" (`aria-label` and `title`). Month headers are buttons whose text CSS upper-cases, and Chrome names them by the shown text (JANUARY), so match month names with `/^january$/i`.
+- The agenda header on today's row reads "Wed, Dec 9Today" as text, because the Today badge sits inside it.
 - Drags snap to 15 minutes, so a dropped time is checked by its hour.
 - The page clock is moved to the seed day. The backend clock is not, so backend checks that use "now" (missed events, procrastination radar) follow the real date.
 - A seed_demo.py older than 40900b9 ignores LOOM_SEED_TODAY. `doctor` reports it as "seed laid out on the seeded week".
