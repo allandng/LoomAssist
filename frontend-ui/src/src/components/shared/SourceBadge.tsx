@@ -12,18 +12,8 @@
 import { useNavigate } from 'react-router-dom';
 import { useSync } from '../../contexts/SyncContext';
 import { ProviderGlyph } from '../connections/ProviderGlyph';
+import { relativeTime } from '../../lib/time';
 import styles from './SourceBadge.module.css';
-
-function relativeTime(iso?: string | null): string {
-  if (!iso) return '';
-  const t = new Date(iso).getTime();
-  if (isNaN(t)) return '';
-  const ms = Date.now() - t;
-  if (ms < 60_000)     return 'synced just now';
-  if (ms < 3_600_000)  return `synced ${Math.round(ms / 60_000)}m ago`;
-  if (ms < 86_400_000) return `synced ${Math.round(ms / 3_600_000)}h ago`;
-  return `synced ${Math.round(ms / 86_400_000)}d ago`;
-}
 
 export function SourceBadge({
   connectionCalendarId,
@@ -46,6 +36,7 @@ export function SourceBadge({
   const label = conn?.display_name ?? 'Synced calendar';
   const glyphKind = conn?.kind ?? 'generic';
   const href = conn ? `/settings/connections/${conn.id}` : '/settings/connections';
+  const synced = relativeTime(lastSyncedAt);
 
   if (variant === 'editor') {
     return (
@@ -55,7 +46,7 @@ export function SourceBadge({
         <button type="button" className={styles.link} onClick={() => navigate(href)}>
           {label}
         </button>
-        {lastSyncedAt && <span className={styles.time}>· {relativeTime(lastSyncedAt)}</span>}
+        {synced && <span className={styles.time}>· synced {synced}</span>}
       </div>
     );
   }
@@ -64,7 +55,7 @@ export function SourceBadge({
     <div className={styles.inline}>
       <span className={styles.glyph}><ProviderGlyph kind={glyphKind} size={11} /></span>
       <span>{label}</span>
-      {lastSyncedAt && <span className={styles.time}>· {relativeTime(lastSyncedAt)}</span>}
+      {synced && <span className={styles.time}>· synced {synced}</span>}
     </div>
   );
 }
