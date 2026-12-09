@@ -3,7 +3,8 @@
 // Two panes: a list of items that need a decision (grouped by connection) and
 // a detail pane with the local vs. incoming comparison and the actions.
 // Keyboard (only while the page has focus): J/K move, Enter merges, A approves,
-// L replaces local, R rejects, Shift+R rejects and remembers.
+// L replaces local, R rejects, Shift+R rejects and remembers. Replace local and
+// Reject and remember confirm first, from the button and from the key.
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
@@ -15,8 +16,9 @@ import {
   listReview, approveReview, replaceLocalReview, rejectReview, listEvents,
 } from '../api';
 import type { Event } from '../types';
-import { Page, Badge, Button, Kbd, Skeleton, EmptyState, Icon, Icons, type BadgeTone } from '../components/ui';
+import { Page, Badge, Button, Skeleton, EmptyState, Icon, Icons, confirm, type BadgeTone } from '../components/ui';
 import { errMessage } from '../components/settings/util';
+import { modLabel } from '../lib/platform';
 import styles from './SyncReviewPage.module.css';
 
 function formatTime(iso: string | undefined | null): string {
@@ -48,7 +50,7 @@ export function SyncReviewPage() {
   const [localEvents, setLocalEvents] = useState<Map<number, Event>>(() => new Map());
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [busy, setBusy]           = useState(false);
-  const rootRef = useRef<HTMLDivElement>(null);
+  const listRef = useRef<HTMLDivElement>(null);
 
   const refresh = useCallback(async () => {
     try {
@@ -75,7 +77,7 @@ export function SyncReviewPage() {
     return () => { cancelled = true; };
   }, []);
 
-  useEffect(() => { rootRef.current?.focus({ preventScroll: true }); }, []);
+  useEffect(() => { listRef.current?.focus({ preventScroll: true }); }, []);
 
   const groups = useMemo(() => {
     const out = new Map<string, SyncReviewItem[]>();
@@ -114,9 +116,30 @@ export function SyncReviewPage() {
   }
 
   const approve = (id: string) => run('Approved as a new event', () => approveReview(id));
-  const replace = (id: string) => run('Replaced the local event', () => replaceLocalReview(id));
-  const reject  = (id: string, remember: boolean) =>
-    run(remember ? 'Rejected and remembered' : 'Rejected', () => rejectReview(id, remember));
+
+  async function replace(it: SyncReviewItem) {
+    const local = localFor(it);
+    const ok = await confirm({
+      title: 'Replace the local event?',
+      description: `The incoming version overwrites ${local ? `"${local.title}"` : 'the local event'} on this device.`,
+      confirmLabel: 'Replace',
+      destructive: true,
+    });
+    if (ok) await run('Replaced the local event', () => replaceLocalReview(it.id));
+  }
+
+  async function reject(it: SyncReviewItem, remember: boolean) {
+    if (remember) {
+      const ok = await confirm({
+        title: 'Reject and remember?',
+        description: `Future syncs from ${it.connection_display_name} skip this event without asking.`,
+        confirmLabel: 'Reject and remember',
+        destructive: true,
+      });
+      if (!ok) return;
+    }
+    await run(remember ? 'Rejected and remembered' : 'Rejected', () => rejectReview(it.id, remember));
+  }
 
   function onKeyDown(e: React.KeyboardEvent<HTMLDivElement>) {
     const tag = (e.target as HTMLElement).tagName;
@@ -128,8 +151,8 @@ export function SyncReviewPage() {
     if (!selected || busy) return;
     if (k === 'enter' && tag !== 'BUTTON') { e.preventDefault(); openSyncMerge(selected.id); }
     else if (k === 'a') { e.preventDefault(); approve(selected.id); }
-    else if (k === 'l') { e.preventDefault(); replace(selected.id); }
-    else if (k === 'r') { e.preventDefault(); reject(selected.id, e.shiftKey); }
+    else if (k === 'l') { e.preventDefault(); void replace(selected); }
+    else if (k === 'r') { e.preventDefault(); void reject(selected, e.shiftKey); }
   }
 
   const loading = items === null;
@@ -137,19 +160,25 @@ export function SyncReviewPage() {
 
   return (
     <Page bare>
-      <div ref={rootRef} className={styles.root} tabIndex={0} onKeyDown={onKeyDown} aria-label="Sync review">
+      <div className={styles.root} onKeyDown={onKeyDown}>
         <aside className={styles.list} aria-label="Items to review">
           <header className={styles.listHeader}>
             <div className={styles.listTitleRow}>
               <h1 className={styles.listTitle}>Sync review</h1>
               {!loading && <Badge tone={count > 0 ? 'warning' : 'neutral'}>{count === 1 ? '1 item' : `${count} items`}</Badge>}
             </div>
-            <p className={styles.listHint}>
-              <Kbd small>J</Kbd> <Kbd small>K</Kbd> move · <Kbd small>↵</Kbd> merge · <Kbd small>R</Kbd> reject
-            </p>
           </header>
 
-          <div className={styles.listScroll} role="listbox" aria-label="Review queue" aria-busy={loading}>
+          <div
+            ref={listRef}
+            className={styles.listScroll}
+            role="listbox"
+            aria-label="Review queue"
+            aria-busy={loading}
+            aria-activedescendant={selectedId ? `review-row-${selectedId}` : undefined}
+            tabIndex={0}
+            title="J and K move between items"
+          >
             {loading && (
               <div className={styles.skeletonList}>
                 {[0, 1, 2].map(i => (
@@ -225,7 +254,15 @@ export function SyncReviewPage() {
               </div>
             </div>
           )}
-          {!loading && !selected && (
+          {!loading && loadError && (
+            <EmptyState
+              icon={Icons.alertCircle}
+              title="Couldn't load the review queue"
+              description="Check that LoomAssist's local service is running, then try again."
+              action={{ label: 'Retry', icon: Icons.sync, onClick: refresh }}
+            />
+          )}
+          {!loading && !loadError && !selected && (
             <EmptyState
               icon={Icons.checkCircle}
               title="Nothing to review"
@@ -240,8 +277,8 @@ export function SyncReviewPage() {
               busy={busy}
               onMerge={() => openSyncMerge(selected.id)}
               onApprove={() => approve(selected.id)}
-              onReplace={() => replace(selected.id)}
-              onReject={remember => reject(selected.id, remember)}
+              onReplace={() => void replace(selected)}
+              onReject={remember => void reject(selected, remember)}
             />
           )}
         </section>
@@ -321,7 +358,7 @@ function ReviewDetail({
         <Button variant="secondary" kbd="L" disabled={busy} onClick={onReplace}>Replace local</Button>
         <span className={styles.spacer} />
         <Button variant="ghost" kbd="R" disabled={busy} onClick={() => onReject(false)}>Reject</Button>
-        <Button variant="danger" kbd="⇧R" disabled={busy} onClick={() => onReject(true)}>Reject &amp; remember</Button>
+        <Button variant="danger" kbd={modLabel({ key: 'r', shift: true })} disabled={busy} onClick={() => onReject(true)}>Reject &amp; remember</Button>
       </div>
     </div>
   );

@@ -6,13 +6,11 @@
   min-width: 0;
   min-height: 0;
   height: 100%;
-  outline: none;
 }
-.root:focus-visible { box-shadow: inset 0 0 0 2px var(--accent-soft); }
 
 /* ── List pane ──────────────────────────────────────────────────────────── */
 .list {
-  width: calc(var(--panel-w) + var(--space-8) + var(--space-7));
+  width: var(--panel-w);
   flex-shrink: 0;
   display: flex;
   flex-direction: column;
@@ -29,8 +27,8 @@
 }
 .listTitleRow { display: flex; align-items: center; justify-content: space-between; gap: var(--space-3); }
 .listTitle { margin: 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.01em; color: var(--text-main); }
-.listHint { margin: 0; display: flex; align-items: center; gap: var(--space-2); font-size: var(--text-xs); color: var(--text-dim); flex-wrap: wrap; }
-.listScroll { flex: 1; min-height: 0; overflow-y: auto; }
+.listScroll { flex: 1; min-height: 0; overflow-y: auto; outline: none; }
+.listScroll:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .listEmpty { margin: 0; padding: var(--space-5); font-size: var(--text-sm); color: var(--text-dim); }
 
 .skeletonList { display: flex; flex-direction: column; }
@@ -109,6 +107,7 @@
   min-width: 0;
   min-height: 0;
   overflow-y: auto;
+  container-type: inline-size;
   background: var(--bg-main);
   display: flex;
   flex-direction: column;
@@ -128,6 +127,10 @@
 .detailMeta { margin: 0; font-size: var(--text-md); color: var(--text-muted); }
 
 .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-2); }
+/* At the 960 minimum window the detail pane is too narrow for two cards side by side. */
+@container (max-width: 560px) {
+  .compare { grid-template-columns: minmax(0, 1fr); }
+}
 .compareCard {
   background: var(--bg-panel);
   border: 1px solid var(--border);
