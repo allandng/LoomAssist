@@ -169,10 +169,13 @@ interface EventEditorModalProps {
   endISO?: string;       // pre-fill exact end
   prefill?: EventEditorPrefill; // pre-fill fields for a new event (quick-create / template)
   timelines: Calendar[];
+  /** App-wide reload after any write. */
   onSaved: () => void;
+  /** The opener's callback, given the saved event after a create or update. */
+  onEventSaved?: (event: Event) => void;
 }
 
-export function EventEditorModal({ event, date, instanceDate, startISO, endISO, prefill, timelines, onSaved }: EventEditorModalProps) {
+export function EventEditorModal({ event, date, instanceDate, startISO, endISO, prefill, timelines, onSaved, onEventSaved }: EventEditorModalProps) {
   const { close, openStudyBlock } = useModal();
   const { push: pushUndo } = useUndo();
   const { addNotification } = useNotifications();
@@ -447,10 +450,12 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const performWrite = useCallback(async () => {
     const payload = buildPayload();
     let createdEvent: Event | null = null;
+    let savedEvent: Event;
 
     if (isEdit && event) {
       const prev = event;
-      const { dependents = [] } = await updateEvent(event.id, payload);
+      const { event: updated, dependents = [] } = await updateEvent(event.id, payload);
+      savedEvent = updated;
       pushUndo({
         label: `Edit "${prev.title}"`,
         undo: async () => { await updateEvent(event.id, prev as Parameters<typeof updateEvent>[1]); },
@@ -471,6 +476,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     } else {
       const { event: created } = await createEvent(payload);
       createdEvent = created;
+      savedEvent = created;
       pushUndo({
         label: `Create "${created.title}"`,
         undo: async () => { await deleteEvent(created.id); },
@@ -491,13 +497,14 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     }
 
     onSaved();
+    onEventSaved?.(savedEvent);
 
     if (!isEdit && createdEvent && isExamLike(createdEvent.title)) {
       openStudyBlock(createdEvent, stripExamWord(createdEvent.title));
     } else {
       close();
     }
-  }, [isEdit, event, buildPayload, pushUndo, onSaved, close, openStudyBlock, addNotification, syncCourseLink]);
+  }, [isEdit, event, buildPayload, pushUndo, onSaved, onEventSaved, close, openStudyBlock, addNotification, syncCourseLink]);
 
   const handleSubmit = useCallback(async () => {
     if (!title.trim() || endInvalid || saving) return;
@@ -692,9 +699,10 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     const p = buildPayload();
     const updated = { ...p, start_time: sug.start, end_time: sug.end };
     try {
+      let saved: Event;
       if (isEdit && event) {
         const prev = event;
-        await updateEvent(event.id, updated);
+        saved = (await updateEvent(event.id, updated)).event;
         pushUndo({
           label: `Reschedule "${prev.title}"`,
           undo: async () => { await updateEvent(event.id, prev as Parameters<typeof updateEvent>[1]); },
@@ -703,6 +711,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
         await syncCourseLink(event.id, updated.start_time, updated.title);
       } else {
         const { event: created } = await createEvent(updated);
+        saved = created;
         pushUndo({
           label: `Create "${created.title}"`,
           undo: async () => { await deleteEvent(created.id); },
@@ -713,11 +722,12 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
       setSuggestionsOpen(false);
       setConflictWarning('');
       onSaved();
+      onEventSaved?.(saved);
       close();
     } catch {
       addNotification({ type: 'error', title: 'Could not apply that time' });
     }
-  }, [buildPayload, isEdit, event, pushUndo, onSaved, close, addNotification, syncCourseLink]);
+  }, [buildPayload, isEdit, event, pushUndo, onSaved, onEventSaved, close, addNotification, syncCourseLink]);
 
   // ⌘/Ctrl+Enter saves from anywhere in the sheet.
   const onFormKeyDown = (e: React.KeyboardEvent) => {

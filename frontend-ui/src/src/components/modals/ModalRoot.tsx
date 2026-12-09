@@ -52,6 +52,7 @@ export function ModalRoot({ onSaved }: { onSaved: () => void }) {
           prefill={modal.props.prefill as Parameters<typeof EventEditorModal>[0]['prefill']}
           timelines={timelines}
           onSaved={onSaved}
+          onEventSaved={modal.props.onSaved as ((event: Event) => void) | undefined}
         />
       );
     case 'availability':
