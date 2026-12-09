@@ -1172,10 +1172,12 @@ export function CalendarPage() {
   }, [selectedEventIds, dimPast]);
 
   // Event ARIA and roving-nav registration. ARIA goes on FC's outer element
-  // (info.el), never inside the pill.
+  // (info.el), never inside the pill. A drag mirror shares the dragged
+  // event's id; registering it would replace the real pill, and its unmount
+  // at drag end would drop the event from keyboard navigation.
   const handleEventDidMount = useStableHandler((info: EventMountArg) => {
     const ev = rowOf(info.event);
-    if (!ev) return;
+    if (!ev || info.isMirror) return;
     const isPrep = !!info.event.extendedProps.isPrepBlock;
     const start = info.event.start;
     const end = info.event.end;
@@ -1200,7 +1202,7 @@ export function CalendarPage() {
   });
 
   const handleEventWillUnmount = useStableHandler((info: EventMountArg) => {
-    if (rowOf(info.event)) unregisterEl(info.event.id);
+    if (rowOf(info.event) && !info.isMirror) unregisterEl(info.event.id);
   });
 
   const handleDatesSet = useStableHandler((info: DatesSetArg) => {

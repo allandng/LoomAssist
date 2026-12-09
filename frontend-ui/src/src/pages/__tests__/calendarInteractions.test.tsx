@@ -388,6 +388,19 @@ describe('mouse drag', () => {
     }));
   });
 
+  // FullCalendar mounts a mirror of the dragged event, with the same id and
+  // row, and unmounts it when the drag ends. The real pill must stay reachable.
+  it('keeps the dragged event in keyboard navigation after its drag mirror goes', async () => {
+    await openWeek([review]);
+    const pill = document.querySelector<HTMLElement>('[data-fc-id="7"]')!;
+    const mirror = { ...on('7'), el: document.createElement('div'), isMirror: true };
+    call('eventDidMount', mirror);
+    call('eventWillUnmount', mirror);
+
+    act(() => { window.dispatchEvent(new CustomEvent('loom-event-nav', { detail: { dir: 'next' } })); });
+    expect(document.activeElement).toBe(pill);
+  });
+
   // A peek shows the times the page last loaded. Over a drag, or a dropped
   // date whose write is still on its way, it would show the old time.
   it('opens no hover peek from the start of a drag until its change is written', async () => {
