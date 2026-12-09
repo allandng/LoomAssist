@@ -10,13 +10,13 @@ thread running the write releases it once the write's outcome is known.
 
 from __future__ import annotations
 
-import hashlib
 import os
 import sys
 import tempfile
 import threading
 import time
 from pathlib import Path
+from urllib.parse import urlsplit
 
 
 class WriteLockTimeout(Exception):
@@ -24,8 +24,10 @@ class WriteLockTimeout(Exception):
 
 
 def lock_path(api_url: str) -> Path:
-    name = hashlib.sha256(api_url.encode()).hexdigest()[:16]
-    return Path(tempfile.gettempdir()) / f"loomassist-mcp-{name}.lock"
+    """One lock per API. The URL is loopback-only, so its port names the API however the host is spelled."""
+    parts = urlsplit(api_url)
+    port = parts.port or {"http": 80, "https": 443}.get(parts.scheme, 0)
+    return Path(tempfile.gettempdir()) / f"loomassist-mcp-{port}.lock"
 
 
 class ProcessLock:
