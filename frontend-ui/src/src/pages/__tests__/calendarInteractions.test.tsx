@@ -284,3 +284,141 @@ describe('FullCalendar options', () => {
     expect(changed).toEqual([]);
   });
 });
+
+// A mouse drag ends in eventDrop (or eventResize), which jsdom cannot produce:
+// FullCalendar finds the slot under the pointer from layout. These tests hand
+// the page's callbacks what FullCalendar hands them after a real drag.
+describe('mouse drag', () => {
+  const writes = () => [api.updateEvent, api.createEvent, api.skipEventDate].flatMap(f => vi.mocked(f).mock.calls as unknown[]);
+
+  /** What FullCalendar passes after the date `fcId` was dragged to start at `h` o'clock. */
+  function dropped(fcId: string, h: number, { altKey = false } = {}) {
+    const oldEvent = fc.api!.getEventById(fcId)!;
+    const start = at(h);
+    const end = new Date(start.getTime() + (oldEvent.end!.getTime() - oldEvent.start!.getTime()));
+    const event = { id: fcId, start, end, allDay: false, extendedProps: oldEvent.extendedProps };
+    return { event, oldEvent, revert: vi.fn(), jsEvent: new MouseEvent('mouseup', { altKey }), view: fc.api!.view };
+  }
+
+  /** What FullCalendar passes for a hover, a drag start or a drag stop on the date `fcId`. */
+  function on(fcId: string) {
+    const event = fc.api!.getEventById(fcId)!;
+    const el = document.querySelector<HTMLElement>(`[data-fc-id="${fcId}"]`)!;
+    return { el, event, jsEvent: new MouseEvent('mousemove'), view: fc.api!.view };
+  }
+
+  it('writes a one-off event once at its new time', async () => {
+    await openWeek([review]);
+    const arg = dropped('7', 11);
+    call('eventDrop', arg);
+    await settle();
+
+    expect(writes()).toHaveLength(1);
+    expect(api.updateEvent).toHaveBeenCalledWith(7, expect.objectContaining({
+      start_time: `${day}T11:00:00`, end_time: `${day}T12:00:00`,
+    }));
+    expect(arg.revert).not.toHaveBeenCalled();
+  });
+
+  it('records the move as one undo step', async () => {
+    await openWeek([review]);
+    call('eventDrop', dropped('7', 11));
+    await settle();
+
+    key('z', { ctrlKey: true });
+    await settle();
+    expect(api.updateEvent).toHaveBeenLastCalledWith(7, expect.objectContaining({
+      start_time: `${day}T09:00:00`, end_time: `${day}T10:00:00`,
+    }));
+  });
+
+  it('asks which dates of a repeating event to move, and Cancel puts the date back', async () => {
+    await openWeek([daily]);
+    const arg = dropped(`8_${day}`, 11);
+    call('eventDrop', arg);
+    await settle();
+    screen.getByRole('alertdialog', { name: 'Move "Design review"?' });
+
+    // The click that ends the drag lands on the grid after the dialog opens.
+    const grid = document.querySelector('.fc-timegrid-col-frame')!;
+    fireEvent.mouseUp(grid);
+    fireEvent.click(grid);
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }));
+    await settle();
+    expect(arg.revert).toHaveBeenCalledOnce();
+    expect(writes()).toEqual([]);
+  });
+
+  it('moves only the dropped date of a repeating event on "This event"', async () => {
+    await openWeek([daily]);
+    call('eventDrop', dropped(`8_${day}`, 11));
+    await settle();
+    fireEvent.click(screen.getByRole('button', { name: 'This event' }));
+    await settle();
+
+    expect(api.createEvent).toHaveBeenCalledWith(expect.objectContaining({
+      title: 'Design review', start_time: `${day}T11:00:00`, is_recurring: false,
+    }));
+    expect(api.skipEventDate).toHaveBeenCalledWith(8, { date: day });
+    expect(api.updateEvent).not.toHaveBeenCalled();
+  });
+
+  it('copies the date on an Alt-drag and leaves the original in place', async () => {
+    await openWeek([review]);
+    const arg = dropped('7', 11, { altKey: true });
+    call('eventDrop', arg);
+    await settle();
+
+    expect(arg.revert).toHaveBeenCalledOnce();
+    expect(api.createEvent).toHaveBeenCalledWith(expect.objectContaining({ title: 'Design review', start_time: `${day}T11:00:00` }));
+    expect(api.updateEvent).not.toHaveBeenCalled();
+  });
+
+  it('writes a resize', async () => {
+    await openWeek([review]);
+    const oldEvent = fc.api!.getEventById('7')!;
+    const event = { id: '7', start: at(9), end: at(11), allDay: false, extendedProps: oldEvent.extendedProps };
+    call('eventResize', { event, oldEvent, revert: vi.fn(), jsEvent: new MouseEvent('mouseup'), view: fc.api!.view });
+    await settle();
+
+    expect(api.updateEvent).toHaveBeenCalledWith(7, expect.objectContaining({
+      start_time: `${day}T09:00:00`, end_time: `${day}T11:00:00`,
+    }));
+  });
+
+  // A peek shows the times the page last loaded. Over a drag, or a dropped
+  // date whose write is still on its way, it would show the old time.
+  it('opens no hover peek from the start of a drag until its change is written', async () => {
+    await openWeek([review]);
+    let finishWrite!: () => void;
+    vi.mocked(api.updateEvent).mockImplementationOnce(() => new Promise(resolve => { finishWrite = () => resolve({} as never); }));
+    const rest = (fcId: string) => { call('eventMouseEnter', on(fcId)); act(() => { vi.advanceTimersByTime(400); }); };
+
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      rest('7');
+      expect(peekShown()).toBe(true);
+
+      call('eventDragStart', on('7'));
+      expect(peekShown()).toBe(false);
+      rest('7');
+      expect(peekShown()).toBe(false);
+
+      call('eventDragStop', on('7'));
+      call('eventDrop', dropped('7', 11));
+      await settle(); // the write is on its way
+      expect(api.updateEvent).toHaveBeenCalledOnce();
+      rest('7');
+      expect(peekShown()).toBe(false);
+
+      await act(async () => { finishWrite(); });
+      await settle();
+      rest('7');
+      expect(peekShown()).toBe(true);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+});

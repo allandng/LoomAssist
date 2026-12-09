@@ -775,22 +775,32 @@ export function CalendarPage() {
     });
   }, [addNotification]);
 
+  // A drag or resize holds the pointer, and the change it makes reaches the
+  // grid's data only once it is written. No hover peek opens meanwhile: the
+  // peek would show the old time.
+  const pointerDragRef = useRef(false);
+  const changesInFlightRef = useRef(0);
+  const peekHeldBack = () => pointerDragRef.current || changesInFlightRef.current > 0;
+
   // Drag, resize and keyboard move all change an event's times this one way:
   // a repeating event asks which dates, then the plan runs as one undo step.
   // Resolves false when nothing was written (cancelled, impossible or failed).
   const changeOccurrence = useCallback(async (
     action: 'Move' | 'Resize', ev: Event, instanceDate: string | undefined, change: OccurrenceChange,
   ): Promise<boolean> => {
-    const scope = await pickScope(action === 'Move' ? 'Move' : 'Change', ev, instanceDate, change);
-    const ops = scope && planOccurrenceChange(ev, instanceDate, change, scope);
-    if (!ops) return false;
+    changesInFlightRef.current++;
     try {
+      const scope = await pickScope(action === 'Move' ? 'Move' : 'Change', ev, instanceDate, change);
+      const ops = scope && planOccurrenceChange(ev, instanceDate, change, scope);
+      if (!ops) return false;
       await runOps(ops, `${action} "${ev.title}"`);
       warnSleepWindow(change);
       return true;
     } catch {
       addNotification({ type: 'error', title: `${action} failed`, message: 'Could not update event.' });
       return false;
+    } finally {
+      changesInFlightRef.current--;
     }
   }, [runOps, pickScope, warnSleepWindow, addNotification]);
 
@@ -838,8 +848,16 @@ export function CalendarPage() {
     if (!(await changeOccurrence('Move', ev, instanceDate, change))) arg.revert();
   });
 
+  // A drag or resize starts: any peek closes, and none opens until it ends.
+  const startPointerDrag = () => {
+    pointerDragRef.current = true;
+    if (peekTimerRef.current) { clearTimeout(peekTimerRef.current); peekTimerRef.current = null; }
+    setPeek(null);
+  };
+
   // ---- Drag shader callbacks ----
   const handleEventDragStart = useStableHandler((arg: EventDragStartArg) => {
+    startPointerDrag();
     // Dim the source occurrence so it reads as a "ghost at origin".
     const el = arg.el as HTMLElement | undefined;
     if (el) { el.classList.add('loom-drag-source'); dragSourceElRef.current = el; }
@@ -851,6 +869,7 @@ export function CalendarPage() {
   });
 
   const handleEventDragStop = useStableHandler((_arg: EventDragStartArg) => {
+    pointerDragRef.current = false;
     dragSourceElRef.current?.classList.remove('loom-drag-source');
     dragSourceElRef.current = null;
     setDragging(null);
@@ -864,6 +883,7 @@ export function CalendarPage() {
   });
 
   const handleResizeStart = useStableHandler((arg: EventResizeStartArg) => {
+    startPointerDrag();
     const ev = rowOf(arg.event);
     if (!dragShaderEnabled || !ev) return;
     const start = arg.event.start ?? new Date();
@@ -872,6 +892,7 @@ export function CalendarPage() {
   });
 
   const handleResizeStop = useStableHandler((_arg: EventResizeStartArg) => {
+    pointerDragRef.current = false;
     setDragging(null);
   });
 
@@ -949,7 +970,7 @@ export function CalendarPage() {
 
   const handleMouseEnter = useStableHandler((arg: EventHoveringArg) => {
     const ev = rowOf(arg.event);
-    if (!ev || window.matchMedia('(hover: none)').matches) return;
+    if (!ev || peekHeldBack() || window.matchMedia('(hover: none)').matches) return;
     cancelPeekHide();
     // A pinned peek is a deliberate focus — don't let a stray hover replace it.
     let pinnedOpen = false;
@@ -957,6 +978,7 @@ export function CalendarPage() {
     if (pinnedOpen) return;
     if (peekTimerRef.current) clearTimeout(peekTimerRef.current);
     peekTimerRef.current = setTimeout(() => {
+      if (peekHeldBack()) return;
       const occ = findOccurrence(arg.event.id);
       const rect = (arg.el as HTMLElement).getBoundingClientRect();
       setPeek(prev => (prev && prev.pinned)
