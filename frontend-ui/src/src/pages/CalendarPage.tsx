@@ -1145,8 +1145,8 @@ export function CalendarPage() {
       await runOps([{ kind: 'create', payload }], `Create "${title}"`);
       setQuickCreate(null);
       calRef.current?.getApi().unselect();
-    } catch {
-      addNotification({ type: 'error', title: 'Could not create event', message: title });
+    } catch (err) {
+      addNotification({ type: 'error', title: 'Could not create event', message: serviceError(`"${title}" was not saved.`, err) });
     }
   }, [quickCreate, buildQuickPayload, runOps, addNotification]);
 

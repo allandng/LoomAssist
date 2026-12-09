@@ -23,8 +23,9 @@ vi.mock('../../api', () => ({
   exportTimelinesICS: vi.fn(), createJournalText: vi.fn(),
 }));
 vi.mock('../../contexts/SyncContext', () => ({ useSync: () => ({ connections: [] }) }));
+const notify = vi.hoisted(() => vi.fn());
 vi.mock('../../store/notifications', () => ({
-  useNotifications: () => ({ addNotification: vi.fn() }),
+  useNotifications: () => ({ addNotification: notify }),
   buildMutationToast: vi.fn(),
 }));
 // The page keeps its calendar ref to itself; keep a handle on the API so a
@@ -124,6 +125,11 @@ function key(k: string, init: KeyboardEventInit = {}) {
   return notCancelled;
 }
 const settle = () => act(async () => {});
+
+/** What api.ts throws when the local service answers with an error status. */
+const answered = (status: number) => Object.assign(new Error(`→ ${status}`), { name: 'ApiError', status });
+/** What fetch throws when nothing answers on the port. */
+const noAnswer = () => new TypeError('Failed to fetch');
 
 function startKeyboardMove() {
   act(() => { window.dispatchEvent(new CustomEvent('loom-event-nav', { detail: { dir: 'next' } })); });
@@ -545,11 +551,6 @@ describe('an event that changes while its element stays', () => {
 // templates. Each request can fail on its own, and the page says which failed
 // and whether LoomAssist's local service answered.
 describe('a list that does not load', () => {
-  /** What api.ts throws when the local service answers with an error status. */
-  const answered = (status: number) => Object.assign(new Error(`→ ${status}`), { name: 'ApiError', status });
-  /** What fetch throws when nothing answers on the port. */
-  const noAnswer = () => new TypeError('Failed to fetch');
-
   beforeEach(() => { localStorage.setItem('loom:panel:calendar', 'open'); });
   afterEach(() => { localStorage.removeItem('loom:panel:calendar'); });
 
@@ -595,6 +596,24 @@ describe('a list that does not load', () => {
 
     expect(screen.getByText(/^Timelines did not load\. .*returned an error \(500\)/)).toBeInTheDocument();
     expect(screen.queryByText('No timelines yet.')).toBeNull();
+  });
+});
+
+describe('a quick create that does not save', () => {
+  it('says the event was not saved and whether the service answered', async () => {
+    vi.mocked(api.createEvent).mockRejectedValueOnce(answered(500));
+    await openWeek([review]);
+    await act(async () => { fc.api!.select(at(20), at(20.5)); });
+    const title = screen.getByRole('textbox', { name: 'Event title' });
+    fireEvent.change(title, { target: { value: 'Edge fails' } });
+    fireEvent.keyDown(title, { key: 'Enter' });
+    await settle();
+
+    expect(notify).toHaveBeenCalledWith(expect.objectContaining({
+      type: 'error',
+      title: 'Could not create event',
+      message: expect.stringMatching(/^"Edge fails" was not saved\. .*returned an error \(500\)/),
+    }));
   });
 });
 
