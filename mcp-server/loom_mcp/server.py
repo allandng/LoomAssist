@@ -333,8 +333,8 @@ def create_event(d: Deps, a: CreateEventArgs) -> Outcome:
     stored = _stored(d)
     same = ops.find_same(stored.events, draft)
     if same is not None:
-        return _event_write("already_exists", f"Event {same.id} already has this calendar, title, start and end. "
-                                              f"Nothing was created.", same, stored)
+        return _event_write("already_exists", f"Event {same.id} already shows in this calendar with this title, start and "
+                                              f"end. Nothing was created.", same, stored)
     _guard_conflicts(d, stored.events, start, end, a.calendar_id, None, a.allow_conflicts, "Not created")
     created = d.backend.create_event(draft)
     with _after(f"Created event {created.id}"):
@@ -511,8 +511,9 @@ SPECS: tuple[Spec, ...] = (
     Spec("create_event",
          "Create a new event in one calendar. For an existing event use update_event instead. Runs the calendar's "
          "conflict check first: if the slot overlaps an event in the same calendar, nothing is created and the "
-         "error names the overlap, unless allow_conflicts is true. Calling it again with the same calendar_id, "
-         "title, start and end returns the first event as already_exists and creates nothing. Returns the event "
+         "error names the overlap, unless allow_conflicts is true. If the calendar already shows an event with the "
+         "same calendar_id, title, start and end (a repeated call, or one date of a repeating event), it returns "
+         "that event as already_exists and creates nothing. Returns the event "
          "and what else is in that slot. Cannot create repeating events.",
          CreateEventArgs, EventWrite, _write(destructive=False, idempotent=True), create_event,
          lambda s: EventWrite(status="created", summary=s, event=None, also_in_this_slot=[])),

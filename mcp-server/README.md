@@ -72,7 +72,7 @@ accepted; the app itself stores events only from 1970 to 2100.
 | `get_event` | Nothing | `GET /events/` |
 | `find_free_time` | Nothing | `GET /events/` |
 | `list_tasks` | Nothing | `GET /tasks/` |
-| `create_event` | Adds one event. A repeat with the same calendar, title, start and end adds nothing and returns the first event. Refused if the slot overlaps an event in the same calendar, unless `allow_conflicts` is true | `POST /events/check-conflicts`, `POST /events/` |
+| `create_event` | Adds one event. If the calendar already shows an event with the same calendar, title, start and end (a repeated call, or one date of a repeating event), nothing is added and that event is returned. Refused if the slot overlaps an event in the same calendar, unless `allow_conflicts` is true | `POST /events/check-conflicts`, `POST /events/` |
 | `update_event` | Rewrites only the fields you pass on one event; its other fields, such as its checklist and reminder, are kept. On a repeating event the change applies to every date; start must stay on the first date and each occurrence must stay under 24 hours. A move runs the same conflict check. The old values are not kept | `POST /events/check-conflicts`, `PUT /events/{id}` |
 | `delete_event` | Deletes one event for good. A repeating event is deleted only with `entire_series=true`. The deleted event is returned, so it can be created again, with any tasks still pinned to it. The app can give the deleted id to a new event, so the server refuses changes to that id until a read shows it again | `GET /tasks/`, `DELETE /events/{id}` |
 | `cancel_occurrence` | Adds one date to a repeating event's skipped dates. The rest of the series stays | `POST /events/{id}/skip-date` |

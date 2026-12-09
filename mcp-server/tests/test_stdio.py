@@ -355,6 +355,19 @@ class TestUnreadableRows:
         assert 41 not in events(stub)
 
 
+class TestPutADateBack:
+    async def test_a_cancelled_date_can_be_created_again(self, client, stub):
+        """Before the fix create_event answered already_exists and created nothing on an empty date."""
+        await ok(client, "cancel_occurrence", {"event_id": "7", "date": "2026-12-07"})
+        # The app's conflict check still counts the series' stored first date; M15 covers that refusal.
+        made = await ok(client, "create_event", {"title": "Standup", "start": "2026-12-07T09:00:00",
+                                                 "end": "2026-12-07T09:15:00", "calendar_id": "2",
+                                                 "allow_conflicts": True})
+        assert made["status"] == "created"
+        listed = await ok(client, "list_events", {"start": "2026-12-07", "end": "2026-12-07"})
+        assert [row["event_id"] for row in listed["events"]] == [made["event"]["id"]]
+
+
 class TestRowsTheMathCannotUse:
     async def test_a_series_stored_with_a_far_end_does_not_break_the_other_tools(self, client, stub):
         """An earlier update_event could store end 9999 on a series. Before the fix every list, search and

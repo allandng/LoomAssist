@@ -12,6 +12,7 @@ from loom_mcp.timeutil import format_local
 
 DESCRIPTION_LIMIT = 500
 SLOT_STEP = timedelta(minutes=15)
+SECOND = timedelta(seconds=1)
 LONGEST_OCCURRENCE = timedelta(hours=24)
 """A repeating event's occurrence must be shorter than this. Its end is the first occurrence's end."""
 
@@ -46,10 +47,11 @@ def search(events: Iterable[Event], query: str, start: datetime, end: datetime,
 
 
 def find_same(events: Iterable[Event], draft: EventDraft) -> Event | None:
-    """The event a repeated create_event would duplicate: same calendar, title, start and end."""
+    """The event a repeated create_event would duplicate: same calendar and title, with an occurrence the
+    calendar shows at the same start and end. A series' stored first date counts only if it is one."""
     for event in events:
-        if (event.calendar_id, event.title, event.start, event.end) == (
-                draft.calendar_id, draft.title, draft.start, draft.end):
+        if (event.calendar_id, event.title) == (draft.calendar_id, draft.title) and (
+                (draft.start, draft.end) in occurrences(event, draft.start, max(draft.end, draft.start + SECOND))):
             return event
     return None
 

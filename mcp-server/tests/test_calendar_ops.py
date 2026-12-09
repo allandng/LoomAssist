@@ -73,6 +73,25 @@ class TestFindSame:
         assert ops.find_same(EVENTS, EventDraft(**fields)) is None
 
 
+    def test_a_cancelled_first_date_is_not_a_duplicate(self):
+        cancelled = STANDUP.model_copy(update={"repeats": STANDUP.repeats.model_copy(
+            update={"skipped_dates": (date(2026, 12, 7),)})})
+        draft = EventDraft(title="Standup", start=dt("2026-12-07T09:00:00"), end=dt("2026-12-07T09:15:00"),
+                           calendar_id="1")
+        assert ops.find_same([cancelled], draft) is None
+
+    def test_a_stored_first_date_off_the_weekdays_is_not_a_duplicate(self):
+        gym = ev("8", "2027-03-01T18:00:00", "2027-03-01T19:00:00", title="Gym",
+                 repeats=Recurrence(days=("tuesday", "thursday"), until=date(2027, 3, 31)))
+        draft = EventDraft(title="Gym", start=dt("2027-03-01T18:00:00"), end=dt("2027-03-01T19:00:00"), calendar_id="1")
+        assert ops.find_same([gym], draft) is None
+
+    def test_a_later_occurrence_of_a_series_is_a_duplicate(self):
+        draft = EventDraft(title="Standup", start=dt("2026-12-09T09:00:00"), end=dt("2026-12-09T09:15:00"),
+                           calendar_id="1")
+        assert ops.find_same(EVENTS, draft) == STANDUP
+
+
 class TestMergeUpdate:
     def test_moving_the_start_keeps_the_duration(self):
         moved = ops.merge_update(DENTIST, {"start": dt("2026-12-10T16:00:00")})
