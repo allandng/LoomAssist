@@ -7,6 +7,8 @@ Settings come from the environment:
   LOOM_MCP_LOG      Log level on stderr: DEBUG, INFO, WARNING, ERROR or CRITICAL. Default WARNING.
 
 A setting it cannot use stops it at start with exit code 2 and one line on stderr.
+On Windows a TZ variable is dropped: LoomAssist keeps the computer's local time, and
+Windows' C runtime would read TZ, misreading zone names such as America/New_York.
 
 stdout carries protocol messages only; logs go to stderr. The server starts even
 when LoomAssist is not running, and each tool says so until it is.
@@ -14,6 +16,7 @@ when LoomAssist is not running, and each tool says so until it is.
 
 from __future__ import annotations
 
+import ctypes
 import logging
 import math
 import os
@@ -49,8 +52,22 @@ def _timeout(text: str) -> float:
     return seconds
 
 
+def _computer_time() -> None:
+    """Make local time the computer's, as LoomAssist's is. Windows' C runtime takes TZ in place of the
+    computer's zone, so it is removed and the runtime's zone read again."""
+    if sys.platform != "win32" or "TZ" not in os.environ:
+        return
+    del os.environ["TZ"]
+    try:
+        ctypes.cdll.ucrtbase._tzset()
+    except (OSError, AttributeError):
+        raise ValueError("TZ is set, and local time could not be reset to the computer's zone. "
+                         "Remove TZ from the server's environment.") from None
+
+
 def main() -> int:
     try:
+        _computer_time()
         level = _log_level(os.environ.get("LOOM_MCP_LOG", "WARNING"))
         timeout = _timeout(os.environ.get("LOOM_MCP_TIMEOUT", "10"))
         api_url = loopback_url(os.environ.get("LOOM_API_URL", DEFAULT_URL))

@@ -15,6 +15,7 @@ import socket
 import subprocess
 import sys
 import threading
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 import anyio
@@ -376,6 +377,28 @@ class TestUnreadableRows:
         assert "cannot be read" in await err(client, "get_event", {"event_id": "41"})
         await ok(client, "delete_event", {"event_id": "41"})
         assert 41 not in events(stub)
+
+
+@pytest.mark.skipif(sys.platform != "win32" or "TZ" in os.environ,
+                    reason="Windows reads TZ in its C runtime; this run must itself be on the computer's zone")
+class TestTzOnWindows:
+    """Before the fix TZ=UTC put the server on UTC, and TZ=America/New_York on a zone "Ame" at UTC+00:00, while
+    LoomAssist keeps the computer's local time."""
+
+    @pytest.mark.parametrize("tz", ["UTC", "America/New_York", "PST8PDT"])
+    async def test_local_time_is_the_computer_s(self, stub, tz):
+        from loom_mcp.timeutil import zone_label
+        today = datetime.now()
+        async with Client(params(stub.url, TZ=tz)) as connected:
+            listed = await ok(connected, "list_events", {"start": today.date().isoformat(),
+                                                         "end": today.date().isoformat()})
+            made = await ok(connected, "create_event", {"title": "Call", "start": "2027-06-01T17:00:00Z",
+                                                        "end": "2027-06-01T18:00:00Z", "calendar_id": "1",
+                                                        "allow_conflicts": True})
+        assert listed["timezone"] == zone_label(datetime.now())
+        assert abs(datetime.fromisoformat(listed["now"]) - today) < timedelta(minutes=5)
+        local = datetime(2027, 6, 1, 17, tzinfo=timezone.utc).astimezone().replace(tzinfo=None)
+        assert events(stub)[int(made["event"]["id"])]["start_time"] == local.isoformat()
 
 
 class TestReminderKept:

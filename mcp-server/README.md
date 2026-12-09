@@ -58,6 +58,9 @@ your machine, then restart Claude Desktop:
 A value the server cannot use stops it at start with exit code 2 and one line on stderr
 that names the setting.
 
+Times are the computer's local time, as in LoomAssist. On Windows the server ignores a
+`TZ` variable, which Windows would read in place of the computer's zone.
+
 The HTTP client ignores proxy settings from the environment and does not follow
 redirects, so calendar data cannot be routed off the machine.
 
