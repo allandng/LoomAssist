@@ -167,6 +167,7 @@
         { "press": "Enter" },
         { "expect": "visible", "target": { "text": "Verify inbox item", "within": { "role": "dialog", "name": "Inbox" } }, "label": "the captured item shows in the panel" },
         { "expect": "request", "url": "localhost:8000/inbox/?$", "method": "POST", "count": 1, "label": "capture sends one POST" },
+        { "screenshot": "capture-panel" },
         { "press": "Escape" },
         { "expect": "hidden", "target": { "role": "dialog", "name": "Inbox" }, "label": "Escape closes the panel" },
         { "goto": "/inbox" },
@@ -289,6 +290,7 @@
         { "expect": "visible", "target": { "role": "button", "name": "/^Team Standup, 10:\\d\\d\\W?AM/", "within": { "css": ".fc-timegrid-col[data-date='{{THU}}']" } }, "ids": ["CA1"], "label": "Thursday's standup stays in the 10 AM hour" },
         { "drag": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{THU}}']" } }, "to": { "css": ".fc-timegrid-col[data-date='{{FRI}}']" } },
         { "expect": "visible", "target": { "role": "alertdialog", "name": "Move \"Team Standup\"?" }, "ids": ["CA1"], "label": "dragging an occurrence to another day asks which events to move" },
+        { "screenshot": "move-confirm" },
         { "press": "Escape" },
         { "expect": "hidden", "target": { "role": "alertdialog" }, "label": "Escape closes the question" },
         { "expect": "visible", "target": { "role": "button", "name": "/^Team Standup, 10:\\d\\d\\W?AM/", "within": { "css": ".fc-timegrid-col[data-date='{{THU}}']" } }, "label": "after Escape, Thursday's standup is back in place" }

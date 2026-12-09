@@ -39,8 +39,15 @@ export function lintPlan(name, plan) {
     if (typeof c.variants === 'string' && !(plan.variants ?? {})[c.variants]) problems.push(`${where}: unknown variant set "${c.variants}"`);
     if (Array.isArray(c.variants)) for (const v of c.variants) { try { parseVariant(v); } catch (e) { problems.push(`${where}: ${e.message}`); } }
     for (const i of c.items ?? []) if (!ITEM_ID.test(i)) problems.push(`${where}: "${i}" is not a punch-list id`);
+    let opened = null;
     (c.steps ?? []).forEach((s, n) => {
       const at = `${where} step ${n}`;
+      if (s.expect === 'visible' && ['dialog', 'alertdialog'].includes(s.target?.role)) opened = n;
+      else if ('screenshot' in s) opened = null;
+      else if (s.press === 'Escape' && opened !== null) {
+        problems.push(`${at}: Escape closes the ${c.steps[opened].target.role} shown at step ${opened} before a screenshot step photographs it`);
+        opened = null;
+      }
       const actions = ACTIONS.filter((a) => a in s);
       if (s.expect) {
         if (!EXPECTS.includes(s.expect)) problems.push(`${at}: unknown expect "${s.expect}"`);

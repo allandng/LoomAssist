@@ -63,6 +63,16 @@ describe('lint', () => {
       assert.match(text, want);
     }
   });
+  it('wants a screenshot of a dialog before Escape closes it', () => {
+    const open = { expect: 'visible', target: { role: 'alertdialog', name: 'Discard changes?' }, label: 'asks first' };
+    const plan = (...steps) => ({ cases: [{ name: 'sheet', steps: [{ press: 'n' }, open, ...steps] }] });
+    assert.deepEqual(lintPlan('ok', plan({ screenshot: 'confirm' }, { press: 'Escape' }, { press: 'Escape' })).problems, []);
+    assert.deepEqual(lintPlan('click', plan({ click: { role: 'button', name: 'Discard' } })).problems, [], 'a click that closes it is not judged');
+    assert.deepEqual(lintPlan('bad', plan({ press: 'Tab' }, { press: 'Escape' })).problems,
+      ['bad/sheet step 3: Escape closes the alertdialog shown at step 1 before a screenshot step photographs it']);
+    const reopened = lintPlan('again', plan({ screenshot: 'confirm' }, { press: 'Escape' }, open, { press: 'Escape' }));
+    assert.deepEqual(reopened.problems, ['again/sheet step 5: Escape closes the alertdialog shown at step 4 before a screenshot step photographs it']);
+  });
   it('cross-checks the feature map against the plans', () => {
     const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-lint-test-'));
     try {

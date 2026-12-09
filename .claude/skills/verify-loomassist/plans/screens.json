@@ -65,6 +65,7 @@
         { "type": "week" },
         { "expect": "visible", "target": { "role": "option", "name": "/Week/", "within": { "role": "listbox", "name": "Commands" } }, "label": "typing filters the commands" },
         { "expect": "contrast", "target": { "role": "option", "nth": 0, "within": { "role": "listbox", "name": "Commands" } }, "label": "the first command is readable" },
+        { "screenshot": "palette" },
         { "press": "Escape" },
         { "expect": "hidden", "target": { "role": "dialog", "name": "Command palette" }, "label": "Escape closes the palette" }
       ]
@@ -78,6 +79,7 @@
         { "expect": "visible", "target": { "role": "dialog", "name": "Keyboard shortcuts" }, "label": "? opens the shortcut sheet" },
         { "expect": "js", "expr": "(() => { if (/Mac/.test(navigator.platform)) return true; const named = (e) => (e.getAttribute('aria-label') || (e.getAttribute('aria-labelledby') || '').split(/\\s+/).map((id) => document.getElementById(id)?.textContent || '').join(' ')).trim(); const d = [...document.querySelectorAll('[role=dialog]')].find((e) => named(e) === 'Keyboard shortcuts'); const keys = d ? [...d.querySelectorAll('kbd')].map((k) => k.textContent.trim()) : []; return keys.includes('Ctrl') && !/[⌘⇧⌥⌃]/.test(d.textContent); })()", "ids": ["SH5"], "label": "off a Mac the sheet writes the mod key as Ctrl and shows no Mac glyphs" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Keyboard shortcuts" } }, "label": "the sheet title is readable" },
+        { "screenshot": "sheet" },
         { "press": "Tab", "repeat": 15 },
         { "expect": "focusWithin", "target": { "role": "dialog", "name": "Keyboard shortcuts" }, "ids": ["SH4"], "label": "Tab stays inside the shortcut sheet" },
         { "press": "Escape" },
@@ -90,6 +92,7 @@
       "steps": [
         { "press": "g" },
         { "expect": "visible", "target": { "role": "dialog", "name": "Jump to date" }, "label": "g opens jump to date" },
+        { "screenshot": "dialog" },
         { "press": "Tab", "repeat": 15 },
         { "expect": "focusWithin", "target": { "role": "dialog", "name": "Jump to date" }, "ids": ["SH4"], "label": "Tab stays inside jump to date" },
         { "press": "Escape" },
@@ -105,6 +108,7 @@
         { "expect": "visible", "target": { "role": "dialog", "name": "Notifications" }, "label": "the bell opens the notification panel" },
         { "expect": "contrast", "target": { "role": "heading", "name": "Notifications" }, "label": "the panel title is readable" },
         { "expect": "inViewport", "target": { "role": "dialog", "name": "Notifications" }, "label": "the panel fits in the window" },
+        { "screenshot": "panel" },
         { "press": "Escape" },
         { "expect": "hidden", "target": { "role": "dialog", "name": "Notifications" }, "label": "Escape closes it" }
       ]
@@ -189,11 +193,13 @@
         { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "click": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } } },
         { "expect": "visible", "target": { "css": ".fc-event.loom-event-selected" }, "count": 1, "ids": ["CA5"], "label": "one click selects one occurrence, not the series" },
+        { "screenshot": "selected" },
         { "press": "Delete" },
         { "expect": "visible", "target": { "role": "alertdialog" }, "label": "Delete asks first" },
         { "expect": "js", "expr": "(() => { const d = document.querySelector('[role=alertdialog]'); const want = new Date('{{WED}}T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); return !!d && d.textContent.includes(want); })()", "ids": ["CA5"], "label": "the delete confirm names the one date it would delete (the clicked Wednesday)" },
         { "expect": "visible", "target": { "role": "button", "name": "This event", "within": { "role": "alertdialog" } }, "ids": ["CA5"], "label": "the confirm offers this date only" },
         { "expect": "visible", "target": { "role": "button", "name": "All events", "within": { "role": "alertdialog" } }, "ids": ["CA5"], "label": "and every date" },
+        { "screenshot": "delete-confirm" },
         { "press": "Escape" },
         { "press": "Escape" }
       ]
@@ -209,10 +215,13 @@
         { "expect": "visible", "target": { "role": "dialog", "name": "Team Standup" }, "label": "a click pins the quick peek" },
         { "expect": "js", "expr": "(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getAttribute('aria-label') === 'Team Standup'); const t = d && d.querySelector('[class*=time]'); const want = new Date('{{WED}}T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); return !!t && t.textContent.includes(want); })()", "ids": ["CA2"], "label": "the peek shows the clicked occurrence's date, not the series start" },
         { "expect": "contrast", "target": { "text": "Team Standup", "within": { "role": "dialog", "name": "Team Standup" } }, "label": "the peek title is readable" },
+        { "screenshot": "peek" },
         { "click": { "role": "button", "name": "Edit event", "within": { "role": "dialog", "name": "Team Standup" } } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Edit event" }, "label": "Edit event opens the editor" },
+        { "screenshot": "sheet" },
         { "click": { "role": "button", "name": "/^Delete/", "within": { "role": "dialog", "name": "Edit event" } } },
         { "expect": "visible", "target": { "role": "menuitem", "name": "This occurrence" }, "ids": ["CA2"], "label": "the editor reached from the peek still knows the occurrence" },
+        { "screenshot": "delete-menu" },
         { "press": "Escape" },
         { "press": "Escape" },
         { "press": "Escape" }
@@ -232,6 +241,7 @@
         { "type": "Verify draft" },
         { "expect": "contrast", "target": { "role": "button", "name": "/^Create/", "within": { "role": "dialog", "name": "Quick create event" } }, "label": "the Create label is readable" },
         { "expect": "inViewport", "target": { "role": "dialog", "name": "Quick create event" }, "label": "the popover fits in the window" },
+        { "screenshot": "quick-create" },
         { "press": "Escape" },
         { "expect": "hidden", "target": { "role": "dialog", "name": "Quick create event" }, "label": "Escape discards it" },
         { "expect": "request", "url": "localhost:8000/events/?$", "method": "POST", "count": 0, "label": "discarding creates nothing" }
@@ -278,9 +288,11 @@
         { "expect": "js", "expr": "(() => { const i = [...document.querySelectorAll('input')].find((e) => e.getAttribute('aria-label') === 'Start time'); return !!i && i.offsetWidth >= 110; })()", "ids": ["MO2"], "label": "the start time input is wide enough for AM/PM" },
         { "type": "Verify draft", "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "New event" } } },
         { "expect": "contrast", "target": { "role": "button", "name": "/^Create event/" }, "label": "the Create event label is readable" },
+        { "screenshot": "sheet" },
         { "press": "Escape" },
         { "press": "Escape" },
         { "expect": "visible", "target": { "role": "alertdialog", "name": "Discard changes?" }, "label": "closing a dirty sheet asks first" },
+        { "screenshot": "discard-confirm" },
         { "click": { "role": "button", "name": "Discard", "within": { "role": "alertdialog", "name": "Discard changes?" } } },
         { "expect": "hidden", "target": { "role": "dialog", "name": "New event" }, "label": "Discard closes the sheet" },
         { "expect": "request", "url": "localhost:8000/events/?$", "method": "POST", "count": 0, "label": "discarding creates nothing" }
@@ -303,6 +315,7 @@
         { "expect": "notCovered", "target": { "role": "button", "name": "/^Save changes/" }, "ids": ["MO1"], "label": "nothing covers Save changes" },
         { "expect": "js", "expr": "(() => { const i = [...document.querySelectorAll('input')].find((e) => e.getAttribute('aria-label') === 'Start time'); return !!i && i.offsetWidth >= 110; })()", "ids": ["MO2"], "label": "the start time input is wide enough for AM/PM" },
         { "expect": "contrast", "target": { "role": "button", "name": "/^Save changes/" }, "label": "the Save changes label is readable" },
+        { "screenshot": "sheet" },
         { "press": "Escape" },
         { "press": "Escape" },
         { "expect": "hidden", "target": { "role": "dialog", "name": "Edit event" }, "label": "Escape closes an unchanged sheet" }
@@ -332,6 +345,7 @@
         { "expect": "visible", "target": { "role": "dialog", "name": "New timeline" }, "label": "the panel opens the timeline sheet" },
         { "expect": "js", "expr": "(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getAttribute('aria-label') === 'New timeline'); const f = d && d.querySelector('[class*=_footer_]'); return !!f && Math.abs(f.getBoundingClientRect().bottom - d.getBoundingClientRect().bottom) <= 1; })()", "ids": ["MO1"], "label": "in a short sheet the footer sits at the bottom" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "New timeline" } }, "label": "the sheet title is readable" },
+        { "screenshot": "sheet" },
         { "type": "Verify timeline", "into": { "role": "textbox", "name": "Name", "within": { "role": "dialog", "name": "New timeline" } } },
         { "press": "Escape" },
         { "press": "Escape" },
@@ -347,9 +361,11 @@
         { "click": { "role": "button", "name": "Manage event templates" } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Templates" }, "label": "the template manager opens" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Templates" } }, "label": "the dialog title is readable" },
+        { "screenshot": "dialog" },
         { "click": { "role": "button", "name": "Edit template Gym Session", "within": { "role": "dialog", "name": "Templates" } } },
         { "expect": "js", "expr": "(() => { const l = [...document.querySelectorAll('[role=dialog] label')].find((e) => e.textContent.trim() === 'Name'); const i = l && document.getElementById(l.htmlFor); return !!i && i.value === 'Gym Session' && !i.disabled && !i.readOnly; })()", "ids": ["MO7"], "label": "Edit opens a form whose Name field holds the template's name and can be changed" },
         { "expect": "visible", "target": { "role": "button", "name": "/^Save template/", "within": { "role": "dialog", "name": "Templates" } }, "ids": ["MO7"], "label": "the form saves (flow-template-rename saves and reloads)" },
+        { "screenshot": "edit-form" },
         { "click": { "role": "button", "name": "Cancel", "within": { "role": "dialog", "name": "Templates" } } },
         { "expect": "visible", "target": { "role": "button", "name": "Edit template Gym Session", "within": { "role": "dialog", "name": "Templates" } }, "label": "Cancel puts the row back unchanged" },
         { "press": "Escape" }
@@ -368,10 +384,12 @@
         { "click": { "role": "menuitem", "name": "/^Share availability/" } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Send availability" }, "label": "the availability dialog opens" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Send availability" } }, "label": "the dialog title is readable" },
+        { "screenshot": "dialog" },
         { "click": { "css": "div[role='grid'] button:not([disabled])", "nth": 0, "within": { "role": "dialog", "name": "Send availability" } } },
         { "click": { "role": "button", "name": "/^Send link/" } },
         { "expect": "visible", "target": { "text": "Share link", "within": { "role": "dialog", "name": "Send availability" } }, "label": "sending shows the share link (mocked)" },
         { "expect": "hidden", "target": { "text": "/stays open while this app runs/" }, "ids": ["MO8"], "label": "after sending, the hint does not promise the link stays open" },
+        { "screenshot": "share-link" },
         { "press": "Escape" }
       ]
     },
@@ -381,19 +399,24 @@
       "variants": "themes",
       "steps": [
         { "click": { "role": "button", "name": "/^Import and share/", "within": { "css": "aside[aria-label='Calendar panel']" } } },
+        { "screenshot": "menu" },
         { "click": { "role": "menuitem", "name": "/^Import an \\.ics file/" } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Import a calendar file" }, "label": "Import an .ics file opens its dialog" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Import a calendar file" } }, "label": "its title is readable" },
+        { "screenshot": "ics-import" },
         { "press": "Escape" },
         { "click": { "role": "button", "name": "/^Import and share/", "within": { "css": "aside[aria-label='Calendar panel']" } } },
         { "click": { "role": "menuitem", "name": "/^Scan a syllabus/" } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Scan a syllabus" }, "label": "Scan a syllabus opens its dialog" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Scan a syllabus" } }, "label": "its title is readable" },
+        { "screenshot": "syllabus" },
         { "press": "Escape" },
         { "click": { "role": "button", "name": "New template", "within": { "css": "aside[aria-label='Calendar panel']" } } },
+        { "screenshot": "template-menu" },
         { "click": { "role": "menuitem", "name": "/^New time-block template/" } },
         { "expect": "visible", "target": { "role": "dialog", "name": "New time-block template" }, "label": "New time-block template opens its dialog" },
         { "expect": "inViewport", "target": { "role": "button", "name": "/^Save template/" }, "label": "Save template is on screen" },
+        { "screenshot": "time-block-template" },
         { "press": "Escape" }
       ]
     },
@@ -420,6 +443,7 @@
         { "expect": "visible", "target": { "role": "dialog", "name": "Draft week" }, "label": "Plan week opens the draft" },
         { "expect": "visible", "target": { "role": "combobox", "name": "Timeline", "within": { "role": "dialog", "name": "Draft week" } }, "ids": ["MO12"], "label": "the draft lets you pick the timeline" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Draft week" } }, "label": "the dialog title is readable" },
+        { "screenshot": "dialog" },
         { "press": "Escape" }
       ]
     },
@@ -562,6 +586,7 @@
       "steps": [
         { "click": { "role": "tab", "name": "/^Grades/" } },
         { "expect": "js", "expr": "(() => { const s = [...document.querySelectorAll('[role=status]')].find((e) => /No grades yet/.test(e.textContent)); return !!s && !!s.querySelector('button'); })()", "ids": ["CO3"], "label": "No grades yet offers an action" },
+        { "screenshot": "grades" },
         { "click": { "role": "tab", "name": "/^Syllabus/" } },
         { "expect": "js", "expr": "(() => { const s = [...document.querySelectorAll('[role=status]')].find((e) => /No timeline linked/.test(e.textContent)); return !!s && !!s.querySelector('button'); })()", "ids": ["CO3"], "label": "No timeline linked offers an action" }
       ]
@@ -624,6 +649,7 @@
       "steps": [
         { "click": { "role": "button", "name": "Reset to defaults" } },
         { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["SE2"], "label": "Reset to defaults asks first" },
+        { "screenshot": "reset-confirm" },
         { "press": "Escape" },
         { "expect": "js", "expr": "(localStorage.getItem('loom-keybinds') || '').includes('\"m\"')", "ids": ["SE2"], "label": "cancelling keeps the custom shortcut" }
       ]
@@ -675,20 +701,25 @@
         { "expect": "visible", "target": { "role": "article", "name": "Google — verify@example.com" }, "label": "the connection card renders" },
         { "click": { "role": "button", "name": "Open", "within": { "role": "article", "name": "Google — verify@example.com" } } },
         { "expect": "url", "equals": "/settings/connections/conn-verify", "label": "Open goes to the connection detail" },
+        { "screenshot": "detail" },
         { "click": { "role": "button", "name": "/^Disconnect/" } },
         { "expect": "visible", "target": { "role": "alertdialog", "name": "/^Disconnect/" }, "label": "Disconnect asks first" },
+        { "screenshot": "disconnect-confirm" },
         { "press": "Tab", "repeat": 12 },
         { "expect": "focusWithin", "target": { "role": "alertdialog", "name": "/^Disconnect/" }, "ids": ["SH4"], "label": "Tab stays inside the disconnect dialog" },
         { "press": "Escape" },
         { "click": { "role": "button", "name": "/^(Subscribe to more|Choose calendars)/" } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Pick what to sync" }, "label": "the subscribe sheet opens" },
+        { "screenshot": "subscribe-sheet" },
         { "press": "Escape" },
         { "click": { "role": "button", "name": "All connections" } },
         { "click": { "role": "button", "name": "/^Add connection/", "nth": 0 } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Add a calendar connection" }, "label": "Add connection opens the provider picker" },
+        { "screenshot": "provider-picker" },
         { "click": { "role": "button", "name": "/^iCloud/" } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Connect iCloud" }, "label": "the iCloud tile opens the credentials dialog" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Connect iCloud" } }, "label": "its title is readable" },
+        { "screenshot": "icloud" },
         { "press": "Escape" }
       ]
     },
@@ -707,15 +738,19 @@
         { "click": { "role": "button", "name": "/^Replace local/", "within": { "role": "region", "name": "Selected item" } } },
         { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["SR1"], "label": "Replace local asks first" },
         { "expect": "request", "url": "sync/review/rv-verify/replace-local", "method": "POST", "count": 0, "ids": ["SR1"], "label": "nothing is replaced before the confirm" },
+        { "screenshot": "replace-confirm" },
         { "press": "Escape" },
         { "press": "l" },
         { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["SR1"], "label": "the L key asks first too" },
+        { "screenshot": "replace-confirm-key" },
         { "press": "Escape" },
         { "click": { "role": "button", "name": "/^Reject & remember/", "within": { "role": "region", "name": "Selected item" } } },
         { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["SR1"], "label": "Reject & remember asks first" },
+        { "screenshot": "reject-confirm" },
         { "press": "Escape" },
         { "press": "Shift+R" },
         { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["SR1"], "label": "Shift+R asks first too" },
+        { "screenshot": "reject-confirm-key" },
         { "press": "Escape" },
         { "expect": "request", "url": "sync/review/rv-verify/(replace-local|reject)", "method": "POST", "count": 0, "ids": ["SR1"], "label": "nothing was replaced or rejected" }
       ]
@@ -731,9 +766,11 @@
       "steps": [
         { "click": { "role": "button", "name": "/^Merge/", "within": { "role": "region", "name": "Selected item" } } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Merge events" }, "label": "Merge opens the merge dialog" },
+        { "screenshot": "merge" },
         { "click": { "role": "button", "name": "/^Replace local/", "within": { "role": "dialog", "name": "Merge events" } } },
         { "expect": "visible", "target": { "role": "alertdialog" }, "ids": ["MO3"], "label": "Replace local in the merge dialog asks first" },
         { "expect": "request", "url": "sync/review/rv-verify/replace-local", "method": "POST", "count": 0, "ids": ["MO3"], "label": "nothing is replaced before the confirm" },
+        { "screenshot": "replace-confirm" },
         { "press": "Escape" }
       ]
     },
@@ -767,6 +804,7 @@
         { "expect": "visible", "target": { "role": "heading", "name": "Welcome to LoomAssist" }, "label": "step 1 renders" },
         { "expect": "js", "expr": "(() => { const m = document.querySelector('main'); return !!m && !m.querySelector('kbd') && !/shortcuts sheet with/i.test(m.textContent); })()", "ids": ["ON1"], "label": "the welcome copy carries no key hint" },
         { "expect": "contrast", "target": { "role": "heading", "name": "Welcome to LoomAssist" }, "label": "the heading is readable" },
+        { "screenshot": "welcome" },
         { "click": { "role": "button", "name": "Continue" } },
         { "expect": "visible", "target": { "role": "heading", "name": "Do you want an account?" }, "label": "Continue goes to step 2" },
         { "scroll": null, "dy": 800 },
