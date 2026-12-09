@@ -153,6 +153,7 @@ export function FocusPage() {
             tasks={tasks}
             events={events}
             timelines={timelines}
+            loading={loading}
             onlyIncomplete={onlyIncomplete}
             onToggleOnlyIncomplete={() => setOnlyIncomplete(v => !v)}
           />

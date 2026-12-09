@@ -1,7 +1,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import styles from './FocusSidebar.module.css';
 import type { Event, Task, Calendar } from '../../types';
-import { Section, Badge, EmptyState, IconButton, Switch, TLDot, Icons } from '../ui';
+import { Section, Badge, EmptyState, IconButton, Skeleton, Switch, TLDot, Icons } from '../ui';
+import { useIsVisibleRef } from '../../hooks/usePageVisibility';
 import { useModal } from '../../contexts/ModalContext';
 import { timelineColor } from '../../lib/eventUtils';
 import { upcomingOccurrences } from '../home/homeStats';
@@ -15,6 +16,8 @@ interface FocusSidebarProps {
   tasks: Task[];
   events: Event[];
   timelines: Calendar[];
+  /** True until the page's first load lands: show placeholders, not "nothing left". */
+  loading?: boolean;
   onlyIncomplete: boolean;
   onToggleOnlyIncomplete: () => void;
 }
@@ -28,16 +31,18 @@ function fmtTime(d: Date): string {
  * pinned from the board, and the "done today" count (tasks completed today,
  * not every completed task).
  */
-export function FocusSidebar({ tasks, events, timelines, onlyIncomplete, onToggleOnlyIncomplete }: FocusSidebarProps) {
+export function FocusSidebar({ tasks, events, timelines, loading = false, onlyIncomplete, onToggleOnlyIncomplete }: FocusSidebarProps) {
   const { openEventEditor } = useModal();
   const focusVersion = useFocusVersion();
 
   // Re-evaluate "now" once a minute so finished events drop off the list.
+  // Display only, so a hidden window skips the refresh.
+  const visible = useIsVisibleRef();
   const [tick, setTick] = useState(0);
   useEffect(() => {
-    const id = setInterval(() => setTick(t => t + 1), CLOCK_TICK_MS);
+    const id = setInterval(() => { if (visible.current) setTick(t => t + 1); }, CLOCK_TICK_MS);
     return () => clearInterval(id);
-  }, []);
+  }, [visible]);
   const now = useMemo(() => new Date(), [tick]); // eslint-disable-line react-hooks/exhaustive-deps -- tick drives the refresh
 
   const upNext = useMemo(
@@ -56,7 +61,12 @@ export function FocusSidebar({ tasks, events, timelines, onlyIncomplete, onToggl
     <div className={styles.side}>
       <div className={styles.scroll}>
         <Section small title="Up next" actions={<Badge size="sm" outline>Today</Badge>}>
-          {upNext.length === 0 ? (
+          {loading ? (
+            <div className={styles.list} role="status" aria-busy="true" aria-label="Loading today's schedule">
+              <Skeleton width="100%" height={40} />
+              <Skeleton width="100%" height={40} />
+            </div>
+          ) : upNext.length === 0 ? (
             <EmptyState
               compact
               icon={Icons.calendar}
@@ -92,7 +102,11 @@ export function FocusSidebar({ tasks, events, timelines, onlyIncomplete, onToggl
         </Section>
 
         <Section small title="Pinned" actions={pinnedTasks.length ? <Badge size="sm">{pinnedTasks.length}</Badge> : undefined}>
-          {pinnedTasks.length === 0 ? (
+          {loading ? (
+            <div className={styles.list} aria-hidden="true">
+              <Skeleton width="100%" height={28} />
+            </div>
+          ) : pinnedTasks.length === 0 ? (
             <p className={styles.hint}>Pin a task from the board to keep it in view here.</p>
           ) : (
             <ul className={styles.list}>
@@ -114,7 +128,9 @@ export function FocusSidebar({ tasks, events, timelines, onlyIncomplete, onToggl
       <div className={styles.footer}>
         <div className={styles.doneRow}>
           <span className={styles.doneLabel}>Done today</span>
-          <Badge tone={doneToday > 0 ? 'success' : 'neutral'}>{doneToday}</Badge>
+          {loading
+            ? <Skeleton width={24} height={20} />
+            : <Badge tone={doneToday > 0 ? 'success' : 'neutral'}>{doneToday}</Badge>}
         </div>
         <Switch size="sm" label="Only incomplete" checked={onlyIncomplete} onChange={onToggleOnlyIncomplete} />
       </div>
