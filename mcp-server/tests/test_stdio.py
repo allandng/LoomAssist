@@ -198,6 +198,30 @@ class TestUnknownId:
             assert "Event 3 was deleted" in await err(client, name, {"event_id": "3"} | args)
 
 
+class TestReusedId:
+    async def test_an_event_this_server_created_at_a_deleted_id_takes_changes_at_once(self, client, stub):
+        """Delete the 3pm, book a new one, then move it. The app gives the deleted id to the new event. Before the
+        fix each call below was refused until a read showed the new event, though create_event had just returned it."""
+        async def deleted_then_given_back(day: str) -> str:
+            slot = {"start": f"{day}T15:00:00", "end": f"{day}T16:00:00"}
+            three_pm = (await ok(client, "create_event", NEW | slot))["event"]["id"]
+            await ok(client, "delete_event", {"event_id": three_pm})
+            board = (await ok(client, "create_event", NEW | slot | {"title": "Board meeting"}))["event"]["id"]
+            assert board == three_pm
+            return board
+
+        moved = await deleted_then_given_back("2027-02-01")
+        await ok(client, "update_event", {"event_id": moved, "start": "2027-02-01T17:00:00"})
+        assert events(stub)[int(moved)]["start_time"] == "2027-02-01T17:00:00"
+        gone = await deleted_then_given_back("2027-02-02")
+        await ok(client, "delete_event", {"event_id": gone})
+        assert int(gone) not in events(stub)
+        kept = await deleted_then_given_back("2027-02-03")
+        assert "does not repeat" in await err(client, "cancel_occurrence", {"event_id": kept, "date": "2027-02-03"})
+        shown = await deleted_then_given_back("2027-02-04")
+        assert (await ok(client, "get_event", {"event_id": shown}))["title"] == "Board meeting"
+
+
 class TestNotFoundAndMany:
     async def test_no_match_is_empty(self, client):
         result = await ok(client, "search_events", {"query": "zebra"})

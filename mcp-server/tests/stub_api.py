@@ -117,6 +117,10 @@ class StubApi:
         self.state["next_id"] += 1
         return self.state["next_id"]
 
+    def _new_event_id(self) -> int:
+        """As the app's SQLite table does: one past the highest id in use, so a deleted last id comes back."""
+        return max((e["id"] for e in self.state["events"]), default=0) + 1
+
     def _event(self, event_id: int) -> dict:
         found = next((e for e in self.state["events"] if e["id"] == event_id), None)
         if found is None:
@@ -179,7 +183,7 @@ class StubApi:
                                                       body.get("exclude_event_id"))}
         if (method, path) == ("POST", "/events/"):
             self._validate(body)
-            created = {"id": self._new_id(), **EVENT_DEFAULTS, **{k: body[k] for k in WRITABLE if k in body}}
+            created = {"id": self._new_event_id(), **EVENT_DEFAULTS, **{k: body[k] for k in WRITABLE if k in body}}
             events.append(created)
             return 200, {"event": created, "conflicts": []}
         if match := re.fullmatch(r"/events/(\d+)/skip-date", path):

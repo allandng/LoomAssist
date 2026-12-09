@@ -50,6 +50,7 @@ from loom_mcp.models import (
     ListCalendarsArgs,
     ListEventsArgs,
     ListTasksArgs,
+    Occurrence,
     SearchEventsArgs,
     Slot,
     TaskChange,
@@ -94,7 +95,8 @@ class Deps:
     """Seconds a tool call waits for its change. A change still running after that keeps the lock until it ends."""
     deleted: set[str] = field(default_factory=set)
     """Event ids this server deleted. The app gives a deleted id to the next new event, so a change sent to one
-    of these ids could land on an event the model has never seen. Each stays refused until a read shows it."""
+    of these ids could land on an event the model has never seen. Each stays refused until a tool result shows
+    an event with that id."""
 
 
 Outcome = tuple[str, BaseModel]
@@ -166,9 +168,20 @@ def _event_to_change(d: Deps, event_id: str) -> Event:
     return _get_event(d, event_id)
 
 
-def _shown(d: Deps, event_ids: Any) -> None:
-    """A read put these ids in front of the model, so a change sent to them now means the event it saw."""
-    d.deleted.difference_update(event_ids)
+def _events_in(node: Any) -> Iterator[str]:
+    """The ids of the events a tool result shows the model. A deleted event's record shows no event."""
+    if isinstance(node, EventRemoval) and node.status == "deleted":
+        return
+    if isinstance(node, Event):
+        yield node.id
+    elif isinstance(node, Occurrence):
+        yield node.event_id
+    elif isinstance(node, BaseModel):
+        for _, value in node:
+            yield from _events_in(value)
+    elif isinstance(node, list):
+        for item in node:
+            yield from _events_in(item)
 
 
 def _and(items: list[str]) -> str:
@@ -268,7 +281,6 @@ def list_events(d: Deps, a: ListEventsArgs) -> Outcome:
         _require_calendar(d, a.calendar_id)
     stored = _stored(d)
     rows, omitted = _capped(ops.expand(stored.events, start, end, a.calendar_id), a.limit)
-    _shown(d, {row.event_id for row in rows})
     now = d.now()
     summary = (f"{_plural(len(rows) + omitted, 'event')} from {describe(start)} to {describe(end)}."
                f"{_left_out(omitted)}{_unreadable(stored.unreadable)}")
@@ -291,7 +303,6 @@ def search_events(d: Deps, a: SearchEventsArgs) -> Outcome:
         _require_calendar(d, a.calendar_id)
     stored = _stored(d)
     rows, omitted = _capped(ops.search(stored.events, query, start, end, a.calendar_id), a.limit)
-    _shown(d, {row.event_id for row in rows})
     if rows:
         summary = f"{_plural(len(rows) + omitted, 'occurrence')} match between {describe(start)} and {describe(end)}."
     else:
@@ -303,7 +314,6 @@ def search_events(d: Deps, a: SearchEventsArgs) -> Outcome:
 
 def get_event(d: Deps, a: GetEventArgs) -> Outcome:
     event = _get_event(d, a.event_id)
-    _shown(d, {event.id})
     first = first_span(event)
     slot = Slot(start=first[0], end=first[1]) if first else None
     detail = EventDetail(**dict(event), first_occurrence=slot)
@@ -733,6 +743,7 @@ def _run(spec: Spec, deps: Deps, arguments: dict[str, Any]) -> types.CallToolRes
         log.exception("tool %s failed", spec.name)
         return _error("The LoomAssist MCP server hit an internal error. Read the calendar with a list tool before "
                       "retrying a change. If it keeps happening, tell the user.")
+    deps.deleted.difference_update(_events_in(result))
     structured = result.model_dump(mode="json")
     return types.CallToolResult(
         content=[types.TextContent(type="text", text=summary),

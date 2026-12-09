@@ -15,7 +15,7 @@ from mcp.shared.exceptions import MCPError
 
 from loom_mcp import server as server_module
 from loom_mcp.backend import Applied, BackendUnavailable
-from loom_mcp.models import Event, Recurrence, Task
+from loom_mcp.models import Event, EventDraft, Recurrence, Task
 from loom_mcp.server import TOOL_NAMES, build_server
 from tests.fake_backend import ExplodingBackend, FakeBackend
 
@@ -410,8 +410,8 @@ class TestDeleteAndCancel:
         assert "Event 3 was deleted" in message and len(store.events) == 2
 
     async def test_a_repeated_delete_does_not_reach_the_event_that_reused_the_id(self):
-        """The app gives a deleted event's id to the next event. Before the fix the repeated delete removed
-        that new event, and the dentist's task looked pinned to it."""
+        """The app gives a deleted event's id to the next event, here one made in the app's window. Before the
+        fix the repeated delete removed that new event, and the dentist's task looked pinned to it."""
         store = SqliteIds()
         store.add_calendar("1", "Home")
         store.add_calendar("2", "Work")
@@ -423,18 +423,18 @@ class TestDeleteAndCancel:
             removed = await ok(connected, "delete_event", {"event_id": dentist["id"]})
             assert [t["id"] for t in removed["pinned_tasks"]] == [task["id"]]
             assert f"task {task['id']}" in removed["summary"]
-            board = (await ok(connected, "create_event", {"title": "Board meeting", "start": "2027-02-01T15:00:00",
-                                                          "end": "2027-02-01T16:00:00", "calendar_id": "2"}))["event"]
-            assert board["id"] == dentist["id"]  # the id came back
+            board = store.create_event(EventDraft(title="Board meeting", start=datetime(2027, 2, 1, 15),
+                                                  end=datetime(2027, 2, 1, 16), calendar_id="2"))
+            assert board.id == dentist["id"]  # the id came back
             for name, args in (("delete_event", {}), ("update_event", {"title": "x"}),
                                ("cancel_occurrence", {"date": "2027-02-01"}),
                                ("create_task", {"title": "Print the agenda"})):
-                message = await err(connected, name, {"event_id": board["id"]} | args)
-                assert f"Event {board['id']} was deleted" in message and "get_event" in message, name
-            assert store.events[board["id"]].title == "Board meeting" and len(store.tasks) == 1
-            await ok(connected, "get_event", {"event_id": board["id"]})  # a read that shows the id lifts the guard
-            await ok(connected, "update_event", {"event_id": board["id"], "title": "Board meeting (moved)"})
-        assert store.events[board["id"]].title == "Board meeting (moved)"
+                message = await err(connected, name, {"event_id": board.id} | args)
+                assert f"Event {board.id} was deleted" in message and "get_event" in message, name
+            assert store.events[board.id].title == "Board meeting" and len(store.tasks) == 1
+            await ok(connected, "get_event", {"event_id": board.id})  # a read that shows the id lifts the guard
+            await ok(connected, "update_event", {"event_id": board.id, "title": "Board meeting (moved)"})
+        assert store.events[board.id].title == "Board meeting (moved)"
 
     @pytest.mark.parametrize("read", [("list_events", {"start": "2027-02-01", "end": "2027-02-01"}),
                                       ("search_events", {"query": "board"})])
@@ -444,11 +444,46 @@ class TestDeleteAndCancel:
         store.add_event("1", "Old", "2027-01-05T10:00:00", "2027-01-05T11:00:00")
         async with Client(build_server(store, now=lambda: NOW)) as connected:
             await ok(connected, "delete_event", {"event_id": "1"})
-            await ok(connected, "create_event", {"title": "Board", "start": "2027-02-01T15:00:00",
-                                                 "end": "2027-02-01T16:00:00", "calendar_id": "1"})
+            store.add_event("1", "Board", "2027-02-01T15:00:00", "2027-02-01T16:00:00")  # in the app's window
             assert "was deleted" in await err(connected, "update_event", {"event_id": "1", "title": "x"})
             await ok(connected, *read)
             await ok(connected, "update_event", {"event_id": "1", "title": "Board (renamed)"})
+
+    @pytest.mark.parametrize("name, args, done", [
+        ("update_event", {"start": "2027-02-01T17:00:00"}, lambda event, text: event.start == datetime(2027, 2, 1, 17)),
+        ("delete_event", {}, lambda event, text: event is None),
+        ("cancel_occurrence", {"date": "2027-02-01"}, lambda event, text: "does not repeat" in text),
+        ("get_event", {}, lambda event, text: "Board meeting" in text),
+    ])
+    async def test_an_event_this_server_created_at_a_deleted_id_takes_changes_at_once(self, name, args, done):
+        """Delete the 3pm, book a new one, then move it. Before the fix every call here was refused until a read
+        showed the new event, though create_event had just returned it."""
+        store = SqliteIds()
+        store.add_calendar("1", "Home")
+        async with Client(build_server(store, now=lambda: NOW)) as connected:
+            three_pm = (await ok(connected, "create_event", {"title": "Dentist", "start": "2027-02-01T15:00:00",
+                                                             "end": "2027-02-01T16:00:00", "calendar_id": "1"}))["event"]
+            await ok(connected, "delete_event", {"event_id": three_pm["id"]})
+            board = (await ok(connected, "create_event", {"title": "Board meeting", "start": "2027-02-01T15:00:00",
+                                                          "end": "2027-02-01T16:00:00", "calendar_id": "1"}))["event"]
+            assert board["id"] == three_pm["id"]  # the id came back
+            result = await call(connected, name, {"event_id": board["id"]} | args)
+        text = " ".join(block.text for block in result.content)
+        assert "was deleted" not in text and done(store.events.get(board["id"]), text), text
+
+    async def test_create_event_answering_already_exists_at_a_deleted_id_lifts_the_guard(self):
+        store = SqliteIds()
+        store.add_calendar("1", "Home")
+        store.add_event("1", "Dentist", "2027-01-05T10:00:00", "2027-01-05T11:00:00")
+        async with Client(build_server(store, now=lambda: NOW)) as connected:
+            await ok(connected, "delete_event", {"event_id": "1"})
+            store.add_event("1", "Standup", "2027-02-01T09:00:00", "2027-02-01T09:15:00",  # in the app's window
+                            repeats=Recurrence(days=("monday",), until=date(2027, 3, 1)))
+            same = await ok(connected, "create_event", {"title": "Standup", "start": "2027-02-08T09:00:00",
+                                                        "end": "2027-02-08T09:15:00", "calendar_id": "1"})
+            assert (same["status"], same["event"]["id"]) == ("already_exists", "1")
+            await ok(connected, "cancel_occurrence", {"event_id": "1", "date": "2027-02-08"})
+        assert store.events["1"].repeats.skipped_dates == (date(2027, 2, 8),)
 
     async def test_a_repeating_event_needs_entire_series(self, client, store):
         message = await err(client, "delete_event", {"event_id": "7"})
