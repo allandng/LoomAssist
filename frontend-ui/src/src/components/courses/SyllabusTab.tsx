@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import styles from './courses.module.css';
 import { Badge, Button, Card, CardBody, CardHeader, EmptyState, Icon, Icons, Row, Skeleton, TLDot } from '../ui';
 import type { Calendar, Course, Event } from '../../types';
@@ -19,6 +20,7 @@ interface Props {
 const MAX_EVENTS = 25;
 
 export function SyllabusTab({ course, timelines, events, eventsError, onReloadEvents, onScan, onEdit }: Props) {
+  const navigate = useNavigate();
   const timeline = timelines.find(t => t.id === course.timeline_id) ?? null;
   // Frozen at mount: the past/upcoming split does not need to tick.
   const [now] = useState(() => Date.now());
@@ -55,10 +57,16 @@ export function SyllabusTab({ course, timelines, events, eventsError, onReloadEv
           title="Linked events"
           description={timeline ? <>Events on the <strong>{timeline.name}</strong> timeline</> : 'Pick a timeline for this course to see its events here.'}
           icon={timeline ? <TLDot color={timeline.color} size={10} /> : undefined}
-          actions={!timeline ? <Button size="sm" variant="ghost" icon={Icons.pencil} onClick={onEdit}>Link timeline</Button> : undefined}
         />
         {!timeline ? (
-          <EmptyState compact icon={Icons.calendar} title="No timeline linked" description="Choose one under Edit and this course’s classes and deadlines show up here." />
+          <EmptyState
+            compact
+            icon={Icons.calendar}
+            title="No timeline linked"
+            description="Link one and this course’s classes and deadlines show up here."
+            action={{ label: 'Link timeline', icon: Icons.link, onClick: onEdit }}
+            actionVariant="secondary"
+          />
         ) : eventsError ? (
           <div className={styles.errorRow}>
             <Badge tone="error" dot>{eventsError}</Badge>
@@ -75,7 +83,14 @@ export function SyllabusTab({ course, timelines, events, eventsError, onReloadEv
             ))}
           </div>
         ) : linked.length === 0 ? (
-          <EmptyState compact icon={Icons.calendar} title="No events on this timeline yet" description="Scan the syllabus or add events on the calendar." />
+          <EmptyState
+            compact
+            icon={Icons.calendar}
+            title="No events on this timeline yet"
+            description="Scan the syllabus above, or add classes and deadlines on the calendar."
+            action={{ label: 'Open calendar', icon: Icons.calendar, onClick: () => navigate('/calendar') }}
+            actionVariant="secondary"
+          />
         ) : (
           <ul className={styles.eventList}>
             {linked.map(({ event: e, past }) => {

@@ -47,6 +47,8 @@ export function CoursesPage() {
   // it stays valid without an effect that writes state.
   const [selectedPref, setSelectedPref] = useState<number | null>(readNumber(SELECTED_KEY));
   const [tab, setTab] = useState<Tab>('assignments');
+  // Set by the Grades empty state so Assignments mounts with its form open.
+  const [addOnOpen, setAddOnOpen] = useState(false);
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
   const [collapsed, setCollapsed] = useState(() => readBool(PANEL_KEY));
   const [saving, setSaving] = useState(false);
@@ -143,6 +145,12 @@ export function CoursesPage() {
     setSelectedPref(id);
     setMode({ kind: 'view' });
     setAssumedPct(80);
+    setAddOnOpen(false);
+  }
+
+  function changeTab(next: Tab) {
+    setAddOnOpen(false);
+    setTab(next);
   }
 
   async function handleCreateCourse(payload: CoursePayload) {
@@ -394,7 +402,7 @@ export function CoursesPage() {
               <Tabs<Tab>
                 aria-label="Course sections"
                 value={tab}
-                onChange={setTab}
+                onChange={changeTab}
                 items={[
                   { value: 'assignments', label: 'Assignments', icon: Icons.tasks, count: courseAssignments.length },
                   { value: 'grades', label: 'Grades', icon: Icons.chart },
@@ -405,6 +413,8 @@ export function CoursesPage() {
               <div className={styles.tabPanel} role="tabpanel">
                 {tab === 'assignments' && (
                   <AssignmentsTab
+                    key={selected.id}
+                    startWithForm={addOnOpen}
                     course={selected}
                     assignments={courseAssignments}
                     loading={assignments === null}
@@ -427,6 +437,7 @@ export function CoursesPage() {
                     assumedPct={assumedPct}
                     onAssumedPct={setAssumedPct}
                     onEditWeights={() => setMode({ kind: 'edit' })}
+                    onAddAssignment={() => { setAddOnOpen(true); setTab('assignments'); }}
                   />
                 )}
                 {tab === 'syllabus' && (

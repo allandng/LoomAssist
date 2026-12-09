@@ -20,11 +20,13 @@ interface Props {
   assumedPct: number;
   onAssumedPct: (next: number) => void;
   onEditWeights: () => void;
+  /** Switch to Assignments with the new-assignment form open. */
+  onAddAssignment: () => void;
 }
 
 const gradeColor = (g: number | null): string => (g == null ? 'var(--text-dim)' : g >= 70 ? 'var(--success)' : 'var(--error)');
 
-export function GradesTab({ course, assignments, grade, loading, error, onReload, assumedPct, onAssumedPct, onEditWeights }: Props) {
+export function GradesTab({ course, assignments, grade, loading, error, onReload, assumedPct, onAssumedPct, onEditWeights, onAddAssignment }: Props) {
   const sliderId = useId();
   const weights = useMemo(() => parseWeights(course.grade_weights), [course.grade_weights]);
   const projection = useMemo(() => projectCourseGrade(assignments, weights, assumedPct), [assignments, weights, assumedPct]);
@@ -57,6 +59,7 @@ export function GradesTab({ course, assignments, grade, loading, error, onReload
           icon={Icons.graduation}
           title="No grades yet"
           description="Add assignments with a score and maximum to see your standing here."
+          action={{ label: 'Add assignment', icon: Icons.plus, onClick: onAddAssignment }}
         />
       </Card>
     );

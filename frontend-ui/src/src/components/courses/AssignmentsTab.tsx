@@ -15,12 +15,14 @@ interface Props {
   onUpdate: (assignment: Assignment, payload: AssignmentPayload) => Promise<void>;
   onDelete: (assignment: Assignment) => Promise<void>;
   onScanSyllabus: () => void;
+  /** Mount with the new-assignment form open. */
+  startWithForm?: boolean;
 }
 
 type FormState = { mode: 'closed' } | { mode: 'create' } | { mode: 'edit'; assignment: Assignment };
 
-export function AssignmentsTab({ course, assignments, loading, error, onReload, onCreate, onUpdate, onDelete, onScanSyllabus }: Props) {
-  const [form, setForm] = useState<FormState>({ mode: 'closed' });
+export function AssignmentsTab({ course, assignments, loading, error, onReload, onCreate, onUpdate, onDelete, onScanSyllabus, startWithForm }: Props) {
+  const [form, setForm] = useState<FormState>(startWithForm ? { mode: 'create' } : { mode: 'closed' });
   const [submitting, setSubmitting] = useState(false);
   const [deletingId, setDeletingId] = useState<number | null>(null);
 
