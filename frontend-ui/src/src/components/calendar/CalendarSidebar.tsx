@@ -5,6 +5,7 @@ import {
 } from '../ui';
 import type { SyncBadge } from './syncBadge';
 import { MiniCalendar } from './MiniCalendar';
+import { ImportShareMenu } from './ImportShareMenu';
 import type { Calendar, EventTemplate, FreeSlot, TimeBlockTemplate } from '../../types';
 import type { Occurrence } from './occurrences';
 
@@ -444,9 +445,7 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
           </div>
 
           <div className={styles.footer}>
-            <Button size="sm" variant="ghost" icon={Icons.upload} className={styles.footerBtn} onClick={onImportICS}>Import .ics</Button>
-            <Button size="sm" variant="ghost" icon={Icons.doc} className={styles.footerBtn} onClick={onScanSyllabus}>Scan syllabus</Button>
-            <Button size="sm" variant="subtle" icon={Icons.mail} className={styles.footerBtn} onClick={onAvailability}>Share availability</Button>
+            <ImportShareMenu onImportICS={onImportICS} onScanSyllabus={onScanSyllabus} onAvailability={onAvailability} />
           </div>
         </>
       )}
