@@ -251,7 +251,7 @@
     { "id": "delete_event.twice", "dimension": "order", "calls": [
       { "tool": "create_event", "args": { "title": "Verify MCP twice {{RUN}}", "start": "{{SUN}}T19:00:00", "end": "{{SUN}}T19:30:00", "calendar_id": "{{P}}", "allow_conflicts": true }, "expect": [ { "path": "status", "equals": "created" } ], "save": { "E": "event.id" } },
       { "tool": "delete_event", "args": { "event_id": "{{E}}" }, "expect": [ { "path": "status", "equals": "deleted" } ] },
-      { "tool": "delete_event", "args": { "event_id": "{{E}}" }, "expect": [ { "isError": true }, { "text": "No event with id {{E}}" } ] },
+      { "tool": "delete_event", "args": { "event_id": "{{E}}" }, "expect": [ { "isError": true }, { "text": "Event {{E}} was deleted by an earlier call" } ] },
       { "tool": "search_events", "readback": true, "args": { "query": "Verify MCP twice {{RUN}}" }, "expect": [ { "path": "events", "count": 0 } ] }
     ] },
     { "id": "delete_event.repeating-refused", "dimension": "range", "calls": [

@@ -11,8 +11,10 @@ from __future__ import annotations
 import os
 import re
 import shlex
+import shutil
 import subprocess
 import sys
+import tempfile
 import unittest
 from pathlib import Path
 
@@ -44,6 +46,9 @@ class Refusal(unittest.TestCase):
 @unittest.skipUnless((MCP_DIR / "loom_mcp").is_dir(), f"no mcp-server at {MCP_DIR}; set LOOM_MCP_DIR")
 class AgainstStub(unittest.TestCase):
     def setUp(self):
+        # Reports go to a folder of this test's own, not the %TEMP%\loom-verify home a live stack uses.
+        self.out = tempfile.mkdtemp(prefix="verify-mcp-test-")
+        self.addCleanup(shutil.rmtree, self.out, ignore_errors=True)
         self.stub = subprocess.Popen([sys.executable, str(MCP_DIR / "tests" / "stub_api.py")], stdin=subprocess.PIPE,
                                      stdout=subprocess.PIPE, text=True)
         self.url = self.stub.stdout.readline().strip()
@@ -56,7 +61,7 @@ class AgainstStub(unittest.TestCase):
 
     def matrix(self, *extra: str) -> subprocess.CompletedProcess:
         return run("--test-backend", "--api", self.url, "--server", SERVER, "--seed-today", "2026-12-09",
-                   "--matrix", str(SKILL / "test" / "stub-matrix.json"), *extra)
+                   "--matrix", str(SKILL / "test" / "stub-matrix.json"), "--out", str(Path(self.out) / "report.json"), *extra)
 
     def check_output(self, r: subprocess.CompletedProcess, era: str):
         self.assertEqual(r.returncode, 1, r.stdout + r.stderr)
