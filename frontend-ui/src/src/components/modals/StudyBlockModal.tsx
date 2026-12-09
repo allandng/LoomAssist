@@ -1,6 +1,6 @@
 import { useState, useCallback, useEffect, useId } from 'react';
 import { ModalShell, ModalFooter, ModalStack } from './ModalShell';
-import { Button, IconButton, Field, Input, Select, Switch, Checkbox, Badge, Icon, Icons } from '../ui';
+import { Button, IconButton, Field, Select, Switch, Checkbox, Badge, Icon, Icons } from '../ui';
 import { useModal } from '../../contexts/ModalContext';
 import { useUndo } from '../../contexts/UndoContext';
 import { useNotifications } from '../../store/notifications';
@@ -16,6 +16,11 @@ interface StudyBlockModalProps {
 }
 
 const DURATION_OPTIONS = [30, 60, 90, 120];
+// Every hour of the day, labelled in the user's own clock format.
+const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => ({
+  value: h,
+  label: new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' }),
+}));
 
 function formatBlockDate(iso: string): string {
   const d = new Date(iso);
@@ -131,7 +136,6 @@ export function StudyBlockModal({ deadlineEvent, subject, onSaved }: StudyBlockM
   }, [preview, selected, onSaved, pushUndo, addNotification, close]);
 
   const selectedCount = selected.size;
-  const hourLabel = new Date(2000, 0, 1, preferredHour).toLocaleTimeString([], { hour: 'numeric' });
 
   return (
     <ModalShell
@@ -160,8 +164,10 @@ export function StudyBlockModal({ deadlineEvent, subject, onSaved }: StudyBlockM
             </Select>
           </Field>
 
-          <Field label="Preferred start" htmlFor={`${ids}-hour`} hint={hourLabel}>
-            <Input id={`${ids}-hour`} type="number" min={0} max={23} value={preferredHour} onChange={e => setPreferredHour(Math.min(23, Math.max(0, Number(e.target.value))))} />
+          <Field label="Preferred start" htmlFor={`${ids}-hour`}>
+            <Select id={`${ids}-hour`} value={preferredHour} onChange={e => setPreferredHour(Number(e.target.value))}>
+              {HOUR_OPTIONS.map(h => <option key={h.value} value={h.value}>{h.label}</option>)}
+            </Select>
           </Field>
 
           <div className={styles.switchCell}>
