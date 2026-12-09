@@ -7,7 +7,7 @@ import { useNotifications } from '../../store/notifications';
 import { pushEscapeHandler } from '../../lib/escapeStack';
 import type { Calendar } from '../../types';
 import { InboxItemRow } from './InboxItemRow';
-import { useInbox } from './useInbox';
+import { INBOX_EMPTY_COPY, useInbox } from './useInbox';
 import { useInboxActions } from './useInboxActions';
 
 interface Props {
@@ -102,7 +102,7 @@ export function InboxPanel({ onClose, timelines }: Props) {
             onChange={e => setText(e.target.value)}
             disabled={saving}
           />
-          <Button type="submit" variant="primary" loading={saving} disabled={!text.trim()}>Capture</Button>
+          <Button type="submit" variant="primary" loading={saving} disabled={!text.trim()} kbd="Enter">Capture</Button>
         </form>
 
         <div className={styles.list}>
@@ -128,8 +128,10 @@ export function InboxPanel({ onClose, timelines }: Props) {
             <EmptyState
               compact
               icon={Icons.inbox}
-              title="Nothing captured yet"
-              description="Type something and press Enter."
+              title={INBOX_EMPTY_COPY.open.title}
+              description={INBOX_EMPTY_COPY.open.description}
+              action={{ label: 'Capture something', icon: Icons.plus, onClick: () => inputRef.current?.focus() }}
+              actionVariant="secondary"
             />
           )}
 

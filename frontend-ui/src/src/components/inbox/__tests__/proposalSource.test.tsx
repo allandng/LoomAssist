@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { makeItem, notificationTexts, renderInboxPage, TIMELINES } from './renderInbox';
+import { resetInboxProposals } from '../useInbox';
 
 vi.mock('../../../api', () => ({
   listInbox: vi.fn(),
@@ -19,6 +20,7 @@ const SLOT = '2026-12-10T14:00:00';
 
 beforeEach(() => {
   localStorage.clear();
+  resetInboxProposals();
   vi.mocked(listCalendars).mockResolvedValue(TIMELINES);
   vi.mocked(listInboxAll).mockResolvedValue([makeItem()]);
 });

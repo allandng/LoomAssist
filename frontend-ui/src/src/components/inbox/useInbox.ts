@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import {
   listInbox, listInboxAll, createInboxItem, proposeInboxItem,
   scheduleInboxItem, deleteInboxItem, patchInboxItem, listEvents,
@@ -22,6 +22,36 @@ export function notifyInboxChanged(): void {
 export type { InboxProposal };
 
 export type InboxFilter = 'open' | 'scheduled' | 'archived';
+
+/** Empty-state copy, shared by the page and the quick-capture panel. */
+export const INBOX_EMPTY_COPY: Record<InboxFilter, { title: string; description: string }> = {
+  open:      { title: 'Nothing to schedule', description: 'Capture a thought above to schedule it later.' },
+  scheduled: { title: 'Nothing scheduled yet', description: 'Items you schedule from a proposal show up here with a link to their event.' },
+  archived:  { title: 'Nothing archived', description: 'Archived items stay out of the way but are kept for reference.' },
+};
+
+// Live proposals are not all stored by the backend (the rationale and source
+// are not), so they live here, shared by every useInbox instance.
+let liveProposals: Record<number, InboxProposal> = {};
+const proposalListeners = new Set<() => void>();
+
+function subscribeProposals(listener: () => void): () => void {
+  proposalListeners.add(listener);
+  return () => { proposalListeners.delete(listener); };
+}
+
+const getProposals = () => liveProposals;
+
+function setLiveProposal(id: number, proposal: InboxProposal) {
+  liveProposals = { ...liveProposals, [id]: proposal };
+  proposalListeners.forEach(l => l());
+}
+
+/** Forget every live proposal. Tests call it between cases. */
+export function resetInboxProposals(): void {
+  liveProposals = {};
+  proposalListeners.forEach(l => l());
+}
 
 export function filterInboxItems(items: InboxItem[], filter: InboxFilter): InboxItem[] {
   switch (filter) {
@@ -63,7 +93,7 @@ export function useInbox({ includeArchived = false }: Options = {}) {
   const [items, setItems] = useState<InboxItem[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
-  const [proposals, setProposals] = useState<Record<number, InboxProposal>>({});
+  const proposals = useSyncExternalStore(subscribeProposals, getProposals);
   const [proposingId, setProposingId] = useState<number | null>(null);
   const [busyId, setBusyId] = useState<number | null>(null);
   const alive = useRef(true);
@@ -101,7 +131,7 @@ export function useInbox({ includeArchived = false }: Options = {}) {
     setProposingId(id);
     try {
       const res = await proposeInboxItem(id);
-      if (alive.current) setProposals(prev => ({ ...prev, [id]: res }));
+      setLiveProposal(id, res);
       notifyInboxChanged();
       return res;
     } finally {

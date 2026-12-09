@@ -1,13 +1,13 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './InboxPage.module.css';
 import {
-  Badge, Button, Card, EmptyState, Icons, Input, Kbd, Page, PageHeader, Skeleton, Tabs,
+  Badge, Button, Card, EmptyState, Icons, Input, Page, PageHeader, Skeleton, Tabs,
 } from '../components/ui';
 import { listCalendars } from '../api';
 import type { Calendar } from '../types';
 import { useNotifications } from '../store/notifications';
 import { InboxItemRow } from '../components/inbox/InboxItemRow';
-import { filterInboxItems, useInbox, type InboxFilter } from '../components/inbox/useInbox';
+import { filterInboxItems, INBOX_EMPTY_COPY, useInbox, type InboxFilter } from '../components/inbox/useInbox';
 import { useInboxActions } from '../components/inbox/useInboxActions';
 
 const FILTER_KEY = 'loom:inbox:filter';
@@ -21,11 +21,6 @@ function readFilter(): InboxFilter {
   }
 }
 
-const EMPTY_COPY: Record<InboxFilter, { title: string; description: string }> = {
-  open:      { title: 'Nothing to schedule', description: 'Capture a thought above, or press I anywhere in the app.' },
-  scheduled: { title: 'Nothing scheduled yet', description: 'Items you schedule from a proposal show up here with a link to their event.' },
-  archived:  { title: 'Nothing archived', description: 'Archived items stay out of the way but are kept for reference.' },
-};
 
 export function InboxPage() {
   const { addNotification } = useNotifications();
@@ -72,7 +67,6 @@ export function InboxPage() {
       <PageHeader
         title="Inbox"
         description="Quick-capture things to schedule later."
-        actions={<span className={styles.kbdHint}><Kbd>I</Kbd><span>opens quick capture anywhere</span></span>}
       />
 
       <Card className={styles.captureCard}>
@@ -129,9 +123,9 @@ export function InboxPage() {
         {!inbox.loading && !inbox.error && visible.length === 0 && (
           <EmptyState
             icon={filter === 'archived' ? Icons.archive : filter === 'scheduled' ? Icons.calendar : Icons.inbox}
-            title={EMPTY_COPY[filter].title}
-            description={EMPTY_COPY[filter].description}
-            action={filter === 'open' ? { label: 'Capture something', icon: Icons.plus, onClick: () => inputRef.current?.focus() } : undefined}
+            title={INBOX_EMPTY_COPY[filter].title}
+            description={INBOX_EMPTY_COPY[filter].description}
+            action={filter === 'open' ? { label: 'Capture something', icon: Icons.plus, kbd: 'I', onClick: () => inputRef.current?.focus() } : undefined}
             secondary={filter !== 'open' ? { label: 'Show open items', onClick: () => changeFilter('open') } : undefined}
           />
         )}

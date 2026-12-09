@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
 import { makeItem, notificationTexts, renderInboxPage, TIMELINES } from './renderInbox';
+import { resetInboxProposals } from '../useInbox';
 
 vi.mock('../../../api', () => ({
   listInbox: vi.fn(),
@@ -17,6 +18,7 @@ import { deleteInboxItem, listCalendars, listInboxAll, patchInboxItem } from '..
 
 beforeEach(() => {
   localStorage.clear();
+  resetInboxProposals();
   vi.mocked(listCalendars).mockResolvedValue(TIMELINES);
   vi.mocked(listInboxAll).mockResolvedValue([makeItem()]);
   vi.mocked(deleteInboxItem).mockResolvedValue(makeItem({ archived: true }));
