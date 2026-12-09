@@ -276,6 +276,14 @@ class Slot(Frozen):
     end: LocalTime
 
 
+class EventDetail(Event):
+    """One event as get_event returns it."""
+
+    first_occurrence: Slot | None = Field(default=None, description=(
+        "The first date the calendar shows this event. For a repeating event start and end are the series' stored "
+        "start and end, which may fall on a date the calendar does not show; null when it shows no date at all."))
+
+
 class FreeTime(Frozen):
     slots: list[Slot]
     now: LocalTime

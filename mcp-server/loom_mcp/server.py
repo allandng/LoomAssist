@@ -37,6 +37,7 @@ from loom_mcp.models import (
     CreateTaskArgs,
     DeleteEventArgs,
     Event,
+    EventDetail,
     EventDraft,
     EventList,
     EventRemoval,
@@ -56,7 +57,7 @@ from loom_mcp.models import (
     TaskWrite,
     UpdateEventArgs,
 )
-from loom_mcp.recurrence import is_scheduled_on
+from loom_mcp.recurrence import first_span, is_scheduled_on
 from loom_mcp.timeutil import TimeInputError, describe, zone_label
 
 log = logging.getLogger("loom_mcp.server")
@@ -283,8 +284,16 @@ def search_events(d: Deps, a: SearchEventsArgs) -> Outcome:
 def get_event(d: Deps, a: GetEventArgs) -> Outcome:
     event = _get_event(d, a.event_id)
     _shown(d, {event.id})
-    repeats = ", repeating; start and end are its first occurrence" if event.repeats else ""
-    return f"Event {event.id}, {_span(event)}{repeats}.", event
+    first = first_span(event)
+    slot = Slot(start=first[0], end=first[1]) if first else None
+    detail = EventDetail(**dict(event), first_occurrence=slot)
+    if event.repeats is None:
+        return f"Event {event.id}, {_span(event)}.", detail
+    stored = f"start and end are the series' stored start and end, {_span(event)}"
+    if slot is None:
+        return f"Event {event.id}, repeating, with no dates on the calendar; {stored}.", detail
+    shown = _span(event.model_copy(update={"start": slot.start, "end": slot.end}))
+    return f"Event {event.id}, repeating; its first date on the calendar is {shown}. Its {stored}.", detail
 
 
 def find_free_time(d: Deps, a: FindFreeTimeArgs) -> Outcome:
@@ -505,9 +514,10 @@ SPECS: tuple[Spec, ...] = (
          SearchEventsArgs, EventList, READ, search_events),
     Spec("get_event",
          "Get one event by event_id with its full description, location and repeat rule. Use it after list_events "
-         "or search_events when you need every detail. For a repeating event, start and end are its first "
-         "occurrence. Changes nothing.",
-         GetEventArgs, Event, READ, get_event),
+         "or search_events when you need every detail. first_occurrence is the first date the calendar shows it. "
+         "For a repeating event start and end are the series' stored start and end, which set every occurrence's "
+         "time unless a weekday has its own times. Changes nothing.",
+         GetEventArgs, EventDetail, READ, get_event),
     Spec("create_event",
          "Create a new event in one calendar. For an existing event use update_event instead. Runs the calendar's "
          "conflict check first: if the slot overlaps an event in the same calendar, nothing is created and the "
@@ -520,8 +530,9 @@ SPECS: tuple[Spec, ...] = (
     Spec("update_event",
          "Change an existing event: rename it, move it, or change its calendar, description or location. Only "
          "the arguments you pass change, and moving start alone keeps the event's length. On a repeating event the "
-         "change applies to every occurrence: start and end are the first occurrence's, start must stay on its "
-         "date, and end must leave each occurrence shorter than 24 hours. A move runs the same "
+         "change applies to every occurrence: start and end are the series' stored start and end, start must stay "
+         "on its date, and end must leave each occurrence shorter than 24 hours. A series whose weekdays have their "
+         "own times takes no new start or end. A move runs the same "
          "conflict check as create_event. The old values are not kept, so it cannot be undone.",
          UpdateEventArgs, EventWrite, _write(destructive=True, idempotent=True), update_event,
          lambda s: EventWrite(status="updated", summary=s, event=None, also_in_this_slot=[])),

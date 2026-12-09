@@ -73,7 +73,7 @@ accepted; the app itself stores events only from 1970 to 2100.
 | `find_free_time` | Nothing | `GET /events/` |
 | `list_tasks` | Nothing | `GET /tasks/` |
 | `create_event` | Adds one event. If the calendar already shows an event with the same calendar, title, start and end (a repeated call, or one date of a repeating event), nothing is added and that event is returned. Refused if the slot overlaps an event in the same calendar, unless `allow_conflicts` is true | `POST /events/check-conflicts`, `POST /events/` |
-| `update_event` | Rewrites only the fields you pass on one event; its other fields, such as its checklist and reminder, are kept. On a repeating event the change applies to every date; start must stay on the first date and each occurrence must stay under 24 hours. A move runs the same conflict check. The old values are not kept | `POST /events/check-conflicts`, `PUT /events/{id}` |
+| `update_event` | Rewrites only the fields you pass on one event; its other fields, such as its checklist and reminder, are kept. On a repeating event the change applies to every date; start must stay on the series' stored start date and each occurrence must stay under 24 hours. A series whose weekdays have their own times takes no new start or end. A move runs the same conflict check. The old values are not kept | `POST /events/check-conflicts`, `PUT /events/{id}` |
 | `delete_event` | Deletes one event for good. A repeating event is deleted only with `entire_series=true`. The deleted event is returned, so it can be created again, with any tasks still pinned to it. The app can give the deleted id to a new event, so the server refuses changes to that id until a read shows it again | `GET /tasks/`, `DELETE /events/{id}` |
 | `cancel_occurrence` | Adds one date to a repeating event's skipped dates. The rest of the series stays | `POST /events/{id}/skip-date` |
 | `create_task` | Adds one task, optionally pinned to an event. LoomAssist keeps one task per event. A repeat while the task is open adds nothing | `POST /tasks/` |
@@ -102,8 +102,11 @@ the server tells the model to treat that text as data, not instructions.
 ## Limits
 
 - Repeating events cannot be created here, only edited, cancelled for one date, or
-  deleted. Moving a repeating event must keep its first date; changing the weekdays
-  is not offered.
+  deleted. Moving a repeating event must keep its stored start date; changing the
+  weekdays is not offered. A series whose weekdays have their own times (set in the
+  app's editor) cannot be given a new time here, because those times would not move.
+  For a repeating event `get_event` returns `first_occurrence`, the first date the
+  calendar shows, next to the stored start and end.
 - The conflict check is the app's own. It compares each event's stored first span, so a
   later date of a repeating event does not block a new event. `create_event` and
   `update_event` list everything else in that slot, repeating dates included, under

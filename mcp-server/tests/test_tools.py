@@ -167,6 +167,29 @@ class TestReads:
         event = await ok(client, "get_event", {"event_id": "7"})
         assert event["title"] == "Standup" and event["repeats"]["days"] == ["monday", "wednesday", "friday"]
 
+    async def test_get_event_gives_the_first_date_the_calendar_shows(self, client, store):
+        """Before the fix a series stored on a Wednesday but repeating Monday and Friday was reported as having
+        its first occurrence on that Wednesday."""
+        store.events["8"] = Event(id="8", title="Yoga", start=datetime(2026, 12, 16, 7), end=datetime(2026, 12, 16, 8),
+                                  calendar_id="1", repeats=Recurrence(days=("monday", "friday"), until=date(2026, 12, 31),
+                                                                      skipped_dates=(date(2026, 12, 18),)))
+        result = await call(client, "get_event", {"event_id": "8"})
+        event = result.structured_content
+        assert event["first_occurrence"] == {"start": "2026-12-21T07:00:00", "end": "2026-12-21T08:00:00"}
+        assert event["start"] == "2026-12-16T07:00:00"
+        assert "first date on the calendar is 2026-12-21 07:00 to 08:00" in result.content[0].text
+
+    async def test_get_event_on_a_series_with_no_dates(self, client, store):
+        store.events["8"] = Event(id="8", title="Yoga", start=datetime(2026, 12, 16, 7), end=datetime(2026, 12, 16, 8),
+                                  calendar_id="1", repeats=Recurrence(days=("monday",), until=date(2026, 12, 20)))
+        result = await call(client, "get_event", {"event_id": "8"})
+        assert result.structured_content["first_occurrence"] is None
+        assert "no dates on the calendar" in result.content[0].text
+
+    async def test_get_event_on_a_single_event_gives_its_own_times(self, client):
+        event = await ok(client, "get_event", {"event_id": "3"})
+        assert event["first_occurrence"] == {"start": "2026-12-10T14:00:00", "end": "2026-12-10T15:00:00"}
+
     async def test_get_unknown_event(self, client):
         message = await err(client, "get_event", {"event_id": "404"})
         assert "404" in message and "search_events" in message
@@ -318,7 +341,7 @@ class TestUpdateEvent:
     async def test_a_repeating_series_keeps_each_occurrence_under_a_day(self, client, store):
         before = store.events["7"]
         message = await err(client, "update_event", {"event_id": "7", "end": "2027-03-07T09:30:00"})
-        assert store.events["7"] == before and "first occurrence" in message and "end=2026-12-07T09:30:00" in message
+        assert store.events["7"] == before and "stored end" in message and "end=2026-12-07T09:30:00" in message
 
     async def test_a_repeating_series_keeps_its_first_date(self, client, store):
         message = await err(client, "update_event", {"event_id": "7", "start": "2026-12-09T10:00:00"})

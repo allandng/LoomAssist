@@ -60,6 +60,23 @@ def _span_on(event: Event, day: date) -> Span:
     return first, first + (event.end - event.start)
 
 
+def first_span(event: Event) -> Span | None:
+    """The first occurrence the calendar shows, or None when it shows none. A series' stored start is not
+    one when it falls on another weekday or its date is skipped."""
+    rule = event.repeats
+    if rule is None:
+        return event.start, event.end
+    if not rule.days:
+        return None
+    skipped = set(rule.skipped_dates)
+    day, last = event.start.date(), _last_day(event)
+    while day <= last:
+        if _weekday_name(day) in rule.days and day not in skipped:
+            return _span_on(event, day)
+        day += timedelta(days=1)
+    return None
+
+
 def occurrences(event: Event, start: datetime, end: datetime) -> list[Span]:
     """Occurrences of `event` that overlap [start, end), in time order."""
     rule = event.repeats

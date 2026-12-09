@@ -1,9 +1,9 @@
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta
 
 import pytest
 
 from loom_mcp import calendar_ops as ops
-from loom_mcp.models import Event, EventDraft, Recurrence, Task
+from loom_mcp.models import DayTimes, Event, EventDraft, Recurrence, Task
 
 
 def dt(text: str) -> datetime:
@@ -131,12 +131,27 @@ class TestMergeUpdate:
         with pytest.raises(ops.ChangeError) as caught:
             ops.merge_update(STANDUP, {"end": dt(end)})
         message = str(caught.value)
-        assert "first occurrence" in message and "2026-12-07" in message and "24 hours" in message
+        assert "stored end" in message and "2026-12-07" in message and "24 hours" in message
         if example:
             assert example in message
             ops.merge_update(STANDUP, {"end": dt(example.removeprefix("end="))})  # the advice is accepted
         else:
             assert "end=" not in message
+
+    @pytest.mark.parametrize("change", [{"start": dt("2026-12-07T11:00:00")}, {"end": dt("2026-12-07T09:30:00")}])
+    def test_a_series_with_its_own_times_on_a_weekday_refuses_a_new_time(self, change):
+        """Before the fix Monday moved, Wednesday kept its own 14:00, and the result said the series moved."""
+        seminar = STANDUP.model_copy(update={"repeats": STANDUP.repeats.model_copy(update={"per_day_times": {
+            "wednesday": DayTimes(start=time(14), end=time(15))}})})
+        with pytest.raises(ops.ChangeError) as caught:
+            ops.merge_update(seminar, change)
+        message = str(caught.value)
+        assert "wednesday 14:00 to 15:00" in message and "LoomAssist app" in message
+
+    def test_a_series_with_its_own_times_still_takes_other_changes(self):
+        seminar = STANDUP.model_copy(update={"repeats": STANDUP.repeats.model_copy(update={"per_day_times": {
+            "wednesday": DayTimes(start=time(14), end=time(15))}})})
+        assert ops.merge_update(seminar, {"title": "Seminar", "start": seminar.start}).title == "Seminar"
 
     def test_repeating_event_takes_an_end_past_midnight_under_a_day(self):
         moved = ops.merge_update(STANDUP, {"end": dt("2026-12-08T08:45:00")})

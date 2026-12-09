@@ -355,6 +355,17 @@ class TestUnreadableRows:
         assert 41 not in events(stub)
 
 
+class TestPerDayTimes:
+    async def test_a_new_time_on_a_series_with_its_own_weekday_times_changes_nothing(self, client, stub):
+        with stub.lock:
+            stub.state["events"][2]["per_day_times"] = '{"3":{"start":"14:00","end":"15:00"}}'
+        before = events(stub)[7]
+        message = await err(client, "update_event", {"event_id": "7", "start": "2026-12-07T11:00:00"})
+        assert "wednesday 14:00 to 15:00" in message and events(stub)[7] == before
+        listed = await ok(client, "list_events", {"start": "2026-12-07", "end": "2026-12-09"})
+        assert [row["start"][11:16] for row in listed["events"] if row["event_id"] == "7"] == ["09:00", "14:00"]
+
+
 class TestPutADateBack:
     async def test_a_cancelled_date_can_be_created_again(self, client, stub):
         """Before the fix create_event answered already_exists and created nothing on an empty date."""

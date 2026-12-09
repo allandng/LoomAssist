@@ -14,7 +14,7 @@ DESCRIPTION_LIMIT = 500
 SLOT_STEP = timedelta(minutes=15)
 SECOND = timedelta(seconds=1)
 LONGEST_OCCURRENCE = timedelta(hours=24)
-"""A repeating event's occurrence must be shorter than this. Its end is the first occurrence's end."""
+"""A repeating event's occurrence must be shorter than this. Its stored end sets where each occurrence ends."""
 
 
 class ChangeError(ValueError):
@@ -64,14 +64,23 @@ def merge_update(event: Event, changes: Mapping[str, Any]) -> Event:
     if updated.end <= updated.start:
         raise ChangeError(f"end must be after start. The event would run from {format_local(updated.start)} "
                           f"to {format_local(updated.end)}.")
-    if event.repeats is not None and updated.start.date() != event.start.date():
+    rule = event.repeats
+    if rule is not None and (updated.start, updated.end) != (event.start, event.end):
+        own = [f"{day} {rule.per_day_times[day].start:%H:%M} to {rule.per_day_times[day].end:%H:%M}"
+               for day in rule.days if day in rule.per_day_times]
+        if own:
+            raise ChangeError(
+                f"Event {event.id} repeats with its own times on some weekdays ({'; '.join(own)}), and a new start "
+                f"or end does not move those dates. Nothing was changed. Its times can be changed in the LoomAssist "
+                f"app; its other fields can be changed here.")
+    if rule is not None and updated.start.date() != event.start.date():
         first = event.start.date().isoformat()
         example = format_local(datetime.combine(event.start.date(), updated.start.time()))
         raise ChangeError(
-            f"Event {event.id} repeats, and its start and end are those of its first occurrence, on {first}. "
-            f"Changing them moves every occurrence, so the date must stay {first}. "
+            f"Event {event.id} repeats. Its start and end are the series' stored start and end, on {first}; they "
+            f"set every occurrence's time and the date the series begins, so the date must stay {first}. "
             f"To move every occurrence to {updated.start:%H:%M}, pass start={example}.")
-    if event.repeats is not None and updated.end - updated.start >= LONGEST_OCCURRENCE:
+    if rule is not None and updated.end - updated.start >= LONGEST_OCCURRENCE:
         first = updated.start.date().isoformat()
         ending = datetime.combine(updated.start.date(), updated.end.time())
         if ending <= updated.start:
@@ -79,9 +88,9 @@ def merge_update(event: Event, changes: Mapping[str, Any]) -> Event:
         advice = (f" To end every occurrence at {ending:%H:%M}, pass end={format_local(ending)}."
                   if ending - updated.start < LONGEST_OCCURRENCE else "")
         raise ChangeError(
-            f"Event {event.id} repeats, and its end is the end of its first occurrence, which starts "
-            f"{format_local(updated.start)} on {first}. An occurrence must be shorter than 24 hours, so end must "
-            f"be before {format_local(updated.start + LONGEST_OCCURRENCE)}.{advice}")
+            f"Event {event.id} repeats, and end is the series' stored end, which sets where every occurrence "
+            f"ends. Its stored start is {format_local(updated.start)}, on {first}. An occurrence must be shorter "
+            f"than 24 hours, so end must be before {format_local(updated.start + LONGEST_OCCURRENCE)}.{advice}")
     return updated
 
 
