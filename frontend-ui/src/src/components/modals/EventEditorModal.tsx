@@ -433,6 +433,13 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const onEndTimeChange   = (t: string) => { if (t) changeEnd(`${endDate || startDate}T${t}`); };
   const onEndDateChange   = (d: string) => { if (d) changeEnd(allDay ? d : `${d}T${endTime}`); };
 
+  // A repeat starts on the weekday the event is on, the one the user expects.
+  const toggleRecurring = (next: boolean) => {
+    if (allDay) return;
+    setRecurring(next);
+    if (next && recurDays.length === 0) setRecurDays([new Date(`${startDate}T00:00`).getDay()]);
+  };
+
   const toggleAllDay = (next: boolean) => {
     setAllDay(next);
     resetConfirm();
@@ -519,6 +526,9 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const endInvalid = allDay
     ? (!!endVal && !!startVal && endVal < startVal)
     : (new Date(endVal).getTime() <= new Date(startVal).getTime());
+  // A weekly repeat with no day ticked is drawn on no date at all.
+  const noRepeatDay = recurring && !editingOccurrence && recurDays.length === 0;
+  const cannotSave = !title.trim() || endInvalid || perDayInvalid || noRepeatDay;
 
   // Keep the Assignment row that links this event to a course in step with the
   // course picker (create / move / unlink). Never blocks the event save.
@@ -632,7 +642,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   }, [isEdit, event, editingOccurrence, occurrenceDay, buildPayload, pushUndo, onSaved, onEventSaved, close, openStudyBlock, addNotification, syncCourseLink]);
 
   const handleSubmit = async () => {
-    if (!title.trim() || endInvalid || perDayInvalid || saving) return;
+    if (cannotSave || saving) return;
     setSaving(true);
     try {
       // First click (not yet confirmed): dry-run the conflict check and, if it
@@ -987,14 +997,19 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
           <Switch
             size="sm"
             checked={recurring}
-            onChange={v => { if (!allDay) setRecurring(v); }}
+            onChange={toggleRecurring}
             disabled={allDay}
             label={recurring ? 'Repeats weekly' : 'Does not repeat'}
             description={allDay ? 'All-day events can’t repeat' : undefined}
           />
           {recurring && (
             <>
-              <div className={styles.dowRow} role="group" aria-label="Repeat on">
+              <div
+                className={styles.dowRow}
+                role="group"
+                aria-label="Repeat on"
+                aria-describedby={noRepeatDay ? `${ids}-days-error` : undefined}
+              >
                 {DOW.map((d, i) => {
                   const on = recurDays.includes(i);
                   return (
@@ -1009,6 +1024,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
                   );
                 })}
               </div>
+              {noRepeatDay && <div id={`${ids}-days-error`} className={styles.validation} role="alert">Pick at least one day.</div>}
               {repeatDays.length > 0 && (
                 <div className={styles.perDay}>
                   <Switch size="sm" checked={sameTime} onChange={toggleSameTime} label="Same time every day" />
@@ -1275,7 +1291,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
         <Button
           variant="primary"
           onClick={() => { void handleSubmit(); }}
-          disabled={!title.trim() || endInvalid || perDayInvalid}
+          disabled={cannotSave}
           loading={saving}
           kbd={modLabel({ key: 'Enter', meta: true })}
           title={endInvalid ? 'End must be after start' : undefined}
