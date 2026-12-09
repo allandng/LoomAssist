@@ -4,7 +4,7 @@ import { Icon, Icons } from '../shared/Icon';
 import { Kbd } from '../shared/Kbd';
 import { Badge, Button, IconButton, Tooltip } from '../ui';
 import { loadKeybinds, formatKeyLabel } from '../../lib/keybindConfig';
-import { modKey } from '../../lib/platform';
+import { modLabel } from '../../lib/platform';
 
 export type Destination = 'home' | 'calendar' | 'tasks' | 'focus' | 'inbox' | 'courses' | 'journal' | 'settings';
 
@@ -86,7 +86,7 @@ export function Sidebar({
   footer,
 }: SidebarProps) {
   const groups = useMemo(() => buildGroups(), []);
-  const searchHint = `${modKey}${modKey === 'Ctrl' ? '+' : ''}K`;
+  const searchHint = modLabel({ key: 'k', meta: true });
 
   function renderItem(item: NavItem) {
     const isActive = item.id === active;
@@ -99,7 +99,9 @@ export function Sidebar({
         className={[styles.item, isActive ? styles.itemActive : ''].join(' ')}
         onClick={() => onNavigate(item.id)}
         aria-current={isActive ? 'page' : undefined}
-        aria-label={collapsed ? (badge ? `${item.label}, ${badge} items` : item.label) : undefined}
+        aria-label={badge ? `${item.label}, ${badge} items` : item.label}
+        // Expanded, the label is visible; the native tooltip names the key.
+        title={!collapsed && item.kbd ? tooltip : undefined}
       >
         <span className={styles.itemIcon}>
           <Icon d={item.icon} size={16} />
@@ -111,7 +113,7 @@ export function Sidebar({
             {badge ? (
               <Badge tone="accent" size="sm" className={styles.itemBadge}>{badge}</Badge>
             ) : item.kbd ? (
-              <Kbd small>{item.kbd}</Kbd>
+              <span className={styles.itemKbd} aria-hidden="true"><Kbd small>{item.kbd}</Kbd></span>
             ) : null}
           </>
         )}
@@ -159,7 +161,7 @@ export function Sidebar({
             <button type="button" className={styles.searchBtn} onClick={onSearch}>
               <Icon d={Icons.search} size={14} />
               <span className={styles.searchLabel}>Search</span>
-              <Kbd small>{searchHint}</Kbd>
+              <span className={styles.searchKbd} aria-hidden="true"><Kbd small>{searchHint}</Kbd></span>
             </button>
             <Button variant="primary" icon={Icons.plus} kbd="N" block onClick={onNewEvent}>
               New event

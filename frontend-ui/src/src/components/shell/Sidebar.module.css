@@ -76,6 +76,7 @@
 .searchBtn:hover { border-color: var(--border-strong); color: var(--text-main); }
 .searchBtn:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .searchLabel { flex: 1; text-align: left; }
+.searchKbd { display: inline-flex; }
 
 .railBtn,
 .railPrimary { width: 40px; }
@@ -139,6 +140,10 @@
 }
 .item:hover { background: var(--bg-hover); color: var(--text-main); }
 .item:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
+/* The shortcut key is a hint: hidden at rest so it never reads as a count. */
+.itemKbd { display: inline-flex; margin-left: auto; opacity: 0; transition: opacity var(--motion-fast) var(--ease-standard); }
+.item:hover .itemKbd,
+.item:focus-visible .itemKbd { opacity: 1; }
 .collapsed .item { width: 40px; height: 36px; padding: 0; justify-content: center; }
 
 .itemActive,
