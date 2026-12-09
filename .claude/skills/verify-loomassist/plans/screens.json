@@ -339,9 +339,12 @@
       "steps": [
         { "click": { "role": "button", "name": "Manage event templates" } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Templates" }, "label": "the template manager opens" },
-        { "expect": "visible", "target": { "role": "button", "name": "/^Rename/", "within": { "role": "dialog", "name": "Templates" } }, "ids": ["MO7"], "label": "templates can be renamed" },
-        { "expect": "visible", "target": { "role": "button", "name": "/^Edit/", "within": { "role": "dialog", "name": "Templates" } }, "ids": ["MO7"], "label": "templates can be edited" },
         { "expect": "contrast", "target": { "role": "heading", "nth": 0, "within": { "role": "dialog", "name": "Templates" } }, "label": "the dialog title is readable" },
+        { "click": { "role": "button", "name": "Edit template Gym Session", "within": { "role": "dialog", "name": "Templates" } } },
+        { "expect": "js", "expr": "(() => { const l = [...document.querySelectorAll('[role=dialog] label')].find((e) => e.textContent.trim() === 'Name'); const i = l && document.getElementById(l.htmlFor); return !!i && i.value === 'Gym Session' && !i.disabled && !i.readOnly; })()", "ids": ["MO7"], "label": "Edit opens a form whose Name field holds the template's name and can be changed" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Save template/", "within": { "role": "dialog", "name": "Templates" } }, "ids": ["MO7"], "label": "the form saves (flow-template-rename saves and reloads)" },
+        { "click": { "role": "button", "name": "Cancel", "within": { "role": "dialog", "name": "Templates" } } },
+        { "expect": "visible", "target": { "role": "button", "name": "Edit template Gym Session", "within": { "role": "dialog", "name": "Templates" } }, "label": "Cancel puts the row back unchanged" },
         { "press": "Escape" }
       ]
     },

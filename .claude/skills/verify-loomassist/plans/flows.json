@@ -1,6 +1,6 @@
 {
   "order": 2,
-  "about": "User flows that change data: create, edit, drag and delete an event with undo, undo and redo, tasks, the focus timer, inbox capture, theme switch, journal voice, and a recurring drag (last, because it moves the seeded standup). They write to the run's temp database, never the real one. Run down then up before a second full run.",
+  "about": "User flows that change data: create, edit, drag and delete an event with undo, undo and redo, tasks, the focus timer, inbox capture, theme switch, journal voice, a template rename, and a recurring drag (last, because it moves the seeded standup). They write to the run's temp database, never the real one. Run down then up before a second full run.",
   "base": "http://localhost:5173",
   "themeKey": "loom-theme",
   "storage": { "loom:onboarded": "1" },
@@ -197,6 +197,27 @@
         { "click": { "role": "button", "name": "Stop recording" } },
         { "expect": "visible", "target": { "role": "alert" }, "ids": ["JO1"], "label": "a failed transcription says so" },
         { "expect": "visible", "target": { "role": "button", "name": "/^Retry/" }, "ids": ["JO1"], "label": "and offers Retry" }
+      ]
+    },
+    {
+      "name": "flow-template-rename",
+      "path": "/calendar",
+      "steps": [
+        { "click": { "role": "button", "name": "Manage event templates" } },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Templates" }, "stop": true, "label": "the template manager opens" },
+        { "click": { "role": "button", "name": "Edit template Gym Session", "within": { "role": "dialog", "name": "Templates" } } },
+        { "type": "Verify gym", "clear": true, "into": { "role": "textbox", "name": "Name", "within": { "role": "dialog", "name": "Templates" } } },
+        { "click": { "role": "button", "name": "/^Save template/", "within": { "role": "dialog", "name": "Templates" } } },
+        { "expect": "visible", "target": { "role": "button", "name": "Edit template Verify gym", "within": { "role": "dialog", "name": "Templates" } }, "stop": true, "ids": ["MO7"], "label": "saving shows the new name in the list" },
+        { "expect": "request", "url": "localhost:8000/templates/\\d+$", "method": "PUT", "count": 1, "ids": ["MO7"], "label": "saving sends one PUT" },
+        { "expect": "js", "expr": "(async () => { const t = await (await fetch('http://localhost:8000/templates/')).json(); return t.some((x) => x.name === 'Verify gym' && x.title === 'Gym' && x.duration_minutes === 60) && !t.some((x) => x.name === 'Gym Session'); })()", "ids": ["MO7"], "label": "the API holds the new name and the rest of the template is unchanged" },
+        { "goto": "/calendar" },
+        { "click": { "role": "button", "name": "Manage event templates" } },
+        { "expect": "visible", "target": { "role": "button", "name": "Edit template Verify gym", "within": { "role": "dialog", "name": "Templates" } }, "ids": ["MO7"], "label": "after a reload the new name is still there" },
+        { "click": { "role": "button", "name": "Edit template Verify gym", "within": { "role": "dialog", "name": "Templates" } } },
+        { "type": "Gym Session", "clear": true, "into": { "role": "textbox", "name": "Name", "within": { "role": "dialog", "name": "Templates" } } },
+        { "click": { "role": "button", "name": "/^Save template/", "within": { "role": "dialog", "name": "Templates" } } },
+        { "expect": "visible", "target": { "role": "button", "name": "Edit template Gym Session", "within": { "role": "dialog", "name": "Templates" } }, "label": "cleanup: the template has its seeded name again" }
       ]
     },
     {

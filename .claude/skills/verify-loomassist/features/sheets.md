@@ -10,7 +10,7 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 - Per-day times are reachable in the editor (`MO4`).
 - A failed delete from the editor says so (`MO5`).
 - Undo and redo of a quick create both work (`MO6`).
-- Templates can be renamed and edited (`MO7`).
+- A template's Edit opens a form that renames it. The new name is saved, survives a reload and leaves the rest of the template alone (`MO7`).
 - After a link is sent, the availability hint does not promise the link stays open (`MO8`).
 - Escape on a dirty timeline sheet asks before discarding (`MO9`).
 - A failed slot lookup is not reported as no free slot (`MO10`).
@@ -29,7 +29,8 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 
 - case `sheet-event-new` and case `sheet-event-existing` (layout sizes) for footer, inputs and the occurrence subtitle.
 - case `sheet-event-delete-fails` fails `DELETE /events/{id}`.
-- case `sheet-timeline`, case `modal-templates`, case `modals-panel` (import, syllabus, time-block template).
+- case `modal-templates` opens Edit on the seeded Gym Session template, reads its Name field and cancels. case `flow-template-rename` renames it, checks the list, the API and a reload, then puts the seeded name back.
+- case `sheet-timeline`, case `modals-panel` (import, syllabus, time-block template).
 - case `modal-availability` picks the first open date, mocks `POST /availability` and the status poll, then reads the hint.
 - case `modal-missed` mocks `/events/missed` and fails find-free.
 - case `modal-draft-week` and case `modal-draft-week-empty` (mocked empty autopilot).
@@ -41,4 +42,5 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 - Escape first blurs a text field. The second Escape reaches the sheet, so checks press it twice.
 - The discard prompt is an alertdialog named "Discard changes?". Every confirm() is an alertdialog under body.
 - Every dialog's accessible name is its title, from ModalShell.
+- The template manager has no Rename button. Edit template <name> opens an inline form with Name, Event title, Length and Timeline.
 - The availability dialog polls every 10 seconds. Its mock answers `pending`.

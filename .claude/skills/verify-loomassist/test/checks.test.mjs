@@ -15,14 +15,15 @@ const SEED = '2026-12-09';
 const planDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'plans');
 const plans = Object.fromEntries(['screens', 'flows'].map((n) => [n, fillVars(JSON.parse(readFileSync(path.join(planDir, `${n}.json`), 'utf8')), weekVars(SEED))]));
 
-// The steps of a plan case with these labels, in the order given.
+// The steps of a plan case with these labels, in the order given. Calls the plan makes to the app's
+// API go to /api8000 on the fixture server instead, where a scenario's routes answer them.
 function fromPlan(plan, caseName, ...labels) {
   const c = plans[plan].cases.find((x) => x.name === caseName);
   assert.ok(c, `no case ${caseName} in ${plan}`);
   return labels.map((l) => {
     const s = c.steps.find((x) => x.label === l);
     assert.ok(s, `no step labelled "${l}" in ${plan}/${caseName}`);
-    return s;
+    return JSON.parse(JSON.stringify(s).replaceAll('http://localhost:8000', '/api8000'));
   });
 }
 
@@ -79,6 +80,19 @@ scenario('ca5-no-scope', {
   body: '<div role="alertdialog" aria-label="Delete event"><h2>Delete "Team Standup"?</h2><p>This cannot be undone.</p><button>Cancel</button><button>Delete</button></div>',
   steps: ca5(), fails: ca5().map((s) => s.label),
 });
+
+// ---- MO7: a template's Edit opens a form that renames it, and the rename is saved
+const tplForm = (field) => `<div role="dialog" aria-label="Templates"><h2>Templates</h2><ul><li><form>
+  <label for="n">${field}</label><input id="n" value="Gym Session"><button type="button">Cancel</button><button type="submit">Save template</button>
+  </form></li></ul></div>`;
+const mo7 = () => fromPlan('screens', 'modal-templates', "Edit opens a form whose Name field holds the template's name and can be changed");
+scenario('mo7-fixed', { body: tplForm('Name'), steps: mo7() });
+scenario('mo7-no-name-field', { body: tplForm('Event title'), steps: mo7(), fails: mo7().map((s) => s.label) });
+const mo7api = () => fromPlan('flows', 'flow-template-rename', 'the API holds the new name and the rest of the template is unchanged');
+const gym = { id: 3, name: 'Verify gym', title: 'Gym', description: 'Workout', duration_minutes: 60, is_recurring: false, recurrence_days: '', calendar_id: 2 };
+scenario('mo7-api-renamed', { body: '<p>api</p>', steps: mo7api(), routes: [{ route: '/api8000/templates/$', json: [gym] }] });
+scenario('mo7-api-not-saved', { body: '<p>api</p>', steps: mo7api(), routes: [{ route: '/api8000/templates/$', json: [{ ...gym, name: 'Gym Session' }] }], fails: mo7api().map((s) => s.label) });
+scenario('mo7-api-title-lost', { body: '<p>api</p>', steps: mo7api(), routes: [{ route: '/api8000/templates/$', json: [{ ...gym, title: 'Verify gym' }] }], fails: mo7api().map((s) => s.label) });
 
 // ---------------------------------------------------------------- run
 let server, outDir, report;
