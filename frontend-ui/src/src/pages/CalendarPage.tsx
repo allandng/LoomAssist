@@ -13,7 +13,7 @@ import styles from './CalendarPage.module.css';
 import { Page, IconButton, EmptyState, Icons, confirm } from '../components/ui';
 import { CalendarSidebar } from '../components/calendar/CalendarSidebar';
 import { QuickPeek } from '../components/calendar/QuickPeek';
-import { WellnessToast } from '../components/calendar/WellnessToast';
+import { WellnessToast, isWellnessDismissed } from '../components/calendar/WellnessToast';
 import {
   ExamClusterBanner,
   getClusterEventIds,
@@ -327,7 +327,9 @@ export function CalendarPage() {
         analyzeSchedule(evs.map(e => ({ id: e.id, title: e.title, start_time: e.start_time, end_time: e.end_time }))).then(result => {
           const llm = result.warnings.find(w => w.kind !== 'exam_cluster');
           if (llm) {
-            setWellness({ date: new Date().toISOString().slice(0, 10), message: llm.message });
+            // The local day: toISOString's UTC day names tomorrow in the evening west of Greenwich.
+            const today = localDay(new Date());
+            if (!isWellnessDismissed(today, llm.message)) setWellness({ date: today, message: llm.message });
           }
           const cluster = result.warnings.find(w => w.kind === 'exam_cluster') ?? null;
           setExamClusterWarning(cluster);
@@ -1766,7 +1768,7 @@ export function CalendarPage() {
               />
             )}
             {wellness && (
-              <WellnessToast date={wellness.date} message={wellness.message} />
+              <WellnessToast date={wellness.date} message={wellness.message} onDismiss={() => setWellness(null)} />
             )}
             {activeTakeaway && (
               <TakeawayToast
