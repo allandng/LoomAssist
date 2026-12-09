@@ -1,0 +1,274 @@
+# Drift baseline
+
+This file records how far the code strays from the tokens today. It changes nothing.
+
+Every count here comes from one of two commands, run from the worktree root.
+
+| Command | Produces |
+|---|---|
+| `python -I -X utf8 <askillissue>/plugins/plan-to-pr/skills/design-record/scripts/design_drift.py frontend-ui/src/src --tokens frontend-ui/docs/design/tokens.json --theme-file frontend-ui/src/src/styles/tokens.css` | `drift-scan.txt`, the scanner's raw output, kept beside this file |
+| `python -I -X utf8 frontend-ui/docs/design/drift_measure.py` | Every table in sections 1 and 3 |
+| `python -I -X utf8 frontend-ui/docs/design/drift_measure.py --list <rule>` | Every hit of one rule with file and line |
+| `python -I -X utf8 frontend-ui/docs/design/drift_measure.py --check` | Exit 1 when a table here no longer matches the code or `drift-scan.txt` |
+
+`<askillissue>` is the checkout of the askillissue plugin repo. The scanner is not part of this repo.
+
+Paths are relative to `frontend-ui/src/src/`. The scanner exits 0 in a whole-folder scan.
+
+## 1. What the scanner found
+
+It reports 20 findings, all `raw-color` [measured]. It loaded 58 tokens for its suggestions [measured].
+
+| Rule | Findings |
+|---|---|
+| raw-color | 20 |
+| arbitrary | 0 |
+| inline-style | 0 |
+| palette | 0 |
+| duplicate | 0 |
+
+| File | Rule | Findings |
+|---|---|---|
+| components/courses/__tests__/fixtures.ts | raw-color | 1 |
+| components/inbox/__tests__/renderInbox.tsx | raw-color | 2 |
+| components/modals/TimelineEditorModal.tsx | raw-color | 7 |
+| lib/colors.ts | raw-color | 8 |
+| styles/global.css | raw-color | 1 |
+| types.ts | raw-color | 1 |
+
+Of the 20, 4 are not drift in the app's chrome [measured]:
+- 3 sit in test helpers (`components/courses/__tests__/fixtures.ts`, `components/inbox/__tests__/renderInbox.tsx`). The scanner skips `*.test.*` but not `__tests__/`.
+- `types.ts:7` is inside a trailing `//` comment (`color: string; // hex, default '#6366f1'`).
+
+The other 16 are real literals [measured]:
+- 15 are the timeline preset palette, as data in `lib/colors.ts` and `components/modals/TimelineEditorModal.tsx:18-19`. A timeline's color is user data stored per row. The presets copy the `--tl-*` tokens by value, in two files [inferred].
+- 1 is `styles/global.css:138`, the print stylesheet's `#888` border.
+
+One suggestion is wrong [measured]. For `#888` it names `--border-strong (#8a8a8a)`. The dark `--border-strong` is `#353947` (`tokens.css:20`). `#8A8A8A` is the high-contrast value (`tokens.css:214`). Item 6 in section 2 explains why.
+
+## 2. What the scanner missed
+
+Each item is a gap in `design_drift.py` as written, checked against its source.
+
+1. **Lengths, radii, durations and shadows.** It has no rule for any of them. Its rules are `raw-color`, `arbitrary`, `inline-style`, `palette` and `duplicate`. Section 3 counts these by hand [measured].
+2. **Tailwind-only rules.** `arbitrary` and `palette` match Tailwind class syntax. The app uses CSS Modules and no Tailwind, so their zeros say nothing [measured].
+3. **Named colors.** It matches hex and color functions only. `white` and `black` in the print block of `styles/global.css` go unseen [measured].
+4. **Hex inside a data URI.** Its hex pattern needs a literal `#`. The `<select>` chevron in `styles/primitives.css:144` encodes its stroke as `%239DA3B5` [measured].
+5. **More than one color function on a line.** It reports only the first `rgb()`, `hsl()` or `oklch()` per line. Outside `tokens.css` the app has no color function at all, so this costs nothing yet [measured].
+6. **The theme file wins in the wrong order.** It reads every `--name: #hex` pair in `--theme-file`, and the last one wins. `tokens.css` declares dark first, then light, then high contrast. Any token that high contrast overrides is matched against its high-contrast value. That is how `#888` got `--border-strong (#8a8a8a)` [measured].
+7. **Two names for one token.** It loads `tokens.json` as dotted paths (`color.accent-strong`) and the theme file as custom property names (`--border-strong`). Each color appears twice, under both names, with values from different themes [measured].
+8. **Translucent tokens.** It reads a token only when `$value` is a hex string or carries `hex`. `tokens.json` gives `hex` only to opaque colors, so the soft, scrim and shadow colors never become suggestions [measured].
+9. **Comments.** It skips a line only when the line starts with `//`, `/*`, `*` or `<!--`. A trailing comment is scanned, as `types.ts:7` shows [measured].
+10. **Tests in `__tests__/`.** The default allow list has `*.test.*` and `*.spec.*` but not `__tests__/`. Three findings come from there [measured].
+11. **Inline styles.** Its pattern reads one line, stops at the first `}`, and flags a style only when it holds a hex, a `px` or `rgb(`. A React style number such as `width: 12` carries no `px` and would pass. In practice no `style={{...}}` prop holds a static value. The static values reach inline styles another way, through kit props such as `<Skeleton width="70%">` and `<Icon size={14}>`. Section 3 counts 332 of them [measured].
+12. **CSS Modules.** It reads each file as flat lines with no selector context. It cannot tell a module rule from a `:global(...)` rule. Four modules reach outside themselves with `:global` (`calendar/QuickPeek`, `home/WeeklyReviewWidget`, `shell/Toaster`, `pages/CalendarPage`) [measured]. No module uses `composes:` [measured].
+13. **Custom property names.** It does not check that a `var(--name)` refers to a name that is set anywhere. Section 3.5 checks it [measured].
+14. **The `duplicate` rule.** It runs only with `--base`, on files a branch adds. In a whole-folder baseline `--inventory` does nothing [measured].
+15. **The allow list.** `*/theme.*` also skips `lib/theme.ts`, which holds no color literal today [measured].
+
+## 3. My counts
+
+`styles/tokens.css` and `styles/fonts.css` define the system and are left out. Tests are left out.
+
+The px rule leaves out radius and shadow declarations, which have their own rules. A px value is "on a scale" when it equals a `--space-*`, `--text-*`, `--radius-*` or layout token, or zero. The scales come from `tokens.json`. An on-scale literal still bypasses the token, so both kinds are drift. The off-scale ones have no token to move to.
+
+### 3.1 Per rule
+
+| Rule | Hits | Files | Detail |
+|---|---|---|---|
+| color | 21 | 4 | 6 in CSS, 15 in .ts/.tsx |
+| px | 538 | 80 | 396 off every scale, 142 on a scale value |
+| radius | 1 | 1 | - |
+| duration | 2 | 1 | - |
+| shadow | 24 | 15 | - |
+| style | 0 | 0 | 0 static properties |
+| kit-prop | 332 | 75 | Skeleton 187, Icon 108, TLDot 16, ProgressRing 8, Menu 6, Avatar 3, ProgressBar 2, Spinner 1, Popover 1 |
+
+### 3.2 Values
+
+- color values: `#6366f1` 3, `white` 2, `black` 2, `#10b981` 2, `#f59e0b` 2, `#ec4899` 2, `#06b6d4` 2, `#8b5cf6` 2, `#ef4444` 2, `#888` 1, `%239da3b5` 1
+- px off scale: `1px` 217, `36px` 21, `28px` 17, `40px` 14, `6px` 11, `26px` 11, `30px` 9, `18px` 7, `560px` 6, `34px` 5, `-1px` 4, `1.5px` 4, `22px` 4, `120px` 4, `220px` 4, `760px` 4, `160px` 3, `260px` 3, `84px` 3, `420px` 3, `240px` 3, `72px` 3, `320px` 3, `380px` 3, `7px` 3, and 27 more across 19 other values
+- px on a scale value, with the token it equals: `2px` 44 (--space-1), `32px` 22 (--space-7), `-2px` 11 (--space-1), `3px` 9 (--radius-xs), `16px` 9 (--space-5), `10px` 8 (--text-2xs), `20px` 6 (--text-xl), `4px` 5 (--space-2), `64px` 4 (--rail-w), `-3px` 4 (--radius-xs), `8px` 3 (--space-3), `24px` 3 (--space-6), `13px` 3 (--text-base), `48px` 3 (--space-8), `5px` 2 (--radius-sm), `14px` 2 (--text-md), `440px` 1 (--sheet-w), `52px` 1 (--topbar-h), `12px` 1 (--space-4), `56px` 1 (--text-display)
+- radius declarations: `calc(var(--radius-md) - 2px)` 1
+- durations: `0.001ms` 2
+- shadows: `0 0 0 3px var(--accent-soft)` 5, `inset 0 0 0 1px var(--border-strong)` 2, `0 0 0 2px var(--bg-main)` 2, `0 0 0 3px var(--error-soft)` 2, `inset 0 0 0 1.5px var(--accent)` 1, `0 0 0 1px var(--border)` 1, `0 0 0 2px var(--swatch)` 1, `0 0 0 1px var(--mood-color)` 1, `inset 0 0 0 2px var(--error)` 1, `0 0 0 2px var(--bg-panel), 0 0 0 4px var(--text-main)` 1, `0 0 0 0 var(--error-soft)` 1, `0 0 0 4px var(--error-soft)` 1, `inset 0 0 0 1px var(--accent)` 1, `inset 0 0 0 1px var(--border)` 1, `0 0 0 1px var(--accent)` 1, `var(--shadow-sm), 0 0 0 1px var(--border)` 1, `0 0 0 2px var(--bg-panel)` 1
+- kit props: `Icon size=14` 34, `Icon size=13` 19, `Skeleton width="100%"` 15, `Icon size=12` 12, `TLDot size=8` 11, `Skeleton height=12` 10, `Icon size=15` 9, `Skeleton width="70%"` 8, `Skeleton width="60%"` 8, `Icon size=11` 8, `Skeleton height=14` 7, `Skeleton height=13` 7, `Skeleton width="40%"` 7, `Icon size=16` 6, `Skeleton height=11` 6, `Skeleton height=16` 6, `Icon size=18` 5, `Skeleton width="45%"` 5, `Skeleton height=26` 4, `Skeleton radius=12` 4, `Skeleton width="55%"` 3, `Skeleton radius=8` 3, `Skeleton height=17` 3, `Skeleton radius=999` 3, `Skeleton width=120` 3, `Skeleton height=28` 3, `TLDot size=10` 3, `Skeleton width=8` 3, `Skeleton height=8` 3, `Skeleton width="50%"` 3, `Skeleton height=40` 3, `Icon size=20` 3, `Skeleton height=32` 3, `Skeleton width="35%"` 3, `Skeleton width=160` 3, `Skeleton width="65%"` 3, `Skeleton height=72` 3, `Menu width=240` 2, `Menu width=180` 2, `Icon strokeWidth=3` 2, and 84 more across 67 other values
+
+`1px` is 217 of the 396 off-scale px [measured]. Most are hairline borders and outline offsets, which have no token [inferred]. Without `1px`, 179 px literals sit off every scale [measured].
+
+All 8 literal `z-index` values outside `tokens.css` are local stacking. Seven are `1`, and one is `6` in `styles/global.css:61`. Command: `grep -rnE "z-index:\s*-?[0-9]" --include=*.css frontend-ui/src/src` [measured].
+
+### 3.3 Per file
+
+A blank cell is zero. The "px off scale" column counts only off-scale values.
+
+| File | color | px off scale | radius | duration | shadow | style | kit-prop |
+|---|---|---|---|---|---|---|---|
+| components/CommandPalette.module.css |  | 6 |  |  |  |  |  |
+| components/CommandPalette.tsx |  |  |  |  |  |  | 5 |
+| components/ConfirmBar.module.css |  | 2 |  |  |  |  |  |
+| components/ConfirmBar.tsx |  |  |  |  |  |  | 1 |
+| components/NotifPanel.module.css |  | 3 |  |  |  |  |  |
+| components/NotifPanel.tsx |  |  |  |  |  |  | 2 |
+| components/calendar/CalendarSidebar.module.css |  | 5 |  |  |  |  |  |
+| components/calendar/CalendarSidebar.tsx |  |  |  |  |  |  | 8 |
+| components/calendar/ExamClusterBanner.module.css |  | 1 |  |  |  |  |  |
+| components/calendar/ExamClusterBanner.tsx |  |  |  |  |  |  | 1 |
+| components/calendar/ImportShareMenu.tsx |  |  |  |  |  |  | 1 |
+| components/calendar/MiniCalendar.module.css |  | 3 |  |  | 1 |  |  |
+| components/calendar/ProcrastinationToast.tsx |  |  |  |  |  |  | 1 |
+| components/calendar/QuickCreatePopover.module.css |  | 1 |  |  |  |  |  |
+| components/calendar/QuickCreatePopover.tsx |  |  |  |  |  |  | 1 |
+| components/calendar/QuickPeek.module.css |  | 1 |  |  |  |  |  |
+| components/calendar/QuickPeek.tsx |  |  |  |  |  |  | 6 |
+| components/calendar/ScopeDialog.module.css |  | 4 |  |  |  |  |  |
+| components/calendar/ScopeDialog.tsx |  |  |  |  |  |  | 1 |
+| components/calendar/SelectionBar.module.css |  | 1 |  |  |  |  |  |
+| components/calendar/TakeawayToast.module.css |  | 1 |  |  |  |  |  |
+| components/calendar/TodayLineFreshness.module.css |  |  |  |  | 1 |  |  |
+| components/calendar/WellnessToast.module.css |  | 1 |  |  |  |  |  |
+| components/calendar/WellnessToast.tsx |  |  |  |  |  |  | 1 |
+| components/calendar/YearView.module.css |  | 5 |  |  |  |  |  |
+| components/calendar/YearView.tsx |  |  |  |  |  |  | 1 |
+| components/connections/CalDAVCredentialsModal.tsx |  |  |  |  |  |  | 2 |
+| components/connections/ProviderPickerModal.tsx |  |  |  |  |  |  | 2 |
+| components/connections/SubscribeDrawerModal.tsx |  |  |  |  |  |  | 3 |
+| components/connections/connections.module.css |  | 7 |  |  |  |  |  |
+| components/courses/AssignmentsTab.tsx |  |  |  |  |  |  | 11 |
+| components/courses/GradesTab.tsx |  |  |  |  |  |  | 9 |
+| components/courses/SyllabusTab.tsx |  |  |  |  |  |  | 10 |
+| components/courses/courses.module.css |  | 19 |  |  | 2 |  |  |
+| components/focus/FocusSidebar.module.css |  | 3 |  |  |  |  |  |
+| components/focus/FocusSidebar.tsx |  |  |  |  |  |  | 10 |
+| components/focus/KanbanBoard.module.css |  | 3 |  |  |  |  |  |
+| components/focus/KanbanBoard.tsx |  |  |  |  |  |  | 1 |
+| components/focus/ListView.module.css |  | 2 |  |  |  |  |  |
+| components/focus/ListView.tsx |  |  |  |  |  |  | 1 |
+| components/focus/PomodoroPanel.module.css |  | 5 |  |  |  |  |  |
+| components/focus/PomodoroPanel.tsx |  |  |  |  |  |  | 4 |
+| components/home/EnergyMappingWidget.tsx |  |  |  |  |  |  | 2 |
+| components/home/GradeWidget.tsx |  |  |  |  |  |  | 9 |
+| components/home/UpNextWidget.tsx |  |  |  |  |  |  | 8 |
+| components/home/WeeklyReviewWidget.tsx |  |  |  |  |  |  | 6 |
+| components/inbox/InboxItemRow.module.css |  | 2 |  |  |  |  |  |
+| components/inbox/InboxItemRow.tsx |  |  |  |  |  |  | 1 |
+| components/inbox/InboxPanel.module.css |  | 5 |  |  |  |  |  |
+| components/inbox/InboxPanel.tsx |  |  |  |  |  |  | 4 |
+| components/journal/JournalRecorder.tsx |  |  |  |  |  |  | 6 |
+| components/journal/MoodPicker.tsx |  |  |  |  |  |  | 2 |
+| components/journal/journal.module.css |  | 5 |  |  | 2 |  |  |
+| components/modals/AutopilotReviewModal.module.css |  | 1 |  |  |  |  |  |
+| components/modals/AutopilotReviewModal.tsx |  |  |  |  |  |  | 2 |
+| components/modals/AvailabilityModal.module.css |  | 7 |  |  |  |  |  |
+| components/modals/AvailabilityModal.tsx |  |  |  |  |  |  | 2 |
+| components/modals/CounterProposalModal.module.css |  | 3 |  |  |  |  |  |
+| components/modals/CounterProposalModal.tsx |  |  |  |  |  |  | 6 |
+| components/modals/EventEditorModal.module.css |  | 16 |  |  |  |  |  |
+| components/modals/EventEditorModal.tsx |  |  |  |  |  |  | 13 |
+| components/modals/FileImport.module.css |  | 8 |  |  |  |  |  |
+| components/modals/ICSImportModal.tsx |  |  |  |  |  |  | 3 |
+| components/modals/MissedEventsModal.module.css |  | 1 |  |  |  |  |  |
+| components/modals/MissedEventsModal.tsx |  |  |  |  |  |  | 2 |
+| components/modals/ModalShell.module.css |  | 6 |  |  |  |  |  |
+| components/modals/StudyBlockModal.module.css |  | 6 |  |  |  |  |  |
+| components/modals/StudyBlockModal.tsx |  |  |  |  |  |  | 1 |
+| components/modals/SyllabusModal.tsx |  |  |  |  |  |  | 2 |
+| components/modals/SyncMergeModal.module.css |  | 7 |  |  |  |  |  |
+| components/modals/SyncMergeModal.tsx |  |  |  |  |  |  | 6 |
+| components/modals/TemplateManagerModal.module.css |  | 1 |  |  |  |  |  |
+| components/modals/TemplateManagerModal.tsx |  |  |  |  |  |  | 3 |
+| components/modals/TimeBlockTemplateModal.module.css |  | 6 |  |  |  |  |  |
+| components/modals/TimelineEditorModal.module.css |  | 4 |  |  | 1 |  |  |
+| components/modals/TimelineEditorModal.tsx | 7 |  |  |  |  |  |  |
+| components/modals/WeeklyReviewModal.tsx |  |  |  |  |  |  | 7 |
+| components/settings/CloudSyncSection.tsx |  |  |  |  |  |  | 4 |
+| components/settings/DataSection.tsx |  |  |  |  |  |  | 1 |
+| components/settings/DisconnectDialog.module.css |  | 8 |  |  |  |  |  |
+| components/settings/DisconnectDialog.tsx |  |  |  |  |  |  | 1 |
+| components/settings/SettingsLayout.module.css |  | 2 |  |  |  |  |  |
+| components/settings/SettingsNav.tsx |  |  |  |  |  |  | 1 |
+| components/settings/SyncSection.tsx |  |  |  |  |  |  | 4 |
+| components/settings/settings.module.css |  | 17 |  |  |  |  |  |
+| components/shared/DensityHeatmap.module.css |  | 3 |  |  |  |  |  |
+| components/shared/DurationStatsPanel.module.css |  | 2 |  |  |  |  |  |
+| components/shared/DurationStatsPanel.tsx |  |  |  |  |  |  | 4 |
+| components/shared/Kbd.module.css |  | 1 |  |  |  |  |  |
+| components/shared/MentionTextarea.module.css |  | 3 |  |  |  |  |  |
+| components/shared/SourceBadge.module.css |  | 1 |  |  |  |  |  |
+| components/shared/SuggestionChip.module.css |  | 1 |  |  |  |  |  |
+| components/shared/SuggestionChip.tsx |  |  |  |  |  |  | 2 |
+| components/shared/TopBar.module.css |  | 6 |  |  | 4 |  |  |
+| components/shared/TopBar.tsx |  |  |  |  |  |  | 3 |
+| components/shell/JumpToDate.module.css |  | 7 |  |  | 2 |  |  |
+| components/shell/JumpToDate.tsx |  |  |  |  |  |  | 1 |
+| components/shell/LocalAvatar.module.css |  |  |  |  | 1 |  |  |
+| components/shell/ShortcutSheet.module.css |  | 8 |  |  | 1 |  |  |
+| components/shell/ShortcutSheet.tsx |  |  |  |  |  |  | 1 |
+| components/shell/Sidebar.module.css |  | 10 |  |  |  |  |  |
+| components/shell/Sidebar.tsx |  |  |  |  |  |  | 2 |
+| components/shell/SidebarAccount.module.css |  | 2 |  |  |  |  |  |
+| components/shell/Toaster.module.css |  | 4 |  |  |  |  |  |
+| components/shell/Toaster.tsx |  |  |  |  |  |  | 1 |
+| components/sidebar/ContextSidebar.module.css |  | 1 |  |  |  |  |  |
+| components/tasks/HabitsPanel.module.css |  | 4 |  |  | 1 |  |  |
+| components/tasks/HabitsPanel.tsx |  |  |  |  |  |  | 6 |
+| components/tasks/TaskCard.module.css |  | 3 |  |  |  |  |  |
+| components/tasks/TaskCard.tsx |  |  |  |  |  |  | 2 |
+| components/tasks/TaskTemplatesPanel.module.css |  | 1 |  |  |  |  |  |
+| components/tasks/TaskTemplatesPanel.tsx |  |  |  |  |  |  | 3 |
+| components/topbar/AccountAvatar.tsx |  |  |  |  |  |  | 1 |
+| components/topbar/SearchDropdown.module.css |  | 2 |  |  |  |  |  |
+| components/topbar/SyncCenter.module.css |  | 8 |  |  | 1 |  |  |
+| components/topbar/SyncCenter.tsx |  |  |  |  |  |  | 3 |
+| components/ui/Button.module.css |  | 11 |  |  |  |  |  |
+| components/ui/Card.module.css |  | 2 |  |  |  |  |  |
+| components/ui/Controls.module.css |  | 20 | 1 |  | 1 |  |  |
+| components/ui/Controls.tsx |  |  |  |  |  |  | 1 |
+| components/ui/Dialog.module.css |  | 5 |  |  |  |  |  |
+| components/ui/Dialog.tsx |  |  |  |  |  |  | 1 |
+| components/ui/Field.module.css |  | 13 |  |  | 2 |  |  |
+| components/ui/Field.tsx |  |  |  |  |  |  | 4 |
+| components/ui/Layout.module.css |  | 10 |  |  |  |  |  |
+| components/ui/Layout.tsx |  |  |  |  |  |  | 3 |
+| components/ui/Menu.module.css |  | 6 |  |  |  |  |  |
+| components/ui/Menu.tsx |  |  |  |  |  |  | 1 |
+| lib/colors.ts | 8 |  |  |  |  |  |  |
+| pages/AccountSettingsPage.module.css |  | 4 |  |  |  |  |  |
+| pages/AccountSettingsPage.tsx |  |  |  |  |  |  | 14 |
+| pages/CalendarPage.module.css |  | 7 |  |  |  |  |  |
+| pages/ConnectionDetailPage.tsx |  |  |  |  |  |  | 14 |
+| pages/ConnectionsPages.module.css |  | 9 |  |  |  |  |  |
+| pages/ConnectionsSettingsPage.tsx |  |  |  |  |  |  | 8 |
+| pages/CoursesPage.module.css |  | 6 |  |  | 2 |  |  |
+| pages/CoursesPage.tsx |  |  |  |  |  |  | 17 |
+| pages/FocusPage.module.css |  | 2 |  |  |  |  |  |
+| pages/FocusPage.tsx |  |  |  |  |  |  | 4 |
+| pages/HomePage.module.css |  | 1 |  |  |  |  |  |
+| pages/HomePage.tsx |  |  |  |  |  |  | 8 |
+| pages/InboxPage.module.css |  | 2 |  |  |  |  |  |
+| pages/InboxPage.tsx |  |  |  |  |  |  | 7 |
+| pages/JournalPage.module.css |  | 1 |  |  |  |  |  |
+| pages/JournalPage.tsx |  |  |  |  |  |  | 9 |
+| pages/OnboardingPage.module.css |  | 14 |  |  |  |  |  |
+| pages/OnboardingPage.tsx |  |  |  |  |  |  | 8 |
+| pages/SignInPage.module.css |  | 9 |  |  |  |  |  |
+| pages/SignInPage.tsx |  |  |  |  |  |  | 3 |
+| pages/SyncReviewPage.module.css |  | 9 |  |  |  |  |  |
+| pages/SyncReviewPage.tsx |  |  |  |  |  |  | 17 |
+| pages/TaskBoardPage.module.css |  | 4 |  |  |  |  |  |
+| pages/TaskBoardPage.tsx |  |  |  |  |  |  | 6 |
+| styles/global.css | 5 | 5 |  | 2 |  |  |  |
+| styles/primitives.css | 1 | 11 |  |  | 2 |  |  |
+| **all files** | 21 | 396 | 1 | 2 | 24 | 0 | 332 |
+
+### 3.4 Inline styles
+
+No `style={{...}}` prop in the app holds a static value.
+
+There are 38 `style={` props outside tests. Each holds a runtime value such as a position, a timeline color or a size prop. Command: `grep -rn "style={" --include=*.tsx frontend-ui/src/src`, leaving out `__tests__/` and `src/test/` [measured].
+
+### 3.5 Custom property names
+
+Over all `.css`, `.ts` and `.tsx` files, tests included.
+
+104 custom property names are read through `var()`, and 0 of them are never set.

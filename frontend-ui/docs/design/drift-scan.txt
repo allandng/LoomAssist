@@ -1,0 +1,22 @@
+frontend-ui/src/src/components/courses/__tests__/fixtures.ts:13: raw-color: #6366F1  ->  use token color.accent-strong
+frontend-ui/src/src/components/inbox/__tests__/renderInbox.tsx:21: raw-color: #6366F1  ->  use token color.accent-strong
+frontend-ui/src/src/components/inbox/__tests__/renderInbox.tsx:22: raw-color: #22C55E  ->  nearest token: color.tl-work (#10b981)
+frontend-ui/src/src/components/modals/TimelineEditorModal.tsx:18: raw-color: #6366F1  ->  use token color.accent-strong
+frontend-ui/src/src/components/modals/TimelineEditorModal.tsx:18: raw-color: #10B981  ->  use token color.tl-work
+frontend-ui/src/src/components/modals/TimelineEditorModal.tsx:18: raw-color: #F59E0B  ->  use token color.tl-personal
+frontend-ui/src/src/components/modals/TimelineEditorModal.tsx:18: raw-color: #EC4899  ->  use token color.tl-health
+frontend-ui/src/src/components/modals/TimelineEditorModal.tsx:19: raw-color: #06B6D4  ->  use token color.tl-family
+frontend-ui/src/src/components/modals/TimelineEditorModal.tsx:19: raw-color: #8B5CF6  ->  use token color.tl-errands
+frontend-ui/src/src/components/modals/TimelineEditorModal.tsx:19: raw-color: #EF4444  ->  nearest token: color.error (#f26b6b)
+frontend-ui/src/src/lib/colors.ts:10: raw-color: #6366F1  ->  use token color.accent-strong
+frontend-ui/src/src/lib/colors.ts:14: raw-color: #6366F1  ->  use token color.accent-strong
+frontend-ui/src/src/lib/colors.ts:15: raw-color: #10B981  ->  use token color.tl-work
+frontend-ui/src/src/lib/colors.ts:16: raw-color: #F59E0B  ->  use token color.tl-personal
+frontend-ui/src/src/lib/colors.ts:17: raw-color: #EC4899  ->  use token color.tl-health
+frontend-ui/src/src/lib/colors.ts:18: raw-color: #06B6D4  ->  use token color.tl-family
+frontend-ui/src/src/lib/colors.ts:19: raw-color: #8B5CF6  ->  use token color.tl-errands
+frontend-ui/src/src/lib/colors.ts:20: raw-color: #EF4444  ->  nearest token: color.error (#f26b6b)
+frontend-ui/src/src/styles/global.css:138: raw-color: #888  ->  nearest token: --border-strong (#8a8a8a)
+frontend-ui/src/src/types.ts:7: raw-color: #6366f1  ->  use token color.accent-strong
+
+whole-folder scan: 20 raw-color (58 tokens loaded)
