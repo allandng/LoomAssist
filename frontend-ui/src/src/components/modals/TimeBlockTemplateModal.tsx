@@ -44,11 +44,17 @@ export function TimeBlockTemplateModal({ prefillBlocks, timelines, onSaved }: Ti
     setBlocks(prev => prev.map((b, i) => i === idx ? { ...b, ...patch } : b));
   }, []);
 
+  // A block made before the timeline list arrived holds id 0; it means the first timeline.
+  const timelineOf = useCallback(
+    (b: TimeBlockDef) => (timelines.some(t => t.id === b.calendar_id) ? b.calendar_id : defaultCalId),
+    [timelines, defaultCalId],
+  );
+
   const handleSave = useCallback(async () => {
     if (!name.trim()) return;
     setSaving(true);
     try {
-      await createTimeBlockTemplate(name.trim(), description.trim(), blocks);
+      await createTimeBlockTemplate(name.trim(), description.trim(), blocks.map(b => ({ ...b, calendar_id: timelineOf(b) })));
       onSaved();
       addNotification({ type: 'success', title: `Template "${name.trim()}" saved`, autoRemoveMs: 3000 });
       close();
@@ -57,7 +63,7 @@ export function TimeBlockTemplateModal({ prefillBlocks, timelines, onSaved }: Ti
     } finally {
       setSaving(false);
     }
-  }, [name, description, blocks, onSaved, close, addNotification]);
+  }, [name, description, blocks, timelineOf, onSaved, close, addNotification]);
 
   const canSave = name.trim().length > 0 && blocks.length > 0
     && blocks.every(b => b.title.trim().length > 0 && b.end_time > b.start_time);
@@ -108,7 +114,7 @@ export function TimeBlockTemplateModal({ prefillBlocks, timelines, onSaved }: Ti
                 </Select>
                 <Input size="sm" type="time" value={b.start_time} onChange={e => updateBlock(idx, { start_time: e.target.value })} aria-label={`Block ${idx + 1} start`} />
                 <Input size="sm" type="time" value={b.end_time} onChange={e => updateBlock(idx, { end_time: e.target.value })} aria-label={`Block ${idx + 1} end`} invalid={b.end_time <= b.start_time} />
-                <Select size="sm" value={b.calendar_id} onChange={e => updateBlock(idx, { calendar_id: Number(e.target.value) })} aria-label={`Block ${idx + 1} timeline`}>
+                <Select size="sm" value={timelineOf(b)} onChange={e => updateBlock(idx, { calendar_id: Number(e.target.value) })} aria-label={`Block ${idx + 1} timeline`}>
                   {timelines.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </Select>
                 <IconButton icon={Icons.x} label={`Remove block ${idx + 1}`} size="sm" onClick={() => removeBlock(idx)} />
