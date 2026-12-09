@@ -591,10 +591,13 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
       const { event: created } = await createEvent(payload);
       createdEvent = created;
       savedEvent = created;
+      // Redo re-creates from the same payload under a new id; undo removes
+      // whichever copy is live.
+      let liveId = created.id;
       pushUndo({
         label: `Create "${created.title}"`,
-        undo: async () => { await deleteEvent(created.id); },
-        redo: async () => { /* re-create not directly reversible */ },
+        undo: async () => { await deleteEvent(liveId); },
+        redo: async () => { liveId = (await createEvent(payload)).event.id; },
       });
       await syncCourseLink(created.id, payload.start_time, payload.title);
     }
@@ -687,10 +690,12 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
       addNotification({ type: 'error', title: 'Could not delete the event' });
       return;
     }
+    // Undo restores the event under a new id; redo deletes that restored copy.
+    let liveId = event.id;
     pushUndo({
       label: `Delete "${event.title}"`,
-      undo: async () => { const { id: _id, ...p } = snapshot; await createEvent(p); },
-      redo: async () => { await deleteEvent(event.id); },
+      undo: async () => { const { id: _id, ...p } = snapshot; liveId = (await createEvent(p)).event.id; },
+      redo: async () => { await deleteEvent(liveId); },
     });
     onSaved();
     close();

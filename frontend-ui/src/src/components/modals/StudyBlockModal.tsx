@@ -4,7 +4,8 @@ import { Button, IconButton, Field, Input, Select, Switch, Checkbox, Badge, Icon
 import { useModal } from '../../contexts/ModalContext';
 import { useUndo } from '../../contexts/UndoContext';
 import { useNotifications } from '../../store/notifications';
-import { getStudyBlockPreview, confirmStudyBlocks, listAssignments } from '../../api';
+import { getStudyBlockPreview, confirmStudyBlocks, listAssignments, listEvents, deleteEvent } from '../../api';
+import { toNaiveLocalISO } from '../../lib/time';
 import type { Event, StudyBlockPreview } from '../../types';
 import styles from './StudyBlockModal.module.css';
 
@@ -20,6 +21,22 @@ function formatBlockDate(iso: string): string {
   const d = new Date(iso);
   return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' }) +
     ' · ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+}
+
+/**
+ * Creates the blocks and returns the new event ids. The backend answers
+ * `{created_count, events}`; the typed client keeps only the count, so read
+ * `events` when present and otherwise find the new rows by title and start.
+ */
+async function createBlocks(blocks: StudyBlockPreview[]): Promise<number[]> {
+  const res = await confirmStudyBlocks(blocks) as { created_count: number; events?: Pick<Event, 'id'>[] };
+  if (res.events?.length) return res.events.map(e => e.id);
+  const key = (title: string, start: string) => {
+    try { return `${title}|${toNaiveLocalISO(start)}`; } catch { return `${title}|${start}`; }
+  };
+  const wanted = new Set(blocks.map(b => key(b.title, b.start_time)));
+  const all = await listEvents();
+  return all.filter(e => wanted.has(key(e.title, e.start_time))).map(e => e.id);
 }
 
 function formatDeadline(ds: string): string {
@@ -90,22 +107,21 @@ export function StudyBlockModal({ deadlineEvent, subject, onSaved }: StudyBlockM
 
     setConfirming(true);
     try {
-      const { created_count } = await confirmStudyBlocks(toCreate);
+      let ids = await createBlocks(toCreate);
       onSaved();
+      const count = toCreate.length;
+      const label = `${count} study block${count !== 1 ? 's' : ''}`;
 
-      // confirmStudyBlocks returns a count, not ids — undo is best-effort and
-      // redo re-creates the same blocks.
-      pushUndo({
-        label: `Add ${created_count} study block${created_count !== 1 ? 's' : ''}`,
-        undo: async () => { /* events were created without returned ids in this type */ },
-        redo: async () => { await confirmStudyBlocks(toCreate); },
-      });
+      // Only an entry that can really be undone goes on the stack.
+      if (ids.length > 0) {
+        pushUndo({
+          label: `Add ${label}`,
+          undo: async () => { for (const id of ids) await deleteEvent(id); onSaved(); },
+          redo: async () => { ids = await createBlocks(toCreate); onSaved(); },
+        });
+      }
 
-      addNotification({
-        type: 'success',
-        title: `${created_count} study block${created_count !== 1 ? 's' : ''} scheduled`,
-        autoRemoveMs: 3000,
-      });
+      addNotification({ type: 'success', title: `${label} scheduled`, autoRemoveMs: 3000 });
       close();
     } catch {
       addNotification({ type: 'error', title: 'Failed to schedule', message: 'Could not create the study blocks.', autoRemoveMs: 4000 });

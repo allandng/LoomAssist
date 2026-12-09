@@ -5,7 +5,7 @@ import { useModal } from '../../contexts/ModalContext';
 import { useUndo } from '../../contexts/UndoContext';
 import { useNotifications } from '../../store/notifications';
 import { createEvent, deleteEvent } from '../../api';
-import type { AutopilotProposal, AutopilotOverflow, Calendar } from '../../types';
+import type { AutopilotProposal, AutopilotOverflow, Calendar, EventCreate } from '../../types';
 import styles from './AutopilotReviewModal.module.css';
 
 interface Props {
@@ -13,6 +13,27 @@ interface Props {
   overflow: AutopilotOverflow[];
   timelines: Calendar[];
   onApplied: () => void;
+}
+
+function blockPayload(p: AutopilotProposal, calendarId: number): EventCreate {
+  return {
+    title: p.task_title,
+    start_time: p.start,
+    end_time: p.end,
+    calendar_id: calendarId,
+    is_recurring: false,
+    recurrence_days: '',
+    recurrence_end: '',
+    description: `Autopilot: ${p.rationale}`,
+    unique_description: '',
+    reminder_minutes: 0,
+    external_uid: '',
+    timezone: 'local',
+    is_all_day: false,
+    skipped_dates: '',
+    per_day_times: '',
+    checklist: '[]',
+  };
 }
 
 function formatRange(start: string, end: string): string {
@@ -40,44 +61,40 @@ export function AutopilotReviewModal({ proposals, overflow, timelines, onApplied
 
   async function handleApply() {
     setApplying(true);
-    const toCreate = proposals.filter(p => accepted.has(p.task_id));
-    const createdIds: number[] = [];
+    const toCreate = proposals.filter(p => accepted.has(p.task_id)).map(p => blockPayload(p, defaultCalId));
+    const created: { id: number; payload: EventCreate }[] = [];
     try {
-      for (const p of toCreate) {
-        const { event: created } = await createEvent({
-          title: p.task_title,
-          start_time: p.start,
-          end_time: p.end,
-          calendar_id: defaultCalId,
-          is_recurring: false,
-          recurrence_days: '',
-          recurrence_end: '',
-          description: `Autopilot: ${p.rationale}`,
-          unique_description: '',
-          reminder_minutes: 0,
-          external_uid: '',
-          timezone: 'local',
-          is_all_day: false,
-          skipped_dates: '',
-          per_day_times: '',
-          checklist: '[]',
-        });
-        createdIds.push(created.id);
+      for (const payload of toCreate) {
+        const { event } = await createEvent(payload);
+        created.push({ id: event.id, payload });
       }
-
-      pushUndo({
-        label: `Autopilot: create ${createdIds.length} event(s)`,
-        undo: async () => { for (const id of createdIds) await deleteEvent(id); },
-        redo: async () => {},
-      });
-
-      addNotification({ type: 'success', title: `Added ${createdIds.length} time block${createdIds.length !== 1 ? 's' : ''}`, autoRemoveMs: 4000 });
+      addNotification({ type: 'success', title: `Added ${created.length} time block${created.length !== 1 ? 's' : ''}`, autoRemoveMs: 4000 });
       onApplied();
       close();
     } catch {
-      addNotification({ type: 'error', title: 'Apply failed', message: 'Could not create some events.' });
+      addNotification({
+        type: 'error',
+        title: 'Apply failed',
+        message: created.length ? `Added ${created.length} of ${toCreate.length}. Undo removes them.` : 'Could not create the events.',
+      });
+      if (created.length) onApplied();
     } finally {
       setApplying(false);
+      // Whatever was created, even before a failure, can be undone and redone.
+      if (created.length) {
+        let ids = created.map(c => c.id);
+        const payloads = created.map(c => c.payload);
+        pushUndo({
+          label: `Autopilot: create ${created.length} event${created.length !== 1 ? 's' : ''}`,
+          undo: async () => { for (const id of ids) await deleteEvent(id); onApplied(); },
+          redo: async () => {
+            const next: number[] = [];
+            for (const p of payloads) next.push((await createEvent(p)).event.id);
+            ids = next;
+            onApplied();
+          },
+        });
+      }
     }
   }
 
