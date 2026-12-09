@@ -69,9 +69,14 @@ function computeElement(own: Props, inherited: Props): Props {
 }
 
 export function bodyTokens(css: string, theme: Theme): Props {
+  return bodyTokensWithClass(css, THEME_CLASS[theme]);
+}
+
+/** Tokens on a <body> that carries `bodyClass`, such as `font-dyslexic`. */
+export function bodyTokensWithClass(css: string, bodyClass: string | null): Props {
   const rules = parseRules(css);
   const html = computeElement(declared(rules, 'html', null), {});
-  return computeElement(declared(rules, 'body', THEME_CLASS[theme]), html);
+  return computeElement(declared(rules, 'body', bodyClass), html);
 }
 
 export function bodyTokensReevaluated(css: string, theme: Theme): Props {

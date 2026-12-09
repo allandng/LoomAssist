@@ -256,8 +256,9 @@ body.high-contrast {
   --info:    #7DBBFF;
 }
 
-/* Dyslexia-friendly font (OpenDyslexic, declared in fonts.css). The display,
-   text and reading roles all move to it; numbers follow the text role. */
+/* Dyslexia-friendly font. OpenDyslexic ships in styles/fonts/ and fonts.css
+   declares its four faces. The sans, display and reading roles move to it,
+   and --font-numeric follows --font-sans. --font-mono keeps machine strings. */
 body.font-dyslexic {
   --font-sans:    'OpenDyslexic', 'Reddit Sans', 'Segoe UI', -apple-system, sans-serif;
   --font-display: 'OpenDyslexic', 'Reddit Sans', 'Segoe UI', -apple-system, sans-serif;

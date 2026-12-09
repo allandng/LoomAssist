@@ -1,7 +1,8 @@
-/* Bundled locally — no CDN at runtime (privacy-first).
-   Variable woff2 from @fontsource-variable 5.3.1 (OFL-1.1). One @font-face per
-   file, with the unicode-range from the package's own CSS, so the Latin
-   Extended file loads only when a page uses one of its glyphs. */
+/* Every face ships in ./fonts/ and loads from there; nothing is fetched at
+   runtime. Variable woff2 from @fontsource-variable 5.3.1, static OpenDyslexic
+   woff2 from @fontsource 5.3.1, all OFL-1.1; fonts/LICENSES.md lists each file.
+   One @font-face per file, with the unicode-range from the package's own CSS,
+   so a Latin Extended file loads only when a page uses one of its glyphs. */
 
 /* Newsreader: display, big figures and reading text. opsz 6-72, wght 200-800.
    font-optical-sizing stays auto, so the optical size follows the font size. */
@@ -81,13 +82,37 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
-/* Optional dyslexia-friendly font. Drop OpenDyslexic-Regular.woff2 into
-   ./fonts/ to enable. If the file is missing, body.font-dyslexic gracefully
-   falls back to the next family in the stack (Inter). */
+/* OpenDyslexic: every text role while body.font-dyslexic is on. Static woff2
+   from @fontsource/opendyslexic 5.3.1 (OFL-1.1), latin only, 400 and 700 in
+   normal and italic. A rule asking for 500 or 600 gets the nearest face. */
 @font-face {
   font-family: 'OpenDyslexic';
-  font-weight: 400;
   font-style: normal;
   font-display: swap;
-  src: url('./fonts/OpenDyslexic-Regular.woff2') format('woff2');
+  font-weight: 400;
+  src: url('./fonts/opendyslexic-latin-400-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 400;
+  src: url('./fonts/opendyslexic-latin-400-italic.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 700;
+  src: url('./fonts/opendyslexic-latin-700-normal.woff2') format('woff2');
+}
+
+@font-face {
+  font-family: 'OpenDyslexic';
+  font-style: italic;
+  font-display: swap;
+  font-weight: 700;
+  src: url('./fonts/opendyslexic-latin-700-italic.woff2') format('woff2');
 }
