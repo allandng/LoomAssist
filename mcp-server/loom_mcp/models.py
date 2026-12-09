@@ -255,7 +255,8 @@ class EventList(Frozen):
 class EventWrite(Frozen):
     status: Literal["created", "already_exists", "updated"]
     summary: str
-    event: Event
+    event: Event | None
+    """None only when the change was made but could not be read back. The summary says so."""
     also_in_this_slot: list[Occurrence]
     unreadable_event_ids: list[str] = Field(default_factory=list, description=(
         "Stored events whose times could not be read. They are left out of this result; get_event says why."))
@@ -265,7 +266,7 @@ class EventRemoval(Frozen):
     status: Literal["deleted", "cancelled", "already_cancelled"]
     summary: str
     event: Event | None
-    """None only when a deleted event's stored times could not be read."""
+    """None only when the event's stored times could not be read, or the change could not be read back."""
     pinned_tasks: list[Task] = []
     """Tasks still pinned to a deleted event's id. LoomAssist keeps them."""
 
@@ -291,9 +292,11 @@ class TaskList(Frozen):
 class TaskWrite(Frozen):
     status: Literal["created", "already_exists"]
     summary: str
-    task: Task
+    task: Task | None
+    """None only when the task was made but could not be read back. The summary says so."""
 
 
 class TaskChange(Frozen):
     summary: str
-    task: Task
+    task: Task | None
+    """None only when the change was made but could not be read back. The summary says so."""

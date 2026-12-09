@@ -6,12 +6,14 @@ import httpx
 import pytest
 
 from loom_mcp.backend import (
+    Applied,
     BackendError,
     BackendFailed,
     BackendUnavailable,
     HttpBackend,
     NotFound,
     Rejected,
+    Unconfirmed,
     UnreadableEvent,
     loopback_url,
 )
@@ -307,6 +309,41 @@ class TestErrors:
                                             calendar_id="1"))
         message = str(caught.value)
         assert "may still be applied" in message and "try again" not in message.lower()
+
+    @pytest.mark.parametrize("key, answer, write", [
+        (("POST", "/events/"), httpx.Response(200, json={"event": {"id": 99, "start_time": "garbage"}}),
+         lambda b: b.create_event(EventDraft(title="x", start=datetime(2026, 12, 14, 9), end=datetime(2026, 12, 14, 10),
+                                             calendar_id="1"))),
+        (("PUT", "/events/1"), httpx.Response(200, text="<html>saved</html>"),
+         lambda b: b.replace_event(Event(id="1", title="x", start=datetime(2026, 12, 14, 9),
+                                         end=datetime(2026, 12, 14, 10), calendar_id="1"))),
+        (("GET", "/events/"), httpx.Response(500, text="boom"),
+         lambda b: b.skip_occurrence("1", date(2026, 12, 14))),
+        (("POST", "/tasks/"), httpx.Response(200, json={"oops": 1}),
+         lambda b: b.create_task(TaskDraft(title="x"))),
+        (("PUT", "/tasks/1"), httpx.Response(200, json=[]),
+         lambda b: b.set_task_completed("1", True)),
+    ])
+    def test_a_change_whose_answer_cannot_be_read_says_it_was_made(self, key, answer, write):
+        """Before the fix each of these raised an error, or crashed, after LoomAssist had made the change."""
+        api = FakeApi(events=[raw_event(1, is_recurring=True, recurrence_days="1")],
+                      tasks=[{"id": 1, "event_id": 0, "note": "x", "is_complete": False, "status": "backlog",
+                              "priority": "low"}])
+        backend = backend_for(api)
+        if key == ("PUT", "/events/1"):
+            backend.get_event("1")  # replace_event reads the row first; only the PUT's answer is broken
+        api.override[key] = answer
+        with pytest.raises(Applied) as caught:
+            write(backend)
+        assert "do not make it again" in str(caught.value)
+
+    def test_a_server_error_during_a_change_may_still_be_applied(self):
+        api = FakeApi()
+        api.override[("POST", "/events/")] = httpx.Response(500, text="Traceback")
+        draft = EventDraft(title="x", start=datetime(2026, 12, 14, 9), end=datetime(2026, 12, 14, 10), calendar_id="1")
+        with pytest.raises(Unconfirmed) as caught:
+            backend_for(api).create_event(draft)
+        assert "may still be applied" in str(caught.value) and "Traceback" not in str(caught.value)
 
     def test_a_write_outlasts_the_read_timeout(self):
         stub = StubApi().start()

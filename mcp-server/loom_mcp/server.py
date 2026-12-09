@@ -12,8 +12,8 @@ import json
 import logging
 import threading
 import time as clock
-from contextlib import AbstractContextManager
-from collections.abc import Callable
+from collections.abc import Callable, Iterator
+from contextlib import AbstractContextManager, contextmanager
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 from typing import Any
@@ -26,7 +26,7 @@ from pydantic import BaseModel, ValidationError
 
 from loom_mcp import __version__, timeutil
 from loom_mcp import calendar_ops as ops
-from loom_mcp.backend import UNCONFIRMED, Backend, BackendError, NotFound, UnreadableEvent
+from loom_mcp.backend import UNCONFIRMED, Applied, Backend, BackendError, NotFound, UnreadableEvent
 from loom_mcp.locking import ProcessLock, WriteLockTimeout
 from loom_mcp.models import (
     Args,
@@ -140,6 +140,16 @@ def _stored(d: Deps) -> EventRows:
     bad = {event.id for event in rows.events if not ops.usable(event)}
     unreadable = sorted({*rows.unreadable, *bad}, key=lambda i: (len(i), i))
     return EventRows(events=[event for event in rows.events if event.id not in bad], unreadable=tuple(unreadable))
+
+
+@contextmanager
+def _after(what: str) -> Iterator[None]:
+    """The steps after a change LoomAssist has made. A failure in them must not read as if nothing changed."""
+    try:
+        yield
+    except Exception as problem:  # noqa: BLE001 - the change stands whatever went wrong here
+        log.exception("after the change: %s", what)
+        raise Applied(f"{what}, but this result could not be put together") from problem
 
 
 def _refuse_deleted(d: Deps, event_id: str) -> None:
@@ -327,8 +337,9 @@ def create_event(d: Deps, a: CreateEventArgs) -> Outcome:
                                               f"Nothing was created.", same, stored)
     _guard_conflicts(d, stored.events, start, end, a.calendar_id, None, a.allow_conflicts, "Not created")
     created = d.backend.create_event(draft)
-    return _event_write("created", f"Created event {created.id} on {_span(created)} in calendar "
-                                   f"{created.calendar_id}.", created, stored)
+    with _after(f"Created event {created.id}"):
+        return _event_write("created", f"Created event {created.id} on {_span(created)} in calendar "
+                                       f"{created.calendar_id}.", created, stored)
 
 
 EVENT_FIELDS = ("title", "start", "end", "calendar_id", "description", "location")
@@ -359,8 +370,9 @@ def update_event(d: Deps, a: UpdateEventArgs) -> Outcome:
         _guard_conflicts(d, stored.events, updated.start, updated.end, updated.calendar_id, event.id,
                          a.allow_conflicts, "Not updated")
     saved = d.backend.replace_event(updated)
-    return _event_write("updated", f"Updated event {saved.id}: now {_span(saved)} in calendar {saved.calendar_id}. "
-                                   f"Changed: {', '.join(given)}.", saved, stored)
+    with _after(f"Updated event {saved.id}"):
+        return _event_write("updated", f"Updated event {saved.id}: now {_span(saved)} in calendar "
+                                       f"{saved.calendar_id}. Changed: {', '.join(given)}.", saved, stored)
 
 
 def delete_event(d: Deps, a: DeleteEventArgs) -> Outcome:
@@ -378,18 +390,19 @@ def delete_event(d: Deps, a: DeleteEventArgs) -> Outcome:
         raise ToolFailure(f"No event with id {event_id}. It may have been deleted already. "
                           f"Call search_events or list_events to check.")
     d.deleted.add(event_id)
-    every = ", every occurrence" if repeats else ""
-    if event is not None:
-        summary = (f"Deleted event {event_id} ({_span(event)}{every}). This cannot be undone; the deleted event is "
-                   f"in this result if it has to be created again.")
-    else:
-        summary = (f"Deleted event {event_id}{every}. This cannot be undone. Its stored times could not be read, "
-                   f"so this result cannot carry it.")
-    if pinned:
-        names = _and([f"task {task.id}" for task in pinned])
-        summary += (f" LoomAssist keeps {names} pinned to id {event_id}, so a new event that is given that id "
-                    f"would show {'it' if len(pinned) == 1 else 'them'} as its task.")
-    return summary, EventRemoval(status="deleted", summary=summary, event=event, pinned_tasks=pinned)
+    with _after(f"Deleted event {event_id}"):
+        every = ", every occurrence" if repeats else ""
+        if event is not None:
+            summary = (f"Deleted event {event_id} ({_span(event)}{every}). This cannot be undone; the deleted event "
+                       f"is in this result if it has to be created again.")
+        else:
+            summary = (f"Deleted event {event_id}{every}. This cannot be undone. Its stored times could not be "
+                       f"read, so this result cannot carry it.")
+        if pinned:
+            names = _and([f"task {task.id}" for task in pinned])
+            summary += (f" LoomAssist keeps {names} pinned to id {event_id}, so a new event that is given that id "
+                        f"would show {'it' if len(pinned) == 1 else 'them'} as its task.")
+        return summary, EventRemoval(status="deleted", summary=summary, event=event, pinned_tasks=pinned)
 
 
 def cancel_occurrence(d: Deps, a: CancelOccurrenceArgs) -> Outcome:
@@ -462,6 +475,8 @@ class Spec:
     result: type[BaseModel]
     hints: types.ToolAnnotations
     handler: Callable[[Deps, Any], Outcome]
+    applied: Callable[[str], BaseModel] | None = None
+    """The result for a change that was made but could not be read back, built from its summary."""
 
     def tool(self) -> types.Tool:
         return types.Tool(name=self.name, description=self.description, input_schema=_clean(self.args.model_json_schema()),
@@ -499,14 +514,16 @@ SPECS: tuple[Spec, ...] = (
          "error names the overlap, unless allow_conflicts is true. Calling it again with the same calendar_id, "
          "title, start and end returns the first event as already_exists and creates nothing. Returns the event "
          "and what else is in that slot. Cannot create repeating events.",
-         CreateEventArgs, EventWrite, _write(destructive=False, idempotent=True), create_event),
+         CreateEventArgs, EventWrite, _write(destructive=False, idempotent=True), create_event,
+         lambda s: EventWrite(status="created", summary=s, event=None, also_in_this_slot=[])),
     Spec("update_event",
          "Change an existing event: rename it, move it, or change its calendar, description or location. Only "
          "the arguments you pass change, and moving start alone keeps the event's length. On a repeating event the "
          "change applies to every occurrence: start and end are the first occurrence's, start must stay on its "
          "date, and end must leave each occurrence shorter than 24 hours. A move runs the same "
          "conflict check as create_event. The old values are not kept, so it cannot be undone.",
-         UpdateEventArgs, EventWrite, _write(destructive=True, idempotent=True), update_event),
+         UpdateEventArgs, EventWrite, _write(destructive=True, idempotent=True), update_event,
+         lambda s: EventWrite(status="updated", summary=s, event=None, also_in_this_slot=[])),
     Spec("delete_event",
          "Delete an event for good. To remove one date of a repeating event use cancel_occurrence instead. A "
          "repeating event is deleted only with entire_series=true, which removes every occurrence. Cannot be "
@@ -514,12 +531,14 @@ SPECS: tuple[Spec, ...] = (
          "pinned to it. LoomAssist can give a deleted id to a new event, so after a delete that id takes no changes "
          "until get_event, list_events or search_events shows it again. Deleting an event that is already gone is "
          "an error.",
-         DeleteEventArgs, EventRemoval, _write(destructive=True, idempotent=False), delete_event),
+         DeleteEventArgs, EventRemoval, _write(destructive=True, idempotent=False), delete_event,
+         lambda s: EventRemoval(status="deleted", summary=s, event=None)),
     Spec("cancel_occurrence",
          "Cancel one date of a repeating event and keep the rest of the series (\"cancel Thursday's standup\"). To "
          "remove a whole event use delete_event. date is the occurrence's date from list_events. Calling it again "
          "for the same date changes nothing and returns already_cancelled.",
-         CancelOccurrenceArgs, EventRemoval, _write(destructive=True, idempotent=True), cancel_occurrence),
+         CancelOccurrenceArgs, EventRemoval, _write(destructive=True, idempotent=True), cancel_occurrence,
+         lambda s: EventRemoval(status="cancelled", summary=s, event=None)),
     Spec("find_free_time",
          "Find free slots of a given length between start and end, inside daily hours. Use it to suggest when "
          "something could go, or after create_event reports a conflict. Busy time is every timed event in every "
@@ -536,11 +555,13 @@ SPECS: tuple[Spec, ...] = (
          "Add a task to the task board, optionally pinned to an event; LoomAssist keeps one task per event. "
          "Calling it again with the same title and event_id while that task is open returns the first task as "
          "already_exists and adds nothing. To finish a task use complete_task.",
-         CreateTaskArgs, TaskWrite, _write(destructive=False, idempotent=True), create_task),
+         CreateTaskArgs, TaskWrite, _write(destructive=False, idempotent=True), create_task,
+         lambda s: TaskWrite(status="created", summary=s, task=None)),
     Spec("complete_task",
          "Mark a task done, or open again with completed=false. Find the task_id with list_tasks. Setting the "
          "value a task already has changes nothing. Returns the task.",
-         CompleteTaskArgs, TaskChange, _write(destructive=False, idempotent=True), complete_task),
+         CompleteTaskArgs, TaskChange, _write(destructive=False, idempotent=True), complete_task,
+         lambda s: TaskChange(summary=s, task=None)),
 )
 TOOL_NAMES = tuple(spec.name for spec in SPECS)
 
@@ -639,6 +660,11 @@ def _run(spec: Spec, deps: Deps, arguments: dict[str, Any]) -> types.CallToolRes
             summary, result = spec.handler(deps, parsed)
         else:
             summary, result = _change(spec, deps, parsed)
+    except Applied as applied:  # made, so not an error; the summary says it could not be read back
+        if spec.applied is None:
+            return _error(str(applied))
+        summary = str(applied)
+        result = spec.applied(summary)
     except (ToolFailure, TimeInputError, ops.ChangeError, BackendError, WriteLockTimeout, StillRunning) as problem:
         return _error(str(problem))
     except Exception:

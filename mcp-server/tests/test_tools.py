@@ -13,8 +13,9 @@ import pytest
 from mcp import Client
 from mcp.shared.exceptions import MCPError
 
-from loom_mcp.backend import BackendUnavailable
-from loom_mcp.models import Event, Recurrence
+from loom_mcp import server as server_module
+from loom_mcp.backend import Applied, BackendUnavailable
+from loom_mcp.models import Event, Recurrence, Task
 from loom_mcp.server import TOOL_NAMES, build_server
 from tests.fake_backend import ExplodingBackend, FakeBackend
 
@@ -594,6 +595,69 @@ class TestSlowChange:
             assert "try again" not in first.content[0].text.lower()
             second = await ok(connected, "create_event", LUNCH_FRIDAY)
         assert len(store.events) == 1 and second["status"] == "already_exists"
+
+
+class AnswerLost(FakeBackend):
+    """Makes each change, then cannot read LoomAssist's answer."""
+
+    def create_event(self, draft):
+        super().create_event(draft)
+        raise Applied("LoomAssist created the event, but its answer could not be read back")
+
+    def create_task(self, draft):
+        super().create_task(draft)
+        raise Applied("LoomAssist created the task, but its answer could not be read back")
+
+    def set_task_completed(self, task_id, completed):
+        super().set_task_completed(task_id, completed)
+        raise Applied(f"LoomAssist changed task {task_id}, but its answer could not be read back")
+
+    def skip_occurrence(self, event_id, day):
+        super().skip_occurrence(event_id, day)
+        raise Applied(f"LoomAssist cancelled the {day} occurrence of event {event_id}, but it could not be read back")
+
+
+class TestAppliedChanges:
+    """An error result means nothing changed. A change that was made is never reported as an error."""
+
+    @pytest.fixture
+    async def lost(self):
+        store = AnswerLost()
+        store.add_calendar("1", "Personal")
+        store.events["7"] = Event(id="7", title="Standup", start=datetime(2026, 12, 7, 9),
+                                  end=datetime(2026, 12, 7, 9, 15), calendar_id="1",
+                                  repeats=Recurrence(days=("monday",), until=date(2026, 12, 31)))
+        store.tasks["20"] = Task(id="20", title="Write report")
+        async with Client(build_server(store, now=lambda: NOW)) as connected:
+            yield connected, store
+
+    @pytest.mark.parametrize("name, args, status, record", [
+        ("create_event", LUNCH_FRIDAY, "created", "event"),
+        ("cancel_occurrence", {"event_id": "7", "date": "2026-12-14"}, "cancelled", "event"),
+        ("create_task", {"title": "Call Sam"}, "created", "task"),
+        ("complete_task", {"task_id": "20", "completed": True}, None, "task"),
+    ])
+    async def test_an_answer_that_cannot_be_read_back_is_not_an_error(self, lost, name, args, status, record):
+        connected, _ = lost
+        result = await ok(connected, name, args)
+        assert result.get("status") == status and result[record] is None
+        assert "do not make it again" in result["summary"]
+
+    @pytest.mark.parametrize("name, args, verb", [
+        ("create_event", LUNCH_FRIDAY, "Created event"),
+        ("update_event", {"event_id": "5", "title": "Lunch with Sam and Ana"}, "Updated event 5"),
+        ("delete_event", {"event_id": "3"}, "Deleted event 3"),
+    ])
+    async def test_a_failure_after_the_change_says_it_was_made(self, client, store, monkeypatch, name, args, verb):
+        before = len(store.events)
+
+        def broken(*_args, **_kwargs):
+            raise RuntimeError("after the change")
+        monkeypatch.setattr(server_module, "_span", broken)
+        monkeypatch.setattr(server_module.ops, "expand", broken)
+        result = await ok(client, name, args)
+        assert verb in result["summary"] and "do not make it again" in result["summary"]
+        assert len(store.events) == before + {"create_event": 1, "update_event": 0, "delete_event": -1}[name]
 
 
 class TestFailures:

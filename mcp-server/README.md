@@ -82,6 +82,11 @@ accepted; the app itself stores events only from 1970 to 2100.
 Bad arguments are refused before anything is sent to the app. The error names the
 argument and gives an example. An argument the tool does not have is refused too.
 
+An error result means nothing changed, except an error that says the change may still be
+applied (the app did not answer in time or failed mid-change). A change the app made
+whose answer could not be read back is not an error: the result says it was made, and
+its `event` or `task` is null.
+
 ## What reaches Claude
 
 Everything a tool returns is sent to Claude, the model behind the client, as part of the
