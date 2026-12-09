@@ -1,4 +1,4 @@
-import type { KeyboardEvent, MouseEvent, ReactNode } from 'react';
+import type { ReactNode } from 'react';
 import styles from './TaskCard.module.css';
 import type { Task, Event, Calendar } from '../../types';
 import { Badge, Checkbox, IconButton, Menu, TLDot, Icon, Icons, type MenuEntry } from '../ui';
@@ -31,16 +31,13 @@ export interface TaskCardProps {
   /** Extra controls rendered before the menu (e.g. a pin button). */
   extra?: ReactNode;
   /**
-   * Makes the whole card a button (click, Enter, Space). Inner controls keep
-   * working independently. Used by the Focus board for "focus on this task".
+   * Turns the title into a button whose hit area covers the card. The
+   * checkbox and the action buttons sit above it and keep their own clicks.
+   * Used by the Focus board for "focus on this task".
    */
   onActivate?: () => void;
   /** What activating does, for the accessible name. */
   activateLabel?: string;
-}
-
-function stop(e: MouseEvent | KeyboardEvent) {
-  e.stopPropagation();
 }
 
 /**
@@ -95,26 +92,19 @@ export function TaskCard({
     </>
   );
 
-  // Inner controls must not trigger the card's own action. React events bubble
-  // through portals too, so this also shields the menu's items.
-  const guard = interactive ? { onClick: stop, onKeyDown: stop } : {};
-
-  const rootProps = interactive
-    ? {
-        role: 'button' as const,
-        tabIndex: 0,
-        'aria-pressed': !!focusing,
-        'aria-label': `${title}. ${activateLabel ?? 'Select'}`,
-        onClick: onActivate,
-        onKeyDown: (e: KeyboardEvent<HTMLDivElement>) => {
-          if (e.target !== e.currentTarget) return;
-          if (e.key === 'Enter' || e.key === ' ') {
-            e.preventDefault();
-            onActivate?.();
-          }
-        },
-      }
-    : {};
+  const titleEl = interactive ? (
+    <button
+      type="button"
+      className={[styles.title, styles.titleButton].join(' ')}
+      aria-pressed={!!focusing}
+      aria-label={`${title}. ${activateLabel ?? 'Select'}`}
+      onClick={onActivate}
+    >
+      {title}
+    </button>
+  ) : (
+    <span className={styles.title}>{title}</span>
+  );
 
   const classes = [
     variant === 'row' ? styles.row : styles.card,
@@ -125,14 +115,14 @@ export function TaskCard({
 
   if (variant === 'row') {
     return (
-      <div className={classes} {...rootProps}>
-        <span className={styles.guard} {...guard}>{check}</span>
+      <div className={classes}>
+        <span className={styles.guard}>{check}</span>
         <div className={styles.rowText}>
-          <span className={styles.title}>{title}</span>
+          {titleEl}
           {event && <span className={styles.eventName}>{event.title}</span>}
         </div>
         <div className={styles.rowMeta}>{meta}</div>
-        <div className={styles.actions} {...guard}>
+        <div className={styles.actions}>
           {extra}
           {menu}
         </div>
@@ -141,14 +131,14 @@ export function TaskCard({
   }
 
   return (
-    <div className={classes} {...rootProps}>
+    <div className={classes}>
       <div className={styles.cardTop}>
-        <span className={styles.guard} {...guard}>{check}</span>
+        <span className={styles.guard}>{check}</span>
         <div className={styles.cardText}>
-          <span className={styles.title}>{title}</span>
+          {titleEl}
           {event && <span className={styles.eventName}>{event.title}</span>}
         </div>
-        <div className={styles.actions} {...guard}>
+        <div className={styles.actions}>
           {extra}
           {menu}
         </div>

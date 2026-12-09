@@ -16,10 +16,35 @@
 
 .done { opacity: 0.6; }
 
-.interactive { cursor: pointer; user-select: none; }
-.interactive:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
+/* The title button's hit area covers the card; real controls sit above it. */
+.interactive { position: relative; cursor: pointer; user-select: none; }
+.interactive:has(.titleButton:focus-visible) { outline: var(--focus-ring); outline-offset: 1px; }
+
+.titleButton {
+  appearance: none;
+  background: none;
+  border: none;
+  padding: 0;
+  margin: 0;
+  font: inherit;
+  text-align: start;
+  cursor: pointer;
+}
+.titleButton:focus-visible { outline: none; }
+.titleButton::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+}
 
 .guard { display: inline-flex; align-items: center; }
+
+.interactive .guard,
+.interactive .actions {
+  position: relative;
+  z-index: 1;
+}
 
 .cardTop {
   display: flex;
