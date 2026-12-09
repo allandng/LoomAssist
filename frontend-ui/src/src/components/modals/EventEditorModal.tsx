@@ -75,6 +75,14 @@ function occurrenceRange(ev: Event, day: string): Range {
   return { start: toLocalDT(start), end: toLocalDT(end) };
 }
 
+const QUARTER_HOUR_MS = 15 * 60_000;
+
+/** Now, rounded up to the next quarter hour: where a new event starts by default.
+ *  Epoch rounding is local rounding too, since every UTC offset is a multiple of 15 minutes. */
+function nextQuarterHour(): Date {
+  return new Date(Math.ceil(Date.now() / QUARTER_HOUR_MS) * QUARTER_HOUR_MS);
+}
+
 type Scope = 'series' | 'occurrence';
 
 type DayTimes = Record<number, { start: string; end: string }>;
@@ -241,12 +249,12 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const [startVal, setStartVal]     = useState(
     event    ? (event.is_all_day ? toLocalDate(event.start_time) : toLocalDT(event.start_time))
     : startISO ? toLocalDT(startISO)
-    : (date  ? `${date}T09:00` : toLocalDT(new Date().toISOString()))
+    : (date  ? `${date}T09:00` : toLocalDT(nextQuarterHour()))
   );
   const [endVal, setEndVal]         = useState(
     event  ? (event.is_all_day ? toLocalDate(event.end_time) : toLocalDT(event.end_time))
     : endISO ? toLocalDT(endISO)
-    : (date  ? `${date}T10:00` : toLocalDT(new Date(new Date().getTime() + 3_600_000).toISOString()))
+    : (date  ? `${date}T10:00` : toLocalDT(new Date(nextQuarterHour().getTime() + 3_600_000)))
   );
   const [calendarId, setCalendarId] = useState(event?.calendar_id ?? prefill?.calendarId ?? timelines[0]?.id ?? 0);
   const [reminder, setReminder]     = useState(event?.reminder_minutes ?? 0);
@@ -763,18 +771,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     close();
   }, [event, missedAt, buildPayload, pushUndo, onSaved, close, addNotification]);
 
-  const handleSkipDate = useCallback(async () => {
-    if (!event || !instanceDate) return;
-    try {
-      await skipEventDate(event.id, { date: instanceDate });
-    } catch {
-      addNotification({ type: 'error', title: 'Could not skip this date' });
-      return;
-    }
-    onSaved();
-    close();
-  }, [event, instanceDate, onSaved, close, addNotification]);
-
   const handleAddToTaskBoard = useCallback(async () => {
     if (!event) return;
     if (isOnTaskBoard && taskId !== null) {
@@ -869,7 +865,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     { id: 'template', label: 'Save as template', icon: Icons.bookmark, onSelect: () => { void handleSaveAsTemplate(); } },
     ...(isEdit ? [
       { id: 'task', label: isOnTaskBoard ? 'Remove from task board' : 'Add to task board', icon: Icons.tasks, checked: isOnTaskBoard, onSelect: () => { void handleAddToTaskBoard(); } },
-      ...(instanceDate ? [{ id: 'skip', label: 'Skip this date', icon: Icons.chevronsRight, onSelect: () => { void handleSkipDate(); } }] : []),
       ...(missedBtn.visible && !editingOccurrence ? [{ id: 'missed', label: missedBtn.label ?? 'Mark as missed', icon: Icons.flag, onSelect: () => { void handleMarkToggle(); } }] : []),
     ] : []),
   ];

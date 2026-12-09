@@ -137,8 +137,9 @@
 
 .grid2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: var(--space-3);
+  align-items: start;
 }
 
 .dependsGrid {
@@ -147,6 +148,10 @@
   gap: var(--space-3);
   align-items: start;
 }
+
+/* With the second cell hidden (no prep, no dependency), the first spans the row. */
+.grid2 > :only-child,
+.dependsGrid > :only-child { grid-column: 1 / -1; }
 
 .sub {
   display: flex;
