@@ -11,7 +11,7 @@ interface Options {
   tasks: Task[];
   events: Event[];
   activeTaskId: number | null;
-  onActiveTask: (id: number | null) => void;
+  onActiveTask: (id: number | null, note?: string) => void;
   onReload: () => void;
 }
 
@@ -71,7 +71,7 @@ export function useTaskActions({ tasks, events, activeTaskId, onActiveTask, onRe
   ), [run]);
 
   const focusOn = useCallback((task: Task) => {
-    onActiveTask(activeTaskId === task.id ? null : task.id);
+    onActiveTask(activeTaskId === task.id ? null : task.id, task.note);
   }, [activeTaskId, onActiveTask]);
 
   const menuFor = useCallback((task: Task): MenuEntry[] => {

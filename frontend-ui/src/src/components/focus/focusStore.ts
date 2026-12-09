@@ -8,16 +8,19 @@
  *
  * Keys
  *   loom:focus:activeTaskId  number | null   task the running pomodoro is attributed to
+ *   loom:focus:activeTaskNote string         that task's title, for sessions that end off the Focus page
  *   loom:focus:pinned        number[]        task ids pinned in the Focus sidebar
  *   loom:focus:doneAt        {[taskId]: ISO} when a task was last marked done
  *   loom:focus:sessions      FocusSession[]  local ledger of completed focus sessions
- *   loom:focus:pomodoro      PomodoroSettings (owned by PomodoroPanel)
+ *   loom:focus:pomodoro      PomodoroSettings (pomodoroTimer.ts)
+ *   loom:focus:timer         TimerState       (pomodoroTimer.ts)
  */
 import { useSyncExternalStore } from 'react';
 import type { Task } from '../../types';
 
 export const FOCUS_CHANGED_EVENT = 'loom-focus-changed';
 export const ACTIVE_TASK_KEY = 'loom:focus:activeTaskId';
+export const ACTIVE_TASK_NOTE_KEY = 'loom:focus:activeTaskNote';
 export const PINNED_KEY = 'loom:focus:pinned';
 export const DONE_AT_KEY = 'loom:focus:doneAt';
 export const SESSIONS_KEY = 'loom:focus:sessions';
@@ -25,6 +28,8 @@ export const SESSIONS_KEY = 'loom:focus:sessions';
 export interface FocusSession {
   completed_at: string;      // ISO datetime
   duration_minutes: number;
+  /** Title of the task the session was attributed to. */
+  task?: string | null;
 }
 
 const SESSION_CAP = 400;
@@ -60,13 +65,21 @@ export function getActiveTaskId(): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
-export function setActiveTaskId(id: number | null): void {
+/** `note` is the task's title, kept so a session that ends off the Focus page can name it. */
+export function setActiveTaskId(id: number | null, note?: string): void {
+  try { localStorage.removeItem(ACTIVE_TASK_NOTE_KEY); } catch { /* ignore */ }
   if (id == null) {
     try { localStorage.removeItem(ACTIVE_TASK_KEY); } catch { /* ignore */ }
   } else {
     write(ACTIVE_TASK_KEY, id);
+    if (note) write(ACTIVE_TASK_NOTE_KEY, note);
   }
   notify();
+}
+
+export function getActiveTaskNote(): string | null {
+  const v = read<unknown>(ACTIVE_TASK_NOTE_KEY, null);
+  return typeof v === 'string' ? v : null;
 }
 
 /* ── Pinned tasks ────────────────────────────────────────────────────────── */
@@ -125,15 +138,16 @@ export function recordLocalSession(s: FocusSession): void {
   notify();
 }
 
-export function focusMinutesBetween(from: Date, to: Date): number {
-  const list = read<FocusSession[]>(SESSIONS_KEY, []);
-  let total = 0;
-  for (const s of list) {
+/** Sessions that completed in [from, to), oldest first. */
+export function sessionsBetween(from: Date, to: Date): FocusSession[] {
+  return read<FocusSession[]>(SESSIONS_KEY, []).filter(s => {
     const t = new Date(s.completed_at).getTime();
-    if (isNaN(t) || t < from.getTime() || t >= to.getTime()) continue;
-    total += Number(s.duration_minutes) || 0;
-  }
-  return total;
+    return !isNaN(t) && t >= from.getTime() && t < to.getTime();
+  });
+}
+
+export function focusMinutesBetween(from: Date, to: Date): number {
+  return sessionsBetween(from, to).reduce((total, s) => total + (Number(s.duration_minutes) || 0), 0);
 }
 
 /* ── React subscription ──────────────────────────────────────────────────── */

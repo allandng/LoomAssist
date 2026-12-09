@@ -14,7 +14,7 @@ interface ListViewProps {
   events: Event[];
   timelines: Calendar[];
   activeTaskId: number | null;
-  onActiveTask: (id: number | null) => void;
+  onActiveTask: (id: number | null, note?: string) => void;
   onReload: () => void;
 }
 

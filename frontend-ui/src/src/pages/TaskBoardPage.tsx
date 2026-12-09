@@ -221,7 +221,7 @@ export function TaskBoardPage() {
     });
   }
 
-  const focusOn = (task: Task) => setActiveTaskId(activeTaskId === task.id ? null : task.id);
+  const focusOn = (task: Task) => setActiveTaskId(activeTaskId === task.id ? null : task.id, task.note);
 
   async function createWithPreset(title: string, group: TaskGroup | null) {
     const preset = group?.preset ?? {};
