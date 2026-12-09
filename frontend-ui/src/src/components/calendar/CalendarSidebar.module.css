@@ -252,6 +252,8 @@
 }
 
 .slotDate {
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--text-sm);
   font-weight: 600;
   color: var(--text-main);
