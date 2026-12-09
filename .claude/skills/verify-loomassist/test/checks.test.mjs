@@ -185,6 +185,38 @@ scenario('co2-this-year', { body: assignments('Past due · Jan 6'), steps: co2()
 scenario('co2-days-overdue', { body: assignments('2529 days overdue'), steps: co2(), fails: co2().slice(0, 2).map((s) => s.label) });
 scenario('co2-past-due-day-count', { body: assignments('Past due · 2529 days'), steps: co2(), fails: [co2()[1].label] });
 
+// ---- CA1: a drag of one standup date asks, and each answer leaves the API as it should
+const ca1Ask = () => fromPlan('flows', 'flow-recurring-drag', 'dragging one date of the repeating standup asks which dates to move',
+  'the question offers this date only', 'and every date');
+scenario('ca1-asks', { body: scopeAsk('Wed, Dec 9', ['Cancel', 'All events', 'This event']).replace('Delete', 'Move').replace('Delete', 'Move'), steps: ca1Ask() });
+scenario('ca1-asks-no-scope', {
+  body: '<div role="alertdialog" aria-labelledby="t"><h2 id="t">Move "Team Standup"?</h2><button>Cancel</button><button>Move</button></div>',
+  steps: ca1Ask(), fails: ca1Ask().slice(1).map((s) => s.label),
+});
+const row = (o) => ({ id: 1, title: 'Team Standup', calendar_id: 1, is_recurring: true, recurrence_days: '1,2,3,4,5', skipped_dates: null, ...o });
+const series = (start, o = {}) => row({ start_time: `${start}:00`, end_time: `${start.slice(0, 11)}${String(Number(start.slice(11, 13))).padStart(2, '0')}:30:00`, ...o });
+const copy = (start, o = {}) => series(start, { id: 2, is_recurring: false, recurrence_days: null, ...o });
+const other = { id: 9, title: 'Gym', calendar_id: 2, is_recurring: false, start_time: '2026-12-09T18:00:00', end_time: '2026-12-09T19:00:00' };
+const ca1Api = (label, events, fails) => scenario(`ca1-api-${scenarios.length}`, {
+  body: '<p>api</p>', steps: fromPlan('flows', 'flow-recurring-drag', label),
+  routes: [{ route: '/api8000/events/\\?limit=1000$', json: [other, ...events] }], fails: fails ? [label] : undefined,
+});
+const afterCancel = 'after Cancel the API holds the series unchanged: first date Monday at 9:00, no skipped Wednesday, no copy';
+const afterAll = 'All events moves the series to the 10 AM hour and keeps its first date, Monday, its days and its 30 minutes';
+const afterOne = 'This event skips Wednesday in the series, leaves the series time alone, and adds one 30-minute copy on Wednesday in the 11 AM hour';
+ca1Api(afterCancel, [series('2026-12-07T09:00')]);
+ca1Api(afterCancel, [series('2026-12-09T10:00')], true); // the series was rewritten to start at the dragged date
+ca1Api(afterCancel, [series('2026-12-07T09:00', { skipped_dates: '2026-12-09' })], true);
+ca1Api(afterAll, [series('2026-12-07T10:00')]);
+ca1Api(afterAll, [series('2026-12-09T10:00')], true); // Monday and Tuesday dropped
+ca1Api(afterAll, [series('2026-12-07T09:00')], true);
+ca1Api(afterAll, [series('2026-12-07T10:00', { recurrence_days: '3' })], true);
+ca1Api(afterOne, [series('2026-12-07T10:00', { skipped_dates: '2026-12-09' }), copy('2026-12-09T11:00')]);
+ca1Api(afterOne, [series('2026-12-07T10:00'), copy('2026-12-09T11:00')], true); // Wednesday drawn twice
+ca1Api(afterOne, [series('2026-12-07T11:00', { skipped_dates: '2026-12-09' }), copy('2026-12-09T11:00')], true);
+ca1Api(afterOne, [series('2026-12-07T10:00', { skipped_dates: '2026-12-09' })], true);
+ca1Api(afterOne, [series('2026-12-07T10:00', { skipped_dates: '2026-12-09' }), copy('2026-12-09T11:00', { calendar_id: 2 })], true);
+
 // ---------------------------------------------------------------- run
 let server, outDir, report;
 

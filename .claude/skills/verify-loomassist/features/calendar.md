@@ -4,7 +4,7 @@ The FullCalendar surface at /calendar with month, week, day, a custom year view 
 
 ## Sub-features
 
-- Dragging one occurrence of a recurring event moves the series time without dropping earlier dates. A drag to another day asks which events to move (`CA1`).
+- Dragging one date of a repeating event asks which dates to move. Cancel changes nothing. All events moves every date by the same time and keeps the series' first date. This event skips that date in the series and adds a one-off copy at the new time. A drag to another day asks too (`CA1`).
 - The peek and the editor it opens know the clicked occurrence, not the series start (`CA2`).
 - The event list asks past the backend's 100-row default (`CA3`).
 - This week and the year view count each occurrence of a recurring event (`CA4`).
@@ -27,7 +27,7 @@ The FullCalendar surface at /calendar with month, week, day, a custom year view 
 
 - Screens: case `calendar-month`, case `calendar-week`, case `calendar-day`, case `calendar-year`, case `calendar-agenda`, case `calendar-select`, case `calendar-peek`, case `calendar-quick-create`.
 - Faults: case `calendar-no-timelines` (empty `/calendars/`), case `calendar-loading` (held `/calendars/`), case `calendar-offline` (every API call fails).
-- Flows: case `flow-create-edit-delete-event`, case `flow-drag-event`, case `flow-undo-redo`, case `flow-recurring-drag` (last, because it moves the seeded standup).
+- Flows: case `flow-create-edit-delete-event`, case `flow-drag-event`, case `flow-undo-redo`, case `flow-recurring-drag` (last, because it moves the seeded standup) answers the question three ways on Wednesday's standup (Cancel, All events, This event) and reads the API and the grid after each.
 
 ## Gotchas
 
