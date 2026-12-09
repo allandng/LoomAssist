@@ -6,6 +6,7 @@ import { Kbd } from '../shared/Kbd';
 import { Button, IconButton } from '../ui';
 import { parseDateTime } from '../../api';
 import { pushEscapeHandler } from '../../lib/escapeStack';
+import { useFocusTrap } from './useFocusTrap';
 
 interface JumpToDateProps {
   onPick: (d: Date) => void;
@@ -51,6 +52,8 @@ export function JumpToDate({ onPick, onClose, initialDate }: JumpToDateProps) {
   const [busy, setBusy] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
   const gridRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
+  const trapTab = useFocusTrap(dialogRef);
 
   useEffect(() => {
     const pop = pushEscapeHandler(() => onClose());
@@ -101,7 +104,7 @@ export function JumpToDate({ onPick, onClose, initialDate }: JumpToDateProps) {
 
   return createPortal(
     <div className={styles.backdrop} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="loom-jump-title">
+      <div ref={dialogRef} className={styles.dialog} role="dialog" aria-modal="true" aria-labelledby="loom-jump-title" onKeyDown={trapTab}>
         <div className={styles.header}>
           <h2 id="loom-jump-title" className={styles.title}>Jump to date</h2>
           <IconButton icon={Icons.x} label="Close" size="sm" onClick={onClose} />

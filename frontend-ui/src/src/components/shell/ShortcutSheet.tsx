@@ -11,6 +11,7 @@ import {
 } from '../../lib/keybindConfig';
 import { modKey } from '../../lib/platform';
 import { pushEscapeHandler } from '../../lib/escapeStack';
+import { useFocusTrap } from './useFocusTrap';
 
 interface ShortcutSheetProps {
   onClose: () => void;
@@ -37,6 +38,8 @@ export function ShortcutSheet({ onClose }: ShortcutSheetProps) {
   const [filter, setFilter] = useState('');
   const [binds, setBinds] = useState(loadKeybinds);
   const inputRef = useRef<HTMLInputElement>(null);
+  const sheetRef = useRef<HTMLDivElement>(null);
+  const trapTab = useFocusTrap(sheetRef);
 
   useEffect(() => {
     const onChanged = () => setBinds(loadKeybinds());
@@ -71,7 +74,7 @@ export function ShortcutSheet({ onClose }: ShortcutSheetProps) {
 
   return createPortal(
     <div className={styles.backdrop} onMouseDown={e => { if (e.target === e.currentTarget) onClose(); }}>
-      <div className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="loom-shortcuts-title">
+      <div ref={sheetRef} className={styles.sheet} role="dialog" aria-modal="true" aria-labelledby="loom-shortcuts-title" onKeyDown={trapTab}>
         <div className={styles.header}>
           <h2 id="loom-shortcuts-title" className={styles.title}>Keyboard shortcuts</h2>
           <div className={styles.search}>

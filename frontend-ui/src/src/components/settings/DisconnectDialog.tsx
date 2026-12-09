@@ -9,6 +9,7 @@ import { createPortal } from 'react-dom';
 import { Button, Select, Icon, Icons, TLDot } from '../ui';
 import type { DisconnectTimelineDecision } from '../../api';
 import { pushEscapeHandler } from '../../lib/escapeStack';
+import { useFocusTrap } from '../shell/useFocusTrap';
 import styles from './DisconnectDialog.module.css';
 
 export interface DisconnectTimeline {
@@ -32,6 +33,8 @@ export function DisconnectDialog({ connectionName, timelines, busy, onCancel, on
   const [choices, setChoices] = useState<Record<number, Strategy>>(() =>
     Object.fromEntries(timelines.map(t => [t.id, 'keep' as Strategy])));
   const cancelRef = useRef<HTMLButtonElement>(null);
+  const panelRef = useRef<HTMLDivElement>(null);
+  const trapTab = useFocusTrap(panelRef);
   const [invoker] = useState<HTMLElement | null>(() => document.activeElement as HTMLElement | null);
 
   useEffect(() => {
@@ -52,7 +55,7 @@ export function DisconnectDialog({ connectionName, timelines, busy, onCancel, on
 
   return createPortal(
     <div className={styles.backdrop} onMouseDown={e => { if (e.target === e.currentTarget) onCancel(); }}>
-      <div className={styles.panel} role="alertdialog" aria-modal="true" aria-labelledby="disconnect-title" aria-describedby="disconnect-desc">
+      <div ref={panelRef} className={styles.panel} role="alertdialog" aria-modal="true" aria-labelledby="disconnect-title" aria-describedby="disconnect-desc" onKeyDown={trapTab}>
         <div className={styles.body}>
           <div className={styles.icon} aria-hidden="true"><Icon d={Icons.warning} size={18} /></div>
           <div className={styles.text}>
