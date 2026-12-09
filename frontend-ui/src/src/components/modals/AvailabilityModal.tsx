@@ -145,18 +145,33 @@ export function AvailabilityModal() {
     }, 10_000);
   }, [stopPolling, updateNotification, openAvailabilityResponse]);
 
-  useEffect(() => () => stopPolling(), [stopPolling]);
+  // Replies are only checked while this modal is open. Closing it while still
+  // waiting says so in the notification instead of leaving "Waiting" forever.
+  const notifRef = useRef<string | null>(null);
+  useEffect(() => () => {
+    const waiting = pollRef.current !== null;
+    stopPolling();
+    if (waiting && notifRef.current) {
+      updateNotification(notifRef.current, {
+        type: 'info',
+        title: 'Availability sent',
+        message: 'Stopped checking for replies. If they confirm, the meeting appears on your calendar.',
+        progress: undefined,
+      });
+    }
+  }, [stopPolling, updateNotification]);
 
   const handleSend = useCallback(async () => {
-    if (slots.length === 0 || sending) return;
+    if (slots.length === 0 || sending || slots.some(s => s.end <= s.start)) return;
     localStorage.setItem('loom-sender-name', senderName);
     setSending(true);
-    const notifId = addNotification({ type: 'progress', title: 'Availability sent', message: 'Polling for replies…', progress: 0 });
+    const notifId = addNotification({ type: 'progress', title: 'Availability sent', message: 'Sending…', progress: 0 });
     try {
       const result = await createAvailability({ sender_name: senderName, duration_minutes: duration, slots });
       setShareLink(result.share_url);
       setPollStatus('pending');
-      updateNotification(notifId, { title: 'Availability sent', message: 'Polling… 0 replies', progress: 30 });
+      updateNotification(notifId, { title: 'Availability sent', message: 'Waiting for a reply', progress: 30 });
+      notifRef.current = notifId;
       startPolling(result.token, notifId);
     } catch {
       updateNotification(notifId, { type: 'error', title: 'Failed to send', progress: undefined });
@@ -173,6 +188,7 @@ export function AvailabilityModal() {
   }, [shareLink, addNotification]);
 
   const sent = !!shareLink;
+  const anyInvalid = slots.some(s => s.end <= s.start);
   // Only dates that still have a slot count as conflicting.
   const conflictDates = new Set([...rawConflictDates].filter(d => slots.some(s => s.date === d)));
 
@@ -243,6 +259,7 @@ export function AvailabilityModal() {
             <div className={styles.slotList}>
               {slots.map(sl => {
                 const conflict = conflictDates.has(sl.date);
+                const invalid = sl.end <= sl.start;
                 return (
                   <Card key={sl.date} className={styles.slotCard}>
                     <div className={styles.slotHead}>
@@ -266,9 +283,11 @@ export function AvailabilityModal() {
                         value={sl.end}
                         aria-label={`End on ${formatSlotDate(sl.date)}`}
                         disabled={sent}
+                        invalid={invalid}
                         onChange={e => setSlots(prev => prev.map(s => s.date === sl.date ? { ...s, end: e.target.value } : s))}
                       />
                     </div>
+                    {invalid && <div className={styles.slotError} role="alert">End must be after start.</div>}
                   </Card>
                 );
               })}
@@ -296,7 +315,7 @@ export function AvailabilityModal() {
               </Field>
               <div className={styles.status}>
                 {pollStatus && <Badge tone={STATUS_BADGE[pollStatus].tone} dot>{STATUS_BADGE[pollStatus].label}</Badge>}
-                {pollStatus === 'pending' && <span className={styles.hint}>Checked {pollCount} time{pollCount !== 1 ? 's' : ''} — the link stays open while this app runs.</span>}
+                {pollStatus === 'pending' && <span className={styles.hint}>Keep this window open to see replies here. Checked {pollCount} time{pollCount !== 1 ? 's' : ''}.</span>}
                 {pollStatus === 'amended' && (
                   <Button variant="subtle" size="sm" onClick={() => openAvailabilityResponse(shareLink.split('/').pop() ?? '')}>View proposal</Button>
                 )}
@@ -315,7 +334,7 @@ export function AvailabilityModal() {
       <ModalFooter>
         <Button variant="ghost" onClick={close}>{sent ? 'Close' : 'Cancel'}</Button>
         {!sent && (
-          <Button variant="primary" icon={Icons.send} onClick={() => { void handleSend(); }} disabled={slots.length === 0} loading={sending}>
+          <Button variant="primary" icon={Icons.send} onClick={() => { void handleSend(); }} disabled={slots.length === 0 || anyInvalid} loading={sending}>
             Send link
           </Button>
         )}
