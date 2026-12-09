@@ -182,6 +182,7 @@ export function JournalRecorder({ onSaved, saveAudio = false }: Props) {
         <Field label="Reflection" htmlFor="journal-text" error={tooLong ? `Shorten it to ${MAX_CHARS} characters to save.` : undefined}>
           <Textarea
             id="journal-text"
+            className={styles.reflection}
             rows={3}
             placeholder="What went well? What got in the way?"
             value={text}
