@@ -129,7 +129,17 @@ def _get_event(d: Deps, event_id: str) -> Event:
     if event is None:
         raise ToolFailure(f"No event with id {event_id}. It may have been deleted. "
                           f"Call search_events or list_events to find the event and its id.")
+    if not ops.usable(event):
+        raise UnreadableEvent(event.id, event.repeats is not None)
     return event
+
+
+def _stored(d: Deps) -> EventRows:
+    """Every stored event the calendar math can use, and the ids of the rest in id order."""
+    rows = d.backend.list_events()
+    bad = {event.id for event in rows.events if not ops.usable(event)}
+    unreadable = sorted({*rows.unreadable, *bad}, key=lambda i: (len(i), i))
+    return EventRows(events=[event for event in rows.events if event.id not in bad], unreadable=tuple(unreadable))
 
 
 def _refuse_deleted(d: Deps, event_id: str) -> None:
@@ -225,7 +235,7 @@ def list_events(d: Deps, a: ListEventsArgs) -> Outcome:
     start, end = _window(a.start, a.end)
     if a.calendar_id is not None:
         _require_calendar(d, a.calendar_id)
-    stored = d.backend.list_events()
+    stored = _stored(d)
     rows, omitted = _capped(ops.expand(stored.events, start, end, a.calendar_id), a.limit)
     _shown(d, {row.event_id for row in rows})
     now = d.now()
@@ -248,7 +258,7 @@ def search_events(d: Deps, a: SearchEventsArgs) -> Outcome:
         raise ToolFailure(f"end must be after start. Got start={describe(start)}, end={describe(end)}.")
     if a.calendar_id is not None:
         _require_calendar(d, a.calendar_id)
-    stored = d.backend.list_events()
+    stored = _stored(d)
     rows, omitted = _capped(ops.search(stored.events, query, start, end, a.calendar_id), a.limit)
     _shown(d, {row.event_id for row in rows})
     if rows:
@@ -280,7 +290,7 @@ def find_free_time(d: Deps, a: FindFreeTimeArgs) -> Outcome:
         raise ToolFailure(f"The window is shorter than duration_minutes={a.duration_minutes}. "
                           f"Widen start and end or the daily hours, or shorten the duration.")
     now = d.now()
-    stored = d.backend.list_events()
+    stored = _stored(d)
     spans = ops.free_slots(stored.events, start, end, duration=duration, day_start_hour=a.day_start_hour,
                            day_end_hour=a.day_end_hour, max_slots=a.max_slots, now=now)
     hours = f"{a.day_start_hour:02d}:00 to {a.day_end_hour:02d}:00"
@@ -310,7 +320,7 @@ def create_event(d: Deps, a: CreateEventArgs) -> Outcome:
     _require_calendar(d, a.calendar_id)
     draft = EventDraft(title=a.title, start=start, end=end, calendar_id=a.calendar_id, all_day=a.all_day,
                        description=a.description or None, location=a.location or None)
-    stored = d.backend.list_events()
+    stored = _stored(d)
     same = ops.find_same(stored.events, draft)
     if same is not None:
         return _event_write("already_exists", f"Event {same.id} already has this calendar, title, start and end. "
@@ -344,7 +354,7 @@ def update_event(d: Deps, a: UpdateEventArgs) -> Outcome:
             else:
                 changes[key] = timeutil.timed(given[key], key)
     updated = ops.merge_update(event, changes)
-    stored = d.backend.list_events()
+    stored = _stored(d)
     if (updated.start, updated.end, updated.calendar_id) != (event.start, event.end, event.calendar_id):
         _guard_conflicts(d, stored.events, updated.start, updated.end, updated.calendar_id, event.id,
                          a.allow_conflicts, "Not updated")

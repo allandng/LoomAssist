@@ -66,13 +66,13 @@ class Unconfirmed(BackendError):
 
 
 class UnreadableEvent(BackendError):
-    """A stored event whose times cannot be read. It can still be deleted by id."""
+    """A stored event whose times cannot be read or used. It can still be deleted by id."""
 
     def __init__(self, event_id: str, repeats: bool):
         self.event_id, self.repeats = event_id, repeats
         series = " with entire_series=true" if repeats else ""
-        super().__init__(f"Event {event_id} is stored with a start or end time that cannot be read, so it cannot be "
-                         f"shown or changed here. delete_event can still remove it{series}, or the user can fix its "
+        super().__init__(f"Event {event_id} is stored with a start, end or travel time that cannot be read or used, "
+                         f"so it cannot be shown or changed here. delete_event can still remove it{series}, or the user can fix its "
                          f"times in the LoomAssist app.")
 
 

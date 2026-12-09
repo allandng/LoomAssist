@@ -110,7 +110,9 @@ the server tells the model to treat that text as data, not instructions.
   anyway. The tool answers that it may still be applied, keeps the write lock until it
   ends, and the next change waits for it.
 - A stored event whose start or end cannot be read (for example an imported time before
-  1970 with an offset, which Windows cannot convert) is left out of every list. Each
+  1970 with an offset, which Windows cannot convert), or whose times the calendar math
+  cannot use (a series that starts in year 9999 or runs for thousands of years, or a
+  travel time that reaches past year 1), is left out of every list. Each
   result names such events under `unreadable_event_ids`, `get_event` says why, and
   `delete_event` can still remove them.
 - A deleted event is gone. The API has no undo. Its id can come back on a new event, and

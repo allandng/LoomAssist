@@ -427,6 +427,47 @@ class TestOddInput:
         assert store.events["5"].start == datetime(2026, 12, 11, 12)
 
 
+class TestRowsTheMathCannotUse:
+    """Measured before the fix: each of these rows made every list, search and free-time call fail with
+    OverflowError or ValueError. A single event that ends in 9999 never failed, so it still lists."""
+
+    @pytest.fixture
+    def far(self, store):
+        weekly = Recurrence(days=("monday", "wednesday", "friday"), until=date(2026, 12, 31))
+        rows = [Event(id="31", title="Endless", start=datetime(2026, 12, 7, 9), end=datetime(9999, 12, 31, 9, 15),
+                      calendar_id="1", repeats=weekly),
+                Event(id="32", title="Far", start=datetime(9999, 3, 1, 9), end=datetime(9999, 3, 1, 10),
+                      calendar_id="1", repeats=Recurrence(days=("monday",))),
+                Event(id="33", title="Long drive", start=datetime(2026, 12, 10, 9), end=datetime(2026, 12, 10, 10),
+                      calendar_id="1", travel_minutes=10**12),
+                Event(id="34", title="Ancient", start=datetime(1, 1, 1), end=datetime(2026, 12, 10, 10),
+                      calendar_id="1", travel_minutes=10),
+                Event(id="35", title="Forever", start=datetime(2026, 12, 14, 9), end=datetime(9999, 12, 31),
+                      calendar_id="1")]
+        store.events.update({row.id: row for row in rows})
+        return ["31", "32", "33", "34"]
+
+    @pytest.mark.parametrize("name, args", [
+        ("list_events", {"start": "2026-12-10", "end": "2026-12-11"}),
+        ("search_events", {"query": "lunch"}),
+        ("find_free_time", {"start": "2026-12-11", "end": "2026-12-11"}),
+        ("create_event", {**LUNCH_FRIDAY, "allow_conflicts": True}),
+    ])
+    async def test_the_rest_still_work_and_the_result_names_them(self, client, far, name, args):
+        assert (await ok(client, name, args))["unreadable_event_ids"] == far
+
+    async def test_a_single_event_that_ends_far_out_still_lists(self, client, far):
+        listed = await ok(client, "list_events", {"start": "2026-12-14", "end": "2026-12-14"})
+        assert "35" in [row["event_id"] for row in listed["events"]]
+
+    async def test_get_event_says_so_and_delete_event_still_works(self, client, store, far):
+        assert "cannot be read" in await err(client, "get_event", {"event_id": "31"})
+        assert "entire_series=true" in await err(client, "delete_event", {"event_id": "31"})
+        await ok(client, "delete_event", {"event_id": "31", "entire_series": True})
+        await ok(client, "delete_event", {"event_id": "33"})
+        assert "31" not in store.events and "33" not in store.events
+
+
 class TestUnreadableRows:
     """A stored row whose times cannot be read: an ICS import before 1970 with an offset, or 24:00 as an end."""
 

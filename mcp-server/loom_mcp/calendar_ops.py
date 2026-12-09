@@ -83,15 +83,33 @@ def merge_update(event: Event, changes: Mapping[str, Any]) -> Event:
     return updated
 
 
+def _held(event: Event, start: datetime, end: datetime) -> list[Span]:
+    """The spans `event` keeps busy near [start, end): each occurrence, from the start of its travel and prep."""
+    lead = timedelta(minutes=event.travel_minutes + event.prep_minutes)
+    return [(first - lead, last) for first, last in occurrences(event, start - timedelta(days=1),
+                                                                 end + lead + timedelta(days=1))]
+
+
 def _busy(events: Iterable[Event], start: datetime, end: datetime) -> list[Span]:
-    spans = []
-    for event in events:
-        if event.all_day:
-            continue
-        lead = timedelta(minutes=event.travel_minutes + event.prep_minutes)
-        for first, last in occurrences(event, start - timedelta(days=1), end + lead + timedelta(days=1)):
-            spans.append((first - lead, last))
-    return sorted(spans)
+    return sorted(span for event in events if not event.all_day for span in _held(event, start, end))
+
+
+_EDGES = ((datetime(1970, 1, 1), datetime(1970, 1, 1, 0, 0, 1)), (datetime(3000, 1, 1), datetime(3000, 1, 1, 0, 0, 1)))
+"""Both ends of the range a tool can look at, with a day to spare. Inputs are held to 1970-01-02 to 2999-12-31."""
+
+
+def usable(event: Event) -> bool:
+    """Whether the calendar math runs on `event` everywhere a tool can look.
+
+    It does not on a series that starts in year 9999 or whose occurrences run for thousands of years, or on an
+    event whose travel time reaches past year 1. Each of those used to take every list and search down.
+    """
+    try:
+        for start, end in _EDGES:
+            _held(event, start, end)
+    except (OverflowError, ValueError):
+        return False
+    return True
 
 
 def _ceil_to_step(moment: datetime) -> datetime:
