@@ -29,3 +29,4 @@ backend-api/loom.sqlite3
 !docs/react-migration-plan.md
 !docs/v2-migration-notes.md
 !frontend-ui/src/README.md
+!.claude/skills/**/*.md
