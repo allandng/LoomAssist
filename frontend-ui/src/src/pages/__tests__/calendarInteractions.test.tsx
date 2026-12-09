@@ -5,7 +5,7 @@
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { useEffect } from 'react';
+import { useEffect, useMemo } from 'react';
 import type { CalendarApi } from '@fullcalendar/core';
 import type { Calendar, Event } from '../../types';
 
@@ -47,6 +47,7 @@ import { CalendarNavProvider, useCalendarNav } from '../../contexts/CalendarNavC
 import { UndoProvider } from '../../contexts/UndoContext';
 import { ModalProvider, useModal } from '../../contexts/ModalContext';
 import { DialogHost } from '../../components/ui';
+import { useShortcuts } from '../../hooks/useShortcuts';
 
 // jsdom has no layout. FullCalendar places time-grid background events and
 // the select mirror only after it measures the slots, so give every element a size.
@@ -536,5 +537,34 @@ describe('an event that changes while its element stays', () => {
 
     expect(pill()).toBe(el);
     expect(el).toHaveAccessibleName(`Design review, ${clock(at(9))} to ${clock(at(10))}, Office`);
+  });
+});
+
+// The calendar's Delete and snooze keys, bound the way App.tsx binds them.
+function CalendarKeys() {
+  useShortcuts(useMemo(() => [
+    { key: 'Delete', handler: () => window.dispatchEvent(new CustomEvent('loom-delete-selected')) },
+    { key: 'ArrowRight', handler: () => window.dispatchEvent(new CustomEvent('loom-snooze-selected', { detail: { days: 1 } })) },
+  ], []));
+  return null;
+}
+
+describe('a shortcut pressed while a question is open', () => {
+  it('snoozes nothing behind the delete question', async () => {
+    await openWeek([daily]);
+    render(<CalendarKeys />);
+    const event = fc.api!.getEventById(`8_${day}`)!;
+    const el = document.querySelector<HTMLElement>(`[data-fc-id="8_${day}"]`)!;
+    call('eventClick', { el, event, jsEvent: new MouseEvent('click'), view: fc.api!.view });
+
+    key('Delete');
+    await settle();
+    screen.getByRole('alertdialog', { name: /^Delete/ });
+    key('ArrowRight');
+    await settle();
+
+    expect(api.createEvent).not.toHaveBeenCalled();
+    expect(api.skipEventDate).not.toHaveBeenCalled();
+    expect(screen.getByRole('alertdialog', { name: /^Delete/ })).toBeInTheDocument();
   });
 });

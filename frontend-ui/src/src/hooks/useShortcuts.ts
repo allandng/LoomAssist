@@ -11,10 +11,16 @@ function isTyping(): boolean {
   return false;
 }
 
+/** A sheet, dialog, confirm or prompt is open: the page behind it takes no keys. */
+function modalOpen(): boolean {
+  return document.querySelector('[aria-modal="true"]') !== null;
+}
+
 /**
  * Register global keyboard shortcuts. Handlers receive the KeyboardEvent.
- * Shortcuts are automatically skipped when the user is typing in an input.
- * Pass `force: true` per entry to bypass the typing guard (used for Ctrl+Z etc.).
+ * Shortcuts are skipped while the user is typing in an input or a modal
+ * surface is open; the surface handles its own keys.
+ * Pass `force: true` per entry to bypass both guards (used for Ctrl+Z etc.).
  *
  * WS4 shell audit #5/#10 — negative-modifier matching. A binding declared
  * without meta/ctrl/shift/alt must REJECT events where those modifiers are
@@ -56,7 +62,7 @@ export function useShortcuts(
         // `shift: true` entries listed first.
         if (!s.shift && e.shiftKey && /^[a-z0-9]$/i.test(e.key)) continue;
 
-        if (!s.force && isTyping()) continue;
+        if (!s.force && (isTyping() || modalOpen())) continue;
 
         s.handler(e);
         // A matched shortcut owns the key: stop the browser's default so a
