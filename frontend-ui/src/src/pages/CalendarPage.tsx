@@ -29,11 +29,12 @@ import { SelectionBar } from '../components/calendar/SelectionBar';
 import { TodayLineFreshness } from '../components/calendar/TodayLineFreshness';
 import { filterCounts as countFilters, keepThisWeek, localDay, occurrencesOf } from '../components/calendar/occurrences';
 import {
-  changeFromFC, planDuplicate, planOccurrenceChange,
+  changeFromFC, planDelete, planDuplicate, planOccurrenceChange, planSnooze,
   type EventOp, type OccurrenceChange, type RecurrenceScope,
 } from '../components/calendar/recurrenceEdit';
 import { applyOps } from '../components/calendar/eventOps';
 import { useScopeDialog } from '../components/calendar/useScopeDialog';
+import { deletePrompt, nextSelection } from '../components/calendar/selection';
 import { useCalendarNav } from '../contexts/CalendarNavContext';
 import { useUndo } from '../contexts/UndoContext';
 import { useModal } from '../contexts/ModalContext';
@@ -201,7 +202,8 @@ export function CalendarPage() {
   const [timeBlockTemplates, setTimeBlockTemplates] = useState<TimeBlockTemplate[]>([]);
   const [hiddenTimelineIds, setHiddenTimelineIds] = useState<Set<number>>(new Set());
   const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set());
-  const [selectedEventIds, setSelectedEventIds] = useState<Set<number>>(new Set());
+  // Selected dates, by FullCalendar id: one date of a series is its own entry.
+  const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set());
   // Mini-calendar anchor (period start), selected date (FC's current date) and
   // the main view's visible range (band).
   const [miniAnchor, setMiniAnchor] = useState<Date>(() => new Date());
@@ -660,12 +662,25 @@ export function CalendarPage() {
   const { registerEl, unregisterEl } = useEventKeyNav({
     active: nav.view !== 'Year',
     calRef,
-    onSelect: (id) => setSelectedEventIds(id == null ? new Set() : new Set([id])),
+    // The hook reports the row id; the focused pill carries the date's own id.
+    onSelect: (id) => {
+      if (id == null) { setSelectedEventIds(new Set()); return; }
+      const fcId = (document.activeElement as HTMLElement | null)?.dataset.fcId;
+      const ofThisRow = fcId === String(id) || !!fcId?.startsWith(`${id}_`);
+      setSelectedEventIds(new Set([ofThisRow ? fcId! : String(id)]));
+    },
     onOpenPeek: (ev, el) => {
       const r = el.getBoundingClientRect();
       setPeek({ event: ev, x: r.right, y: r.top, pinned: true, keyboard: true, anchorEl: el });
     },
   });
+
+  const occurrenceById = useMemo(() => new Map(visibleOccurrences.map(o => [o.id, o])), [visibleOccurrences]);
+  // Selected dates still on the grid. A date that moved or was deleted drops out.
+  const selectedOccurrences = useMemo(
+    () => [...selectedEventIds].flatMap(id => occurrenceById.get(id) ?? []),
+    [selectedEventIds, occurrenceById],
+  );
 
   // ---- Filter counts ----
   const filterCounts = useMemo(() => countFilters(events, allOccurrences, new Date()), [events, allOccurrences]);
@@ -894,15 +909,7 @@ export function CalendarPage() {
     lastClickTimeRef.current = now;
     setQuickCreate(null);
     const isModifier = arg.jsEvent.shiftKey || arg.jsEvent.metaKey || arg.jsEvent.ctrlKey;
-    setSelectedEventIds(prev => {
-      const next = new Set(prev);
-      if (isModifier) {
-        if (next.has(ev.id)) next.delete(ev.id); else next.add(ev.id);
-      } else {
-        if (next.has(ev.id) && next.size === 1) next.clear(); else { next.clear(); next.add(ev.id); }
-      }
-      return next;
-    });
+    setSelectedEventIds(prev => nextSelection(prev, fcId, isModifier));
 
     // A plain single click pins an interactive peek to the clicked event;
     // clicking the same pinned event again (a de-select) closes it. Modifier
@@ -1134,82 +1141,42 @@ export function CalendarPage() {
   }, []);
 
   // ---- Bulk delete (SelectionBar / Delete key) ----
+  // Acts on the selected dates: a one-off goes, a date of a series is skipped.
+  // A single date of a series asks whether to delete every date instead.
   const bulkDelete = useCallback(async () => {
-    if (selectedEventIds.size === 0) return;
-    const ids = [...selectedEventIds];
-    const deleted = events.filter(e => ids.includes(e.id));
-    const ok = await confirm({
-      title: ids.length === 1 && deleted[0]
-        ? `Delete "${deleted[0].title}"?`
-        : `Delete ${ids.length} events?`,
-      description: 'You can undo from the toast.',
-      destructive: true,
-      confirmLabel: 'Delete',
-    });
-    if (!ok) return;
-    pushUndo({
-      label: `Delete ${ids.length} event(s)`,
-      undo: async () => {
-        for (const ev of deleted) {
-          const { id: _id, ...payload } = ev;
-          await createEvent(payload);
-        }
-        await loadAll();
-      },
-      redo: async () => { await Promise.all(ids.map(id => deleteEvent(id))); await loadAll(); },
-    });
+    const sel = selectedOccurrences;
+    if (sel.length === 0) return;
+    const question = deletePrompt(sel);
+    const scope: RecurrenceScope | null = question.kind === 'scope'
+      ? await askScope(question.ask)
+      : (await confirm({ title: question.title, description: question.description, destructive: true, confirmLabel: 'Delete' })) ? 'one' : null;
+    if (!scope) return;
+    const object = sel.length === 1 ? sel[0]!.event.title : `${sel.length} events`;
     try {
-      await Promise.all(ids.map(id => deleteEvent(id)));
+      await runOps(planDelete(sel, scope), `Delete ${object}`);
       setSelectedEventIds(new Set());
       setPeek(null);
-      addNotification(buildMutationToast({
-        verb: 'Deleted',
-        object: ids.length === 1 && deleted[0] ? deleted[0].title : `${ids.length} events`,
-        undo: undoLast,
-      }));
-      await loadAll();
+      addNotification(buildMutationToast({ verb: 'Deleted', object, undo: undoLast }));
     } catch {
-      addNotification({ type: 'error', title: 'Delete failed', message: 'Some events could not be deleted.' });
+      addNotification({ type: 'error', title: 'Delete failed', message: 'Could not delete the selection.' });
     }
-  }, [selectedEventIds, events, pushUndo, undoLast, loadAll, addNotification]);
+  }, [selectedOccurrences, askScope, runOps, undoLast, addNotification]);
 
-  // ---- Snooze: shifts selected events forward by N days. Triggered via the
+  // ---- Snooze: pushes the selected dates N days later. Triggered via the
   // `loom-snooze-selected` window event from the shell's keyboard shortcuts.
+  // A date of a series moves on its own; the rest of the series stays.
   const snoozeSelected = useCallback(async (days: number) => {
-    if (selectedEventIds.size === 0) {
+    const sel = selectedOccurrences;
+    if (sel.length === 0) {
       addNotification({ type: 'info', title: 'Nothing selected', message: 'Click an event first to snooze it.', autoRemoveMs: 2500 });
       return;
     }
-    const ids = [...selectedEventIds];
-    const targets = events.filter(e => ids.includes(e.id));
-    if (targets.length === 0) return;
-
-    const shiftMs = days * 24 * 60 * 60 * 1000;
-    const updates = targets.map(ev => {
-      const newStart = new Date(new Date(ev.start_time).getTime() + shiftMs).toISOString();
-      const newEnd   = new Date(new Date(ev.end_time).getTime()   + shiftMs).toISOString();
-      return { ev, payload: { ...ev, start_time: newStart, end_time: newEnd } };
-    });
-
-    pushUndo({
-      label: `Snooze ${ids.length} event(s) ${days > 0 ? `+${days}d` : `${days}d`}`,
-      undo: async () => {
-        for (const { ev } of updates) await updateEvent(ev.id, ev);
-        await loadAll();
-      },
-      redo: async () => {
-        for (const { ev, payload } of updates) await updateEvent(ev.id, payload);
-        await loadAll();
-      },
-    });
-
     try {
-      for (const { ev, payload } of updates) await updateEvent(ev.id, payload);
-      await loadAll();
+      await runOps(planSnooze(sel, days), `Snooze ${sel.length} event(s) ${days > 0 ? `+${days}d` : `${days}d`}`);
     } catch {
       addNotification({ type: 'error', title: 'Snooze failed', message: 'Could not update events.' });
     }
-  }, [selectedEventIds, events, pushUndo, loadAll, addNotification]);
+  }, [selectedOccurrences, runOps, addNotification]);
 
   useEffect(() => {
     const handler = (e: globalThis.Event) => {
@@ -1729,9 +1696,8 @@ export function CalendarPage() {
               setYearOverride(null);
             }}
             eventClassNames={arg => {
-              const ev: Event = arg.event.extendedProps.event;
               const classes: string[] = [];
-              if (selectedEventIds.has(ev.id)) classes.push('loom-event-selected');
+              if (selectedEventIds.has(arg.event.id)) classes.push('loom-event-selected');
               // Dim occurrences whose end is in the past (per-occurrence — uses the
               // FC event's own end, so a single recurring row dims only its
               // elapsed instances).
@@ -1845,7 +1811,7 @@ export function CalendarPage() {
               ))}
           </WarningStack>
           <SelectionBar
-            count={selectedEventIds.size}
+            count={selectedOccurrences.length}
             onDelete={() => void bulkDelete()}
             onSnoozeDay={() => void snoozeSelected(1)}
             onSnoozeWeek={() => void snoozeSelected(7)}
