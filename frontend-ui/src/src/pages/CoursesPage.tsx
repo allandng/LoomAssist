@@ -425,7 +425,7 @@ export function CoursesPage() {
                   <div className={styles.detailTitleRow}>
                     <span className={styles.swatch} style={{ background: selected.color }} aria-hidden="true" />
                     <h1 className={styles.detailTitle}>{selected.name}</h1>
-                    {selected.code && <Badge tone="accent">{selected.code}</Badge>}
+                    {selected.code && <Badge tone="neutral">{selected.code}</Badge>}
                   </div>
                   <p className={styles.detailMeta}>
                     {selected.instructor ? selected.instructor : <span className={styles.detailMetaDim}>No instructor listed</span>}

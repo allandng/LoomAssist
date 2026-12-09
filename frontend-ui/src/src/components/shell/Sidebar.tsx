@@ -110,7 +110,7 @@ export function Sidebar({
           <>
             <span className={styles.itemLabel}>{item.label}</span>
             {badge ? (
-              <Badge tone="accent" size="sm" className={styles.itemBadge}>{badge}</Badge>
+              <Badge tone="neutral" size="sm" className={styles.itemBadge}>{badge}</Badge>
             ) : item.kbd ? (
               <span className={styles.itemKbd} aria-hidden="true"><Kbd small>{item.kbd}</Kbd></span>
             ) : null}

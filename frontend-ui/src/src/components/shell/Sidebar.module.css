@@ -180,10 +180,11 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-full);
-  background: var(--accent);
-  color: var(--text-on-accent);
+  /* The neutral Badge tint, made opaque so the icon under it does not show through. */
+  background: color-mix(in srgb, var(--text-muted) 12%, var(--bg-app));
+  color: var(--text-muted);
   font-size: var(--text-2xs);
-  font-weight: 600;
+  font-weight: 500;
   line-height: 1;
 }
 

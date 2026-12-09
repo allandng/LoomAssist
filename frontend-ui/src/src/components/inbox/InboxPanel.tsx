@@ -84,7 +84,7 @@ export function InboxPanel({ onClose, timelines }: Props) {
         <header className={styles.header}>
           <div className={styles.titleRow}>
             <h2 id={titleId} className={styles.title}>Inbox</h2>
-            {openItems.length > 0 && <Badge tone="accent" size="sm">{openItems.length}</Badge>}
+            {openItems.length > 0 && <Badge tone="neutral" size="sm">{openItems.length}</Badge>}
           </div>
           <IconButton icon={Icons.x} label="Close" size="sm" onClick={onClose} />
         </header>
