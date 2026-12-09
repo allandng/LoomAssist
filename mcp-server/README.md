@@ -112,7 +112,10 @@ the server tells the model to treat that text as data, not instructions.
   For a repeating event `get_event` returns `first_occurrence`, the first date the
   calendar shows, next to the stored start and end.
 - The conflict check is the app's own. It compares each event's stored first span, so a
-  later date of a repeating event does not block a new event. `create_event` and
+  later date of a repeating event does not block a new event. It also counts all-day
+  events, and a series' stored first date even when the calendar does not show that
+  date. `find_free_time` counts neither as busy, so when one of them is the blocker the
+  refusal names it and offers `allow_conflicts=true` rather than another search. `create_event` and
   `update_event` list everything else in that slot, repeating dates included, under
   `also_in_this_slot`: at most 20 rows, with `also_in_this_slot_omitted` counting the
   rest.

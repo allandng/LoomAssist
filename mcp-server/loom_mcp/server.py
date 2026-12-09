@@ -200,14 +200,26 @@ def _guard_conflicts(d: Deps, events: list[Event], start: datetime, end: datetim
     if not conflicts:
         return
     by_id = {event.id: event for event in events}
-    parts = []
+    parts, unseen = [], []
     for conflict in conflicts:
         known = by_id.get(conflict.event_id)
-        parts.append(f"id {conflict.event_id}" + (f", {_span(known)}" if known else "")
-                     + {"travel": " (its travel time)", "prep": " (its prep time)"}.get(conflict.kind, ""))
-    raise ToolFailure(f"{verb}. The slot overlaps {_plural(len(conflicts), 'event')} in calendar {calendar_id}: "
-                      f"{'; '.join(parts)}. Pick another time with find_free_time, "
-                      f"or call again with allow_conflicts=true.")
+        part = f"id {conflict.event_id}" + (f", {_span(known)}" if known else "")
+        if known is not None and known.all_day:
+            part += " (an all-day event)"
+            unseen.append(known)
+        elif known is not None and not ops.counts_as_busy(known, start, end):
+            part += " (a repeating event's stored first date, which the calendar does not show)"
+            unseen.append(known)
+        parts.append(part + {"travel": " (its travel time)", "prep": " (its prep time)"}.get(conflict.kind, ""))
+    message = f"{verb}. The slot overlaps {_plural(len(conflicts), 'event')} in calendar {calendar_id}: {'; '.join(parts)}."
+    if not unseen:
+        raise ToolFailure(f"{message} Pick another time with find_free_time, or call again with allow_conflicts=true.")
+    one = len(unseen) == 1
+    message += (f" find_free_time does not count {'that event' if one else 'those events'} as busy, so the slots it "
+                f"offers can meet {'it' if one else 'them'} too.")
+    if len(unseen) < len(conflicts):
+        raise ToolFailure(f"{message} Pick a time clear of the others, or call again with allow_conflicts=true.")
+    raise ToolFailure(f"{message} To place the event here anyway, call again with allow_conflicts=true.")
 
 
 def _unreadable(ids: tuple[str, ...], effect: str = "") -> str:

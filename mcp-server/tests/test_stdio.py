@@ -389,7 +389,11 @@ class TestPutADateBack:
     async def test_a_cancelled_date_can_be_created_again(self, client, stub):
         """Before the fix create_event answered already_exists and created nothing on an empty date."""
         await ok(client, "cancel_occurrence", {"event_id": "7", "date": "2026-12-07"})
-        # The app's conflict check still counts the series' stored first date; M15 covers that refusal.
+        # The app's conflict check still counts the series' stored first date. The refusal says so and does not
+        # send the model to find_free_time, which counts that date as free.
+        refused = await err(client, "create_event", {"title": "Standup", "start": "2026-12-07T09:00:00",
+                                                     "end": "2026-12-07T09:15:00", "calendar_id": "2"})
+        assert "does not show" in refused and "Pick another time with find_free_time" not in refused
         made = await ok(client, "create_event", {"title": "Standup", "start": "2026-12-07T09:00:00",
                                                  "end": "2026-12-07T09:15:00", "calendar_id": "2",
                                                  "allow_conflicts": True})

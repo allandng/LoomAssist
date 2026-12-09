@@ -105,6 +105,11 @@ def _busy(events: Iterable[Event], start: datetime, end: datetime) -> list[Span]
     return sorted(span for event in events if not event.all_day for span in _held(event, start, end))
 
 
+def counts_as_busy(event: Event, start: datetime, end: datetime) -> bool:
+    """Whether find_free_time counts `event` as busy anywhere in [start, end)."""
+    return any(first < end and last > start for first, last in _busy([event], start, end))
+
+
 _EDGES = ((datetime(1970, 1, 1), datetime(1970, 1, 1, 0, 0, 1)), (datetime(3000, 1, 1), datetime(3000, 1, 1, 0, 0, 1)))
 """Both ends of the range a tool can look at, with a day to spare. Inputs are held to 1970-01-02 to 2999-12-31."""
 

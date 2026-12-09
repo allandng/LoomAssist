@@ -567,6 +567,33 @@ class TestUnreadableRows:
         assert "11" not in broken.unreadable
 
 
+class TestOneStory:
+    """Before the fix find_free_time offered a slot on an all-day event's day, create_event refused it because of
+    that event and sent the model back to find_free_time, which offered the same slot again."""
+
+    async def test_an_all_day_blocker_is_named_and_find_free_time_is_not_suggested(self, client, store):
+        store.add_event("12", "Conference", "2026-12-14T00:00:00", "2026-12-14T23:59:59", all_day=True)
+        slot = (await ok(client, "find_free_time", {"start": "2026-12-14", "end": "2026-12-14",
+                                                    "max_slots": 1}))["slots"][0]
+        message = await err(client, "create_event", {"title": "Sync", **slot, "calendar_id": "1"})
+        assert "id 12" in message and "all-day" in message and "allow_conflicts=true" in message
+        assert "Pick another time with find_free_time" not in message
+        made = await ok(client, "create_event", {"title": "Sync", **slot, "calendar_id": "1", "allow_conflicts": True})
+        assert made["status"] == "created"
+
+    async def test_a_stored_first_date_the_calendar_does_not_show_is_named(self, client, store):
+        store.events["7"] = store.events["7"].model_copy(update={"repeats": store.events["7"].repeats.model_copy(
+            update={"skipped_dates": (date(2026, 12, 7),)})})
+        message = await err(client, "create_event", {"title": "Standup", "start": "2026-12-07T09:00:00",
+                                                     "end": "2026-12-07T09:15:00", "calendar_id": "2"})
+        assert "id 7" in message and "does not show" in message and "allow_conflicts=true" in message
+        assert "Pick another time with find_free_time" not in message
+
+    async def test_a_timed_blocker_still_points_at_find_free_time(self, client):
+        message = await err(client, "create_event", {**LUNCH_FRIDAY, "calendar_id": "2", "start": "2026-12-11T12:30:00"})
+        assert "id 5" in message and "find_free_time" in message
+
+
 class TestCrowdedSlot:
     async def test_rows_past_twenty_are_counted(self, client, store):
         """Before the fix also_in_this_slot stopped at 20 rows and said nothing about the rest."""
