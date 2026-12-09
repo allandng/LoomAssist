@@ -4,6 +4,7 @@ import styles from './Dialog.module.css';
 import { Button } from './Button';
 import { Icon, Icons } from '../shared/Icon';
 import { pushEscapeHandler } from '../../lib/escapeStack';
+import { pushModalLayer, isTopModalLayer } from './modalLayers';
 import { subscribeDialogs, getPendingDialog, getDialogQueueLength, popDialog, type PendingDialog } from './dialogStore';
 
 /**
@@ -38,11 +39,31 @@ function DialogFrame({ pending }: { pending: PendingDialog }) {
   }
 
   useEffect(() => {
+    const panel = panelRef.current;
     const popEsc = pushEscapeHandler(cancel);
+    const popLayer = panel ? pushModalLayer(panel) : () => {};
     if (pending.kind === 'prompt') { inputRef.current?.focus(); inputRef.current?.select(); }
-    else panelRef.current?.querySelector<HTMLButtonElement>('[data-confirm]')?.focus();
+    else panel?.querySelector<HTMLButtonElement>('[data-confirm]')?.focus();
+
+    // Listen on the window, not the panel: Tab pressed while focus is on the
+    // page body must still land inside the dialog, not in the sheet behind it.
+    function onTab(e: KeyboardEvent) {
+      if (e.key !== 'Tab' || !panel || !isTopModalLayer(panel)) return;
+      const f = panel.querySelectorAll<HTMLElement>('button, input, textarea, [tabindex]:not([tabindex="-1"])');
+      const arr = Array.from(f).filter(el => !(el as HTMLButtonElement).disabled);
+      if (!arr.length) return;
+      const first = arr[0]!, last = arr[arr.length - 1]!;
+      const ae = document.activeElement;
+      const inside = panel.contains(ae);
+      if (e.shiftKey && (!inside || ae === first)) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && (!inside || ae === last)) { e.preventDefault(); first.focus(); }
+    }
+    window.addEventListener('keydown', onTab);
+
     return () => {
       popEsc();
+      popLayer();
+      window.removeEventListener('keydown', onTab);
       if (invoker && document.contains(invoker)) invoker.focus();
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -52,14 +73,6 @@ function DialogFrame({ pending }: { pending: PendingDialog }) {
     if (e.key === 'Enter' && !(pending.kind === 'prompt' && pending.opts.multiline && !e.metaKey && !e.ctrlKey)) {
       e.preventDefault();
       ok();
-    }
-    if (e.key === 'Tab') {
-      const f = panelRef.current?.querySelectorAll<HTMLElement>('button, input, textarea, [tabindex]:not([tabindex="-1"])') ?? [];
-      const arr = Array.from(f).filter(el => !(el as HTMLButtonElement).disabled);
-      if (!arr.length) return;
-      const first = arr[0]!, last = arr[arr.length - 1]!;
-      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
-      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
     }
   }
 

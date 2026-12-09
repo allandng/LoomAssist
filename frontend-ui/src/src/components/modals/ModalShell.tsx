@@ -3,6 +3,7 @@ import { createPortal } from 'react-dom';
 import styles from './ModalShell.module.css';
 import { Button, IconButton, Icons } from '../ui';
 import { pushEscapeHandler } from '../../lib/escapeStack';
+import { pushModalLayer, isTopModalLayer } from '../ui/modalLayers';
 import { useModalOptional } from '../../contexts/ModalContext';
 
 export type ModalVariant = 'dialog' | 'sheet';
@@ -112,8 +113,10 @@ export function ModalShell({
       else onCloseRef.current();
     });
 
+    const popLayer = panel ? pushModalLayer(panel) : () => {};
     function onKey(e: KeyboardEvent) {
-      if (e.key !== 'Tab') return;
+      // A confirm or prompt opened over this shell owns the keyboard.
+      if (e.key !== 'Tab' || !isTopModalLayer(panelRef.current)) return;
       const focusables = panelRef.current?.querySelectorAll<HTMLElement>(
         'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
       ) ?? [];
@@ -130,6 +133,7 @@ export function ModalShell({
 
     return () => {
       popEscape();
+      popLayer();
       window.removeEventListener('keydown', onKey);
       // Return focus to the invoker; fall back to the calendar surface if it's gone.
       if (invoker && document.contains(invoker)) invoker.focus();
