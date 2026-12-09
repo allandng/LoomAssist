@@ -127,3 +127,24 @@ describe('FocusPage filters', () => {
     expect(screen.getByText('Buy groceries')).toBeInTheDocument();
   });
 });
+
+describe('FocusPage full screen', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    window.innerWidth = 1600;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it('leaves full screen on Escape', async () => {
+    await renderLoaded();
+    fireEvent.click(screen.getByRole('button', { name: /Full screen/ }));
+    expect(screen.getByRole('button', { name: /Exit full screen/ })).toHaveAttribute('aria-pressed', 'true');
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(screen.getByRole('button', { name: /Full screen/ })).toHaveAttribute('aria-pressed', 'false');
+  });
+});

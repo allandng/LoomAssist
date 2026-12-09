@@ -7,6 +7,7 @@ import { PomodoroPanel } from '../components/focus/PomodoroPanel';
 import { ContextSidebar } from '../components/sidebar/ContextSidebar';
 import { Page, Toolbar, ToolbarSpacer, Button, Segmented, Badge, EmptyState, Input, Skeleton, Icons } from '../components/ui';
 import { useShortcuts } from '../hooks/useShortcuts';
+import { pushEscapeHandler } from '../lib/escapeStack';
 import { listTasks, listCalendars, listEvents } from '../api';
 import type { Task, Calendar, Event } from '../types';
 import { useActiveTaskId, setActiveTaskId, useFocusVersion, doneTodayCount } from '../components/focus/focusStore';
@@ -59,8 +60,8 @@ function persist(key: string, value: string) {
 
 /**
  * Focus: left panel (today's schedule, pinned tasks), the task board or list in
- * the middle, and the pomodoro timer on the right. Keys: F full screen, V
- * switch layout, B toggle panel, Space start/pause the timer.
+ * the middle, and the pomodoro timer on the right. Keys: F full screen (Escape
+ * leaves it), V switch layout, B toggle panel, Space start/pause the timer.
  */
 export function FocusPage() {
   const [viewChoice, setViewChoice] = useState<FocusViewMode | null>(readView);
@@ -114,6 +115,9 @@ export function FocusPage() {
       return next;
     });
   }, []);
+
+  // Escape leaves full screen; anything layered above (a menu, a dialog) closes first.
+  useEffect(() => (fullscreen ? pushEscapeHandler(() => setFullscreen(false)) : undefined), [fullscreen]);
 
   useEffect(() => {
     window.addEventListener('loom-panel-toggle', togglePanel);
