@@ -1,6 +1,6 @@
 # Font licenses
 
-Every file in this folder is a font copied byte for byte from the npm package named in its row. All four families are under the SIL Open Font License, version 1.1 (`OFL-1.1`). The license is confirmed from the `license` field of each package's `package.json` and from the first lines of its `LICENSE` file. The full license text is the one in each package's `LICENSE` file.
+Every file in this folder is a font copied byte for byte from the npm package named in its row. All four families are under the SIL Open Font License, version 1.1 (`OFL-1.1`). The license is confirmed from the `license` field of each package's `package.json` and from the first lines of its `LICENSE` file. The full license text of each family is in `licenses/`, copied from the package's `LICENSE` file.
 
 | Family | Package | Version | License | Copyright, from the package's LICENSE | Files shipped |
 |---|---|---|---|---|---|
