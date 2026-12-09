@@ -5,7 +5,6 @@
   inset: 0;
   z-index: var(--z-modal);
   background: var(--overlay-scrim);
-  backdrop-filter: blur(4px);
   display: grid;
   place-items: center;
   padding: var(--space-6);
@@ -21,7 +20,7 @@
   overflow: hidden;
   animation: panelIn var(--motion-modal) var(--ease-decel);
 }
-@keyframes panelIn { from { opacity: 0; transform: translateY(6px) scale(0.985); } to { opacity: 1; transform: none; } }
+@keyframes panelIn { from { opacity: 0; transform: translateY(var(--space-3)); } to { opacity: 1; transform: none; } }
 
 .body { display: flex; gap: var(--space-4); padding: var(--space-6) var(--space-6) var(--space-5); }
 .icon {
@@ -35,7 +34,7 @@
   flex-shrink: 0;
 }
 .text { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; flex: 1; }
-.title { margin: 0; font-size: var(--text-lg); font-weight: 600; letter-spacing: -0.01em; color: var(--text-main); line-height: var(--leading-snug); }
+.title { margin: 0; font-family: var(--font-display); font-size: var(--text-xl); font-weight: 400; color: var(--text-main); line-height: var(--leading-tight); }
 .desc { margin: 0; font-size: var(--text-base); color: var(--text-muted); line-height: var(--leading-body); }
 .empty { margin: 0; font-size: var(--text-sm); color: var(--text-dim); }
 
@@ -70,6 +69,6 @@
   gap: var(--space-3);
   padding: var(--space-4) var(--space-6);
   border-top: 1px solid var(--border);
-  background: color-mix(in srgb, var(--bg-subtle) 55%, transparent);
+  background: var(--bg-hover);
 }
 .warn { margin-right: auto; font-size: var(--text-sm); color: var(--error); }
