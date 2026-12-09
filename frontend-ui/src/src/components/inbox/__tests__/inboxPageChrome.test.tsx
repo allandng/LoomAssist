@@ -31,9 +31,8 @@ describe('inbox filters', () => {
     ]);
     renderInboxPage();
     await screen.findByText('Book flights');
-    // The kit's Tabs join label and count with no space in the accessible name ("Open2").
-    expect(screen.getByRole('tab', { name: /^Open\s*2$/ })).toHaveAttribute('aria-selected', 'true');
-    fireEvent.click(screen.getByRole('tab', { name: /^Archived\s*1$/ }));
+    expect(screen.getByRole('tab', { name: 'Open, 2' })).toHaveAttribute('aria-selected', 'true');
+    fireEvent.click(screen.getByRole('tab', { name: 'Archived, 1' }));
     expect(screen.getByText('Old idea')).toBeInTheDocument();
     expect(screen.queryByText('Book flights')).toBeNull();
   });

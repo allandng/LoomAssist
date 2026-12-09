@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import { Button, Checkbox, EmptyState, ProgressRing, Segmented, StatTile } from '..';
+import { Button, Checkbox, EmptyState, ProgressRing, Segmented, StatTile, Tabs } from '..';
 import { Icon, Icons } from '../../shared/Icon';
 import { readSource } from '../../../styles/__tests__/themeCascade';
 import buttonStyles from '../Button.module.css';
@@ -19,6 +19,12 @@ describe('key hints stay out of accessible names', () => {
     const month = screen.getByRole('radio', { name: 'Month' });
     expect(month).toHaveAttribute('aria-keyshortcuts', '1');
     expect(month).toHaveTextContent('Month1');
+  });
+
+  it('Tabs reads a tab with a count as label, then count', () => {
+    render(<Tabs value="open" onChange={() => {}} items={[{ value: 'open', label: 'Open', count: 2 }, { value: 'done', label: 'Done' }]} />);
+    expect(screen.getByRole('tab', { name: 'Open, 2' })).toHaveAttribute('aria-selected', 'true');
+    expect(screen.getByRole('tab', { name: 'Done' })).toBeInTheDocument();
   });
 
   it('Button names itself by its label, not label plus hint', () => {

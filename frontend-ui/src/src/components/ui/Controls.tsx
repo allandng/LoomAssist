@@ -87,7 +87,7 @@ export function Tabs<T extends string>({ value, items, onChange, 'aria-label': a
           >
             {t.icon && <Icon d={t.icon} size={14} />}
             <span>{t.label}</span>
-            {t.count != null && <span className={styles.tabCount}>{t.count}</span>}
+            {t.count != null && <><span className="sr-only">, {t.count}</span><span className={styles.tabCount} aria-hidden="true">{t.count}</span></>}
           </button>
         );
       })}
