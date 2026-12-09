@@ -33,7 +33,7 @@ export interface ModLabelBinding {
 
 const KEY_NAMES: Record<string, string> = {
   arrowright: '→', arrowleft: '←', arrowup: '↑', arrowdown: '↓',
-  enter: '↵', escape: 'Esc', backspace: '⌫', delete: 'Del', ' ': 'Space', space: 'Space', tab: 'Tab',
+  enter: isMac ? '↵' : 'Enter', escape: 'Esc', backspace: isMac ? '⌫' : 'Backspace', delete: 'Del', ' ': 'Space', space: 'Space', tab: 'Tab',
 };
 
 /** Human label for a key without modifiers. */

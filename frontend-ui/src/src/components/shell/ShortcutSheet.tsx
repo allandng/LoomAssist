@@ -9,7 +9,7 @@ import {
   loadKeybinds, formatKeyLabel, formatKeyParts, KEYBIND_DEFAULTS,
   type KeybindAction, type KeybindContext,
 } from '../../lib/keybindConfig';
-import { isMac, modLabel, modParts, type ModLabelBinding } from '../../lib/platform';
+import { modLabel, modParts, type ModLabelBinding } from '../../lib/platform';
 import { pushEscapeHandler } from '../../lib/escapeStack';
 import { useFocusTrap } from './useFocusTrap';
 
@@ -27,8 +27,8 @@ const CONTEXT_ORDER: KeybindContext[] = ['Global', 'Calendar'];
 const FIXED: { context: KeybindContext; description: string; combos: ModLabelBinding[] }[] = [
   { context: 'Global',   description: 'Undo / redo',             combos: [{ key: 'z', meta: true }, { key: 'z', meta: true, shift: true }] },
   { context: 'Global',   description: 'Close the top layer',     combos: [{ key: 'Escape' }] },
-  { context: 'Calendar', description: 'Delete selected (alias)', combos: [{ key: 'Backspace', label: isMac ? '⌫' : 'Backspace' }] },
-  { context: 'Calendar', description: 'Open the selected event', combos: [{ key: 'Enter', label: isMac ? '↵' : 'Enter' }] },
+  { context: 'Calendar', description: 'Delete selected (alias)', combos: [{ key: 'Backspace' }] },
+  { context: 'Calendar', description: 'Open the selected event', combos: [{ key: 'Enter' }] },
   { context: 'Calendar', description: 'Move selected event',     combos: [{ key: 'ArrowLeft', meta: true }, { key: 'ArrowRight', meta: true }] },
 ];
 
