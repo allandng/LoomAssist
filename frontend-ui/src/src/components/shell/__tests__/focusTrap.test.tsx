@@ -1,6 +1,3 @@
-// The shortcut sheet, jump-to-date and the disconnect dialog are aria-modal.
-// Tab and Shift+Tab wrap inside them instead of walking into the page behind.
-
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';

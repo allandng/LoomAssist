@@ -4,9 +4,7 @@ import { logger } from '../../lib/logger';
 import styles from './ErrorBoundary.module.css';
 
 interface Props {
-  /** `page` sits inside the shell around the routed page; `app` wraps everything. */
   scope: 'page' | 'app';
-  /** A new value clears the error and renders the children again, e.g. the route path. */
   resetKey?: unknown;
   children: ReactNode;
 }
@@ -22,7 +20,6 @@ const COPY = {
   },
 };
 
-/** Shows a short message with a Reload button in place of a tree that failed to render. */
 export class ErrorBoundary extends Component<Props, { error: Error | null }> {
   state = { error: null };
 

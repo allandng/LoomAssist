@@ -1,7 +1,3 @@
-// The card opens beside the slot that was clicked. A slot can be cut off by
-// the window edge (the last row of the grid), and the card must still sit
-// wholly inside the window, 8px from every edge.
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { QuickCreatePopover, type QuickCreateAnchor } from '../QuickCreatePopover';
@@ -34,7 +30,6 @@ function placed(anchor: QuickCreateAnchor) {
 
 describe('the quick-create card', () => {
   it.each([
-    // The 20:00 row is the last, partly shown row: its bottom is past the window.
     ['a slot cut off by the bottom edge', { top: 800, bottom: 830, left: 400, right: 560 }],
     ['a slot cut off by the top edge', { top: -20, bottom: 10, left: 400, right: 560 }],
     ['a slot at the right edge', { top: 300, bottom: 330, left: 1100, right: 1270 }],

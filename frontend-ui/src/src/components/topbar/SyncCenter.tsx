@@ -35,7 +35,6 @@ export function SyncCenter() {
 
   const hasError  = connections.some(c => c.status === 'auth_expired' || c.status === 'error');
   const isSyncing = connections.some(c => c.status === 'connected' && (statuses.find(s => s.connection_id === c.id)?.last_synced_at == null));
-  // No connection, no status: a grey dot there reads as an unread marker.
   const dotClass  = connections.length === 0 ? null : hasError ? styles.dotError : isSyncing ? styles.dotSyncing : styles.dotOk;
   const title = connections.length === 0
     ? 'Sync — no connections yet'

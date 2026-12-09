@@ -9,7 +9,6 @@ import { pushEscapeHandler } from '../../lib/escapeStack';
 
 interface QuickPeekProps {
   event: Event;
-  /** The date the peek was opened on. A series row's own times are its first date. */
   occurrence?: { start: Date; end: Date } | null;
   timelines: Calendar[];
   anchorX: number;

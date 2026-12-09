@@ -1,10 +1,6 @@
-// X2 — GET /events/ takes skip and limit and returns at most 100 rows by
-// default, so event 101 and later never reached the calendar.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { listEvents } from '../api';
 
-/** Serves `total` events with the backend's paging rules: skip=0, limit=100 by default. */
 function fakeEventsBackend(total: number) {
   const rows = Array.from({ length: total }, (_, i) => ({ id: i + 1, title: `Event ${i + 1}` }));
   const fetchMock = vi.fn(async (url: string) => {

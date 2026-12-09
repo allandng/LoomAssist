@@ -2,12 +2,6 @@ import { useCallback, type KeyboardEvent, type RefObject } from 'react';
 
 const FOCUSABLE = 'a[href], button, input, select, textarea, [tabindex]';
 
-/**
- * Keeps Tab and Shift+Tab inside a modal panel. Returns the panel's onKeyDown.
- * The shared dialog host traps the same way; these lane-local dialogs carry
- * their own body (a filter, a month grid, a per-timeline choice), so they
- * cannot use confirm().
- */
 export function useFocusTrap(ref: RefObject<HTMLElement | null>) {
   return useCallback((e: KeyboardEvent) => {
     const panel = ref.current;

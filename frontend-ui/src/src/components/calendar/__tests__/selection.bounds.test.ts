@@ -12,7 +12,6 @@ const seriesDate = (day: number): Occurrence => ({
 const dentistOcc: Occurrence = {
   id: '2', event: dentist, start: at(2026, 12, 10, 15, 0), end: at(2026, 12, 10, 16, 0), allDay: false,
 };
-/** A series row without a date, as a caller holding only the row passes it. */
 const standupRow: Occurrence = {
   id: '1', event: standup, start: at(2026, 4, 20, 9, 0), end: at(2026, 4, 20, 9, 30), allDay: false,
 };
@@ -33,7 +32,6 @@ describe('nextSelection', () => {
 
 describe('deletePrompt', () => {
   it('names the date of a series in the scope question', async () => {
-    // A fresh load, so the date formatter is built in this test rather than once per file.
     vi.resetModules();
     const { deletePrompt: freshPrompt } = await import('../selection');
     const wed = seriesDate(9);

@@ -1,6 +1,3 @@
-// The destination is called "Focus" everywhere else; the shortcut sheet and
-// Settings read their row labels from the keybind defaults.
-
 import { describe, it, expect, beforeEach } from 'vitest';
 import { KEYBIND_DEFAULTS, loadKeybinds, saveKeybind } from '../lib/keybindConfig';
 

@@ -6,12 +6,6 @@ export interface AppliedOps {
   redo: () => Promise<void>;
 }
 
-/**
- * Run planned writes in order and return their undo and redo. If a write
- * fails, the writes before it are rolled back (best effort) and the error is
- * rethrown, so a failed edit leaves nothing half done and pushes no undo.
- * A created or re-created row gets a new id; later undo and redo use it.
- */
 export async function applyOps(ops: EventOp[]): Promise<AppliedOps> {
   const ids: (number | null)[] = ops.map(op => (op.kind === 'create' ? null : op.kind === 'delete' ? op.event.id : op.id));
 
@@ -59,11 +53,6 @@ export async function applyOps(ops: EventOp[]): Promise<AppliedOps> {
   };
 }
 
-/**
- * Undo and redo for a batch of events the server created in one call (applying
- * a time-block template). Undo deletes the batch; redo runs the call again and
- * keeps the new ids, so the next undo removes what the redo made.
- */
 export function undoableBatch(apply: () => Promise<number[]>, firstIds: number[]): AppliedOps {
   let ids = firstIds;
   return {

@@ -106,8 +106,6 @@
 .cellScore   { grid-area: score; }
 .cellActions { grid-area: actions; }
 
-/* Below 880px of detail width the five columns leave the title under 300px
-   (and nothing at the 960 window), so due and category drop under the title. */
 @container (max-width: 880px) {
   .tr {
     grid-template-columns: auto minmax(0, 1fr) auto 64px;

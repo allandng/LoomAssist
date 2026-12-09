@@ -1,14 +1,6 @@
-/**
- * Calendar selection, one entry per date shown on the grid.
- *
- * Ids are FullCalendar ids ("12" for a one-off, "12_2026-12-07" for a date of a
- * series), so selecting one standup selects that standup, and Delete or Snooze
- * act on that date rather than on the whole series.
- */
 import type { Occurrence } from './occurrences';
 import type { ScopeAsk } from './ScopeDialog';
 
-/** Selection after a click. `additive` is a Shift, Cmd or Ctrl click. */
 export function nextSelection(prev: ReadonlySet<string>, id: string, additive: boolean): Set<string> {
   if (additive) {
     const next = new Set(prev);
@@ -29,10 +21,6 @@ export type DeletePrompt =
 const UNDO_HINT = 'You can undo from the toast.';
 const dayLabel = (d: Date) => d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 
-/**
- * What to ask before deleting the selected dates. One date of a series asks
- * this date or every date; anything else is a confirm that names what goes.
- */
 export function deletePrompt(sel: Occurrence[]): DeletePrompt {
   const seriesDates = sel.filter(o => o.event.is_recurring && o.instanceDate).length;
   if (sel.length === 1) {

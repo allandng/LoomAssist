@@ -31,10 +31,8 @@ const PAGE_TITLES: Record<TopBarKind, string> = {
   'sync-review': 'Sync review',
 };
 
-/** At or below this bar width the segmented view switcher becomes a menu. */
 const VIEW_MENU_MAX = 900;
 
-/** Content-box width of the element, or null until measured. */
 function useWidth(ref: React.RefObject<HTMLElement | null>): number | null {
   const [width, setWidth] = useState<number | null>(null);
   useLayoutEffect(() => {
@@ -73,17 +71,6 @@ export interface TopBarProps {
   right?: ReactNode;
 }
 
-/**
- * App top bar (DESIGN.md §4). Calendar route: big date title + Today +
- * chevrons + segmented view switcher. Every other route: page title. The
- * right cluster is the same everywhere.
- *
- * As the bar narrows (the 1280 and 960 windows) the segmented key hints go
- * first, then search folds to an icon that opens in place (both CSS container
- * queries), then the view switcher becomes a "Week" menu (measured here, so
- * only one switcher is ever in the DOM). The date title keeps a floor and
- * gives way last.
- */
 export function TopBar({
   kind = 'calendar',
   dateLabel = '',
@@ -208,7 +195,6 @@ export function TopBar({
         />
       )}
 
-      {/* AI by voice: a microphone, since that is what it starts. */}
       {onMic && (
         <IconButton
           icon={micActive ? Icons.stop : Icons.mic}

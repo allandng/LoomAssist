@@ -55,7 +55,6 @@ function declared(rules: Rule[], element: 'html' | 'body', cls: string | null): 
   return out;
 }
 
-/** Substitute var() against `own` (this element's declarations), then `inherited` (already var-free). */
 function computeElement(own: Props, inherited: Props): Props {
   const done: Props = { ...inherited };
   const resolve = (name: string, stack: string[]): string => {
@@ -69,30 +68,21 @@ function computeElement(own: Props, inherited: Props): Props {
   return done;
 }
 
-/** Custom properties as computed on <body> (what every component inherits) for a theme. */
 export function bodyTokens(css: string, theme: Theme): Props {
   const rules = parseRules(css);
   const html = computeElement(declared(rules, 'html', null), {});
   return computeElement(declared(rules, 'body', THEME_CLASS[theme]), html);
 }
 
-/**
- * The value a token would have if its winning declaration were evaluated on <body>
- * itself. Equal to bodyTokens() for every token exactly when no var()-built token
- * leaks a value from another theme.
- */
 export function bodyTokensReevaluated(css: string, theme: Theme): Props {
   const rules = parseRules(css);
   const own = { ...declared(rules, 'html', null), ...declared(rules, 'body', THEME_CLASS[theme]) };
   return computeElement(own, {});
 }
 
-/** A component's declared value with its var() references filled from `tokens`. */
 export function withTokens(value: string, tokens: Props): string {
   return value.replace(/var\(\s*(--[\w-]+)\s*(?:,[^)]*)?\)/g, (_, ref: string) => tokens[ref] ?? '');
 }
-
-/* ── Color math (sRGB, WCAG 2.x) ─────────────────────────────────────────── */
 
 export type Rgba = { r: number; g: number; b: number; a: number };
 
@@ -119,7 +109,6 @@ function mixSrgb(a: Rgba, b: Rgba, p: number): Rgba {
   return { r: ch(a.r, b.r), g: ch(a.g, b.g), b: ch(a.b, b.b), a: alpha };
 }
 
-/** Paint `fg` over an opaque `bg`. */
 export function over(fg: Rgba, bg: Rgba): Rgba {
   const ch = (x: number, y: number) => x * fg.a + y * (1 - fg.a);
   return { r: ch(fg.r, bg.r), g: ch(fg.g, bg.g), b: ch(fg.b, bg.b), a: 1 };
@@ -133,7 +122,6 @@ function luminance({ r, g, b }: Rgba): number {
   return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
 }
 
-/** WCAG contrast of a possibly translucent `fg` drawn on a possibly translucent `bg` over `base`. */
 export function contrast(fg: string, bg: string, base = bg): number {
   const ground = over(parseColor(bg), over(parseColor(base), { r: 0, g: 0, b: 0, a: 1 }));
   const ink = over(parseColor(fg), ground);
@@ -141,7 +129,6 @@ export function contrast(fg: string, bg: string, base = bg): number {
   return (hi + 0.05) / (lo + 0.05);
 }
 
-/** The color inside a border/outline shorthand such as `2px solid #7B7EF6`. */
 export function strokeColor(shorthand: string): string {
   const m = /(#[0-9a-f]{3,6}|rgba?\([^)]*\)|color-mix\(.*\))\s*$/i.exec(shorthand.trim());
   if (!m) throw new Error(`no color in: ${shorthand}`);

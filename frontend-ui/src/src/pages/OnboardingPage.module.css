@@ -1,7 +1,3 @@
-/* Onboarding: full-bleed canvas, one centered card. Tokens only.
-   The body never scrolls, so the canvas does: at the 960x640 minimum window
-   the card is taller than the viewport. */
-
 .shell {
   height: 100vh;
   overflow-y: auto;

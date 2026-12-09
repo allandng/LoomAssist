@@ -9,7 +9,6 @@ import { probe } from './fixtures';
 import { wireStandup, wireSprintPlanning } from '../../calendar/__tests__/fixtures';
 import type { AutopilotProposal, Event } from '../../../types';
 
-/** Every write the service receives and every app reload, in the order they happen. */
 const log: string[] = [];
 const logged = <A extends unknown[], R>(name: string, impl: (...a: A) => R) => (...a: A) => { log.push(name); return impl(...a); };
 
@@ -60,7 +59,6 @@ async function openEditor(...args: Parameters<typeof probe.modal.openEventEditor
   await waitFor(() => expect(screen.getByRole('option', { name: 'Work' })).toBeTruthy());
 }
 
-/** The step was done once; undo and redo must each write and then reload. */
 async function expectUndoRedoReload(undoWrites: string[], redoWrites: string[]) {
   await waitFor(() => expect(probe.undo.canUndo).toBe(true));
   log.length = 0;

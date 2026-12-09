@@ -59,8 +59,6 @@
   outline-offset: 1px;
 }
 
-/* Intensity scale — shared with the Energy map widget. Each level's day
-   number reads at 4.5:1 or better in all three themes. */
 .hmL0 { background: var(--bg-subtle); color: var(--text-dim); }
 .hmL1 { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text-main); }
 .hmL2 { background: color-mix(in srgb, var(--accent) 38%, transparent); color: var(--text-main); }
@@ -93,8 +91,6 @@
   border-radius: var(--radius-xs);
 }
 
-/* Trailing 12 weeks variant. Cells stop growing at --tw12-cell so the
-   7-row grid stays short in a wide card. */
 .tw12 {
   --tw12-cell: 20px;
   max-width: calc(12 * var(--tw12-cell) + 11 * var(--space-1));

@@ -39,7 +39,6 @@ function blockPayload(p: AutopilotProposal, calendarId: number): EventCreate {
 
 const LAST_TIMELINE_KEY = 'loom:autopilot:timeline';
 
-/** The timeline used last time, if it still exists; else the first one. */
 function initialTimeline(timelines: Calendar[]): number {
   const last = Number(localStorage.getItem(LAST_TIMELINE_KEY));
   return timelines.some(t => t.id === last) ? last : (timelines[0]?.id ?? 1);
@@ -91,7 +90,6 @@ export function AutopilotReviewModal({ proposals, overflow, timelines, onApplied
       if (created.length) onApplied();
     } finally {
       setApplying(false);
-      // Whatever was created, even before a failure, can be undone and redone.
       if (created.length) {
         let ids = created.map(c => c.id);
         const payloads = created.map(c => c.payload);

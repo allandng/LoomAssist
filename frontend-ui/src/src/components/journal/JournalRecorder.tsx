@@ -15,7 +15,6 @@ interface Props {
 
 export const RECORD_BUTTON_ID = 'journal-record-button';
 const MAX_SECONDS = 60;
-/** The backend keeps the first 600 characters of a text entry. */
 const MAX_CHARS = 600;
 const SAVE_KBD = modLabel({ key: 'Enter', meta: true });
 
@@ -39,12 +38,6 @@ function hintLine(recording: boolean, take: Take | null, saveAudio: boolean): st
   }
 }
 
-/**
- * Voice + text capture. A recording (up to 60 s) is transcribed on this
- * device and its words land in the text box, so nothing is saved until the
- * user reviews the text and presses Save. A failed transcription keeps the
- * recording for Retry.
- */
 export function JournalRecorder({ onSaved, saveAudio = false }: Props) {
   const { text, mood, take } = useSyncExternalStore(journalDraft.subscribe, journalDraft.get);
   const [recording, setRecording] = useState(false);
@@ -62,7 +55,6 @@ export function JournalRecorder({ onSaved, saveAudio = false }: Props) {
     return () => {
       alive.current = false;
       if (timerRef.current) window.clearInterval(timerRef.current);
-      // Leaving mid-recording stops it; onstop hands the take to the draft store.
       const r = recorderRef.current;
       if (r && r.state !== 'inactive') r.stop();
     };
@@ -95,7 +87,6 @@ export function JournalRecorder({ onSaved, saveAudio = false }: Props) {
       recorderRef.current = recorder;
       setRecording(true);
       setSecondsLeft(MAX_SECONDS);
-      // An active timer: it keeps counting while the window is hidden.
       timerRef.current = window.setInterval(() => {
         setSecondsLeft(prev => {
           if (prev <= 1) { recorder.stop(); return 0; }

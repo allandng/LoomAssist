@@ -40,7 +40,6 @@
 .panelCollapsed .panelSkeletonRow { justify-content: center; padding: var(--space-3); }
 .panelError { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-4) var(--space-5); }
 
-/* Collapsed rail: one labelled control stands in for the error and empty states. */
 .railState { display: flex; justify-content: center; padding: var(--space-3); }
 .railError { color: var(--error); }
 .courseDot { position: relative; display: inline-flex; flex-shrink: 0; }

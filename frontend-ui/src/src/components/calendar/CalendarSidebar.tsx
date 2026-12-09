@@ -22,19 +22,14 @@ const fmtHour = (h: number) => `${String(h).padStart(2, '0')}:00`;
 export interface CalendarSidebarProps {
   open: boolean;
   onToggle: () => void;
-  /** Sync pill in the panel header; null hides it (local mode). */
   syncBadge: SyncBadge | null;
-  /** The first load is still running: the timeline list shows placeholders. */
   loading?: boolean;
 
   timelines: Calendar[];
-  /** Why the last timeline load failed; null when it loaded. */
   timelinesError: string | null;
   templates: EventTemplate[];
   timeBlockTemplates: TimeBlockTemplate[];
-  /** Why the last template load failed; null when it loaded. */
   templatesError: string | null;
-  /** Visible occurrences, for the mini calendar's dots. */
   occurrences: Occurrence[];
   hiddenTimelineIds: Set<number>;
   activeFilters: Set<string>;
@@ -52,7 +47,6 @@ export interface CalendarSidebarProps {
   onApplyTemplate: (t: EventTemplate) => void;
   onDeleteTemplate: (id: number) => void;
   onNewTimeBlockTemplate: () => void;
-  /** Builds a time-block template from the timed events of the week in view. */
   onSaveWeekAsTemplate: () => void;
   /** Opens the event-template manager (apply / delete saved event templates). */
   onManageTemplates?: () => void;

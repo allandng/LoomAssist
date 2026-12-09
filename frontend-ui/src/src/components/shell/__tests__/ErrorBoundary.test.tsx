@@ -10,7 +10,6 @@ function Broken(): never {
   throw new Error('render failed');
 }
 
-/** The Shell's shape: navigation outside the boundary, the routed page inside it. */
 function Shell() {
   const { pathname } = useLocation();
   return (

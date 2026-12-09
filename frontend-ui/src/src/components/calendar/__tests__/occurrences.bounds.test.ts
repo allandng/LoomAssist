@@ -4,7 +4,6 @@ import { filterCounts, keepThisWeek, occurrencesOf, occurrenceWithRow, parseFCDa
 import type { Event } from '../../../types';
 import { at, baseEvent, dentist, standup } from './fixtures';
 
-/** Wednesday 9 December 2026; its week runs from Sunday 6 Dec 00:00 to Sunday 13 Dec 00:00. */
 const NOW = at(2026, 12, 9, 12, 0);
 
 describe('parseFCDate', () => {

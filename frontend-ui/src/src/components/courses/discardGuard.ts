@@ -1,10 +1,8 @@
 import { useEffect } from 'react';
 import { confirm } from '../ui';
 
-// Forms on the Courses page that hold unsaved edits right now.
 const dirtyForms = new Set<symbol>();
 
-/** Marks a form as holding unsaved edits while `dirty` is true. */
 export function useDiscardGuard(dirty: boolean): void {
   useEffect(() => {
     if (!dirty) return;
@@ -14,7 +12,6 @@ export function useDiscardGuard(dirty: boolean): void {
   }, [dirty]);
 }
 
-/** True when nothing is unsaved, or the person chose to discard it. */
 export async function confirmDiscard(): Promise<boolean> {
   if (dirtyForms.size === 0) return true;
   return confirm({

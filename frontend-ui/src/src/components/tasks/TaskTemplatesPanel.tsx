@@ -63,7 +63,6 @@ export function TaskTemplatesPanel({ onCreated }: TaskTemplatesPanelProps) {
 
   async function handleInstantiate(tpl: TaskTemplate) {
     try {
-      // A plain task: no backing event, so the calendar stays as it was.
       await createTask({
         event_id: 0,
         is_complete: false,

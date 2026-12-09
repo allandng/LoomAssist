@@ -19,11 +19,6 @@ interface ShortcutSheetProps {
 
 const CONTEXT_ORDER: KeybindContext[] = ['Global', 'Calendar'];
 
-/**
- * Not rebindable, handled directly by their surfaces; listed for completeness.
- * Each entry is one or more alternative combinations. Backspace and Enter are
- * spelled out off Mac, where the glyphs are not printed on the keys.
- */
 const FIXED: { context: KeybindContext; description: string; combos: ModLabelBinding[] }[] = [
   { context: 'Global',   description: 'Undo / redo',             combos: [{ key: 'z', meta: true }, { key: 'z', meta: true, shift: true }] },
   { context: 'Global',   description: 'Close the top layer',     combos: [{ key: 'Escape' }] },

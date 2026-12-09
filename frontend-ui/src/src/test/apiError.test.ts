@@ -1,7 +1,3 @@
-// API failures reject with ApiError so callers can branch on the HTTP status
-// and the backend's error code. The message keeps its old text, so existing
-// catch blocks that show e.message read the same.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import * as api from '../api';
 import { ApiError } from '../api';

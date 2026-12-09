@@ -12,7 +12,6 @@ const MONTHS = [
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 interface MiniCalendarProps {
-  /** Visible occurrences: every date of a series gets its dot. */
   occurrences: Occurrence[];
   timelines: Calendar[];
   /** The main view's current anchor date (drives which month is shown). */

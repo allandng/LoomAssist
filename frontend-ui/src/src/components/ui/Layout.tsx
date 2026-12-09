@@ -79,9 +79,7 @@ export interface EmptyStateProps {
   icon?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
-  /** Main call to action. */
   action?: { label: string; onClick: () => void; icon?: ReactNode; kbd?: string };
-  /** `secondary` when the surface already shows a primary button. */
   actionVariant?: 'primary' | 'secondary';
   secondary?: { label: string; onClick: () => void };
   /** Compact variant for inside cards / sidebars. */

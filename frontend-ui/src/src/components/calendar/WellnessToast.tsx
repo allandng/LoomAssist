@@ -4,9 +4,7 @@ import { IconButton, Icon, Icons } from '../ui';
 
 interface WellnessToastProps {
   message: string;
-  /** Local day the warning is about, YYYY-MM-DD. */
   date: string;
-  /** Called after the user dismisses it, so the dock can drop the slot. */
   onDismiss?: () => void;
 }
 

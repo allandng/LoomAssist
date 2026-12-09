@@ -1,6 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 
-/** lib/platform reads the platform once at import, so each case loads a fresh copy. */
 async function platformOn(platform: string) {
   vi.resetModules();
   vi.stubGlobal('navigator', { platform, userAgent: '' });

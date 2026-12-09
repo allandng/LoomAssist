@@ -29,11 +29,6 @@ function formatClock(iso: string): string {
   return new Date(iso).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
-/**
- * Seconds left on the timer, re-read from the clock once a second while it
- * runs. Display only: a hidden page skips the re-render, the countdown itself
- * keeps going in pomodoroTimer.
- */
 function useSecondsLeft(timer: TimerState): number {
   const visible = useIsVisibleRef();
   const running = timer.endsAt != null;
@@ -91,7 +86,6 @@ export function PomodoroPanel({ activeTaskId, tasks, events, timelines, onClearA
     },
   }], []));
 
-  // Today's completed sessions from the local ledger, oldest first.
   const today = useMemo(() => {
     const now = new Date();
     const dayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate());

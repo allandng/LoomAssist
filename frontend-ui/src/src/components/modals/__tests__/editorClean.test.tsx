@@ -28,7 +28,6 @@ async function open(...args: Parameters<typeof probe.modal.openEventEditor>) {
 }
 
 const type = (el: HTMLElement, value: string) => fireEvent.change(el, { target: { value } });
-/** The cleaned fields of what the service received. */
 const sent = (fn: typeof createEvent | typeof updateEvent) => {
   const call = vi.mocked(fn).mock.calls[0]!;
   const p = call[call.length - 1] as Partial<Event>;
@@ -36,7 +35,6 @@ const sent = (fn: typeof createEvent | typeof updateEvent) => {
 };
 const CLEAN = { location: 'Edge Room 5', travel: null, prep: null, checklist: [{ text: 'Bring slides', done: false }] };
 
-/** What the edge run typed: padded location, negative minutes, a blank and a spaces-only checklist row. */
 function fillUncleaned() {
   type(screen.getByRole('textbox', { name: 'Location' }), '  Edge Room 5  ');
   type(screen.getByRole('spinbutton', { name: 'Travel time in minutes' }), '-15');
@@ -67,7 +65,6 @@ describe('the editor sends clean values', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Save changes' }));
 
     await waitFor(() => expect(updateEvent).toHaveBeenCalledTimes(1));
-    // The row the event already had stays as it was.
     expect(sent(updateEvent)).toEqual({
       ...CLEAN, checklist: [expect.objectContaining({ text: 'Review backlog', done: true }), ...CLEAN.checklist],
     });

@@ -12,8 +12,6 @@ export interface Calendar {
   term_end?:   string | null;  // ISO date
 }
 
-// As GET /events/ sends it: a field that was never set arrives as null, and
-// PUT and POST accept null for it.
 export interface Event {
   id: number;
   title: string;
@@ -21,17 +19,17 @@ export interface Event {
   end_time: string;         // ISO datetime
   calendar_id: number;
   is_recurring: boolean;
-  recurrence_days: string | null;  // comma-sep day nums e.g. "1,3"
-  recurrence_end: string | null;   // ISO date
+  recurrence_days: string | null;
+  recurrence_end: string | null;
   description: string | null;
-  unique_description: string | null; // per-occurrence override
+  unique_description: string | null;
   reminder_minutes: number | null;
-  external_uid: string | null;     // duplicate prevention (ICS imports)
-  timezone: string | null;         // default 'local'
+  external_uid: string | null;
+  timezone: string | null;
   is_all_day: boolean;
-  skipped_dates: string | null;    // comma-sep YYYY-MM-DD exceptions
-  per_day_times: string | null;    // JSON {"1":{"start":"09:00","end":"17:00"}, ...}
-  checklist: string | null;        // JSON [{"text":"...","done":false}, ...]
+  skipped_dates: string | null;
+  per_day_times: string | null;
+  checklist: string | null;
   actual_start?: string | null;
   actual_end?:   string | null;
   location?: string | null;
@@ -116,7 +114,6 @@ export interface JournalEntry {
   event_id: number | null;
 }
 
-/** PUT /journal/{id}: omitted fields are untouched, `mood: null` and `event_id: null` clear. */
 export type JournalEntryPatch = Partial<Pick<JournalEntry, 'transcript' | 'mood' | 'event_id' | 'date'>>;
 
 export interface JournalTranscript {
@@ -356,7 +353,6 @@ export interface InboxProposal {
   proposed_start: string | null;
   proposed_duration: number | null;
   rationale: string;
-  /** 'ai' when the local model chose the slot, 'fallback' for the first free slot. Absent from older backends. */
   source?: 'ai' | 'fallback';
 }
 

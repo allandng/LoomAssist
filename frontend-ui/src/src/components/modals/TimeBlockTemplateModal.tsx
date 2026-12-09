@@ -44,7 +44,6 @@ export function TimeBlockTemplateModal({ prefillBlocks, timelines, onSaved }: Ti
     setBlocks(prev => prev.map((b, i) => i === idx ? { ...b, ...patch } : b));
   }, []);
 
-  // A block made before the timeline list arrived holds id 0; it means the first timeline.
   const timelineOf = useCallback(
     (b: TimeBlockDef) => (timelines.some(t => t.id === b.calendar_id) ? b.calendar_id : defaultCalId),
     [timelines, defaultCalId],

@@ -16,7 +16,6 @@ interface Props {
   onUpdate: (assignment: Assignment, payload: AssignmentPayload) => Promise<void>;
   onDelete: (assignment: Assignment) => Promise<void>;
   onScanSyllabus: () => void;
-  /** Mount with the new-assignment form open. */
   startWithForm?: boolean;
 }
 

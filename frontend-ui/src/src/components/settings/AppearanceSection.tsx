@@ -22,8 +22,6 @@ function useLocalToggle(key: string, fallback: boolean): [boolean, (next: boolea
 
 /** Settings → Appearance: theme, type, calendar rendering and the sleep window. */
 export function AppearanceSection() {
-  // lib/theme applies the theme; this only mirrors it, including changes made
-  // from the command palette while Settings is open.
   const [theme, setTheme] = useState<Theme>(readTheme);
   useEffect(() => {
     const onChange = (e: Event) => setTheme((e as CustomEvent<{ theme: Theme }>).detail?.theme ?? readTheme());

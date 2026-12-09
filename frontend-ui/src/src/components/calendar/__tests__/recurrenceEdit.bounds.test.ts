@@ -9,7 +9,6 @@ import { at, baseEvent, dentist, standup } from './fixtures';
 
 const same = (minutes: number) => ({ days: 0, minutes });
 
-/** The one date of a one-off row, as the grid hands it over. */
 const only = (ev: Event): Occurrence => occurrencesOf(toFCEvents(ev, []))[0]!;
 
 describe('shiftSeries keeps a series start inside its day', () => {
@@ -161,7 +160,6 @@ describe('moving a one-off', () => {
   });
 });
 
-/** A series row handed over without a date, the way a caller with only the row would. */
 const standupRow: Occurrence = {
   id: '1', event: standup, start: at(2026, 4, 20, 9, 0), end: at(2026, 4, 20, 9, 30), allDay: false,
 };
@@ -197,7 +195,6 @@ describe('planDelete', () => {
 });
 
 describe('planSnooze on a date of a series', () => {
-  /** A series date as the grid hands it over. */
   const dateOf = (ev: Event, day: string) =>
     occurrencesOf(toFCEvents(ev, [])).find(o => o.instanceDate === day)!;
 

@@ -1,4 +1,3 @@
-/* Columns keep a 240px floor (FocusPage's BOARD_MIN_WIDTH) and scroll sideways below it. */
 .board {
   flex: 1;
   display: grid;

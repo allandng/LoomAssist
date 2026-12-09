@@ -7,11 +7,6 @@ interface ImportShareMenuProps {
   onAvailability: () => void;
 }
 
-/**
- * The calendar panel's footer: one "Import and share" row whose menu holds
- * the three occasional actions, so they no longer take three rows in two
- * button styles.
- */
 export function ImportShareMenu({ onImportICS, onScanSyllabus, onAvailability }: ImportShareMenuProps) {
   return (
     <Menu

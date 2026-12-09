@@ -1,8 +1,3 @@
-// Keyboard move-mode hands the finished move to the page, which runs it the
-// way a drag runs: through the scope question and planOccurrenceChange. The
-// hook never writes the row itself, because for a repeating event that
-// rewrites every date.
-
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, render } from '@testing-library/react';
 import type FullCalendar from '@fullcalendar/react';
@@ -15,7 +10,6 @@ import { useEventKeyNav, type KeyMove } from '../hooks/useEventKeyNav';
 import { subscribeAnnounce } from '../lib/announce';
 import { at, standup } from '../components/calendar/__tests__/fixtures';
 
-// The date as FullCalendar holds it: the hook reads the row and times from here.
 const monday = {
   start: at(2026, 12, 7, 9), end: at(2026, 12, 7, 9, 30),
   extendedProps: { event: standup, instanceDate: '2026-12-07' },

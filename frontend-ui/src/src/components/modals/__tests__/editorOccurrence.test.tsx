@@ -24,7 +24,6 @@ import {
   createEvent, updateEvent, deleteEvent, skipEventDate, unskipEventDate, checkConflicts, resolveConflict,
 } from '../../../api';
 
-// A weekly Monday standup that started on Mon Apr 20; the user opened Mon Dec 7.
 const series = makeEvent({
   id: 1, title: 'Standup', is_recurring: true, recurrence_days: '1',
   start_time: '2026-04-20T09:00:00', end_time: '2026-04-20T09:30:00',

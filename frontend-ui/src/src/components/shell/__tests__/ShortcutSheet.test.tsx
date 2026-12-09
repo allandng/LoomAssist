@@ -1,7 +1,3 @@
-// The fixed rows of the shortcut sheet use the platform's key names. Off Mac
-// that is Ctrl, Shift, Backspace and Enter, one key per cap, and each
-// alternative combination reads on its own.
-
 import { describe, it, expect } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';

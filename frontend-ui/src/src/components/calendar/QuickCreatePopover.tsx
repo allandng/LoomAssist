@@ -28,7 +28,6 @@ interface QuickCreatePopoverProps {
   onMoreOptions: (title: string, calendarId: number, end: Date) => void;
   /** Discard + unselect (Esc / click-outside / Discard). */
   onDiscard: () => void;
-  /** With no timelines the card offers this instead of the event form. */
   onNewTimeline: () => void;
 }
 
@@ -39,13 +38,6 @@ function fmtTime(d: Date): string {
   return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
-/**
- * The two-tier creation entry point. A drag (or click) on the empty grid mounts
- * this anchored inline card with a focused title input; Enter creates
- * immediately, "More options" escalates to the full editor. The DragShader
- * selection tint keeps running underneath. With no timeline to put the event
- * on, the card says so and offers New timeline instead.
- */
 export function QuickCreatePopover({
   start,
   end,
@@ -67,8 +59,6 @@ export function QuickCreatePopover({
   const [calendarId, setCalendarId] = useState<number>(
     defaultTimelineId || timelines[0]?.id || 0,
   );
-  // End can shift when a template with a duration is applied, and follows a
-  // new selection made while the card stays open.
   const [endDate, setEndDate] = useState<Date>(end);
   const [prevEnd, setPrevEnd] = useState<Date>(end);
   if (end.getTime() !== prevEnd.getTime()) {
@@ -81,8 +71,6 @@ export function QuickCreatePopover({
     left: anchor.right + OFFSET,
   });
 
-  // Beside the slot, flipped to its other side when there is no room, then
-  // kept inside the window: the slot itself can be cut off by an edge.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
@@ -100,9 +88,6 @@ export function QuickCreatePopover({
     (inputRef.current ?? newTimelineRef.current)?.focus();
   }, []);
 
-  // Click-outside closes (discard), but only while the title is empty: a
-  // stray click must not throw away typed text. Esc and Discard still close.
-  // mousedown so it beats the input blur.
   const titleRef = useRef(title);
   useEffect(() => { titleRef.current = title; }, [title]);
   useEffect(() => {

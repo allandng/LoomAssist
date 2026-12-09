@@ -1,8 +1,3 @@
-// IN3 — "Adjust" opens the editor for an inbox item; the inbox must hear about
-// the save so it can archive the item instead of leaving it to be scheduled a
-// second time. openEventEditor's options carry an onSaved callback through to
-// the modal props; the seed fields stay in `prefill`.
-
 import { describe, it, expect, vi } from 'vitest';
 import { useEffect } from 'react';
 import { render, act } from '@testing-library/react';

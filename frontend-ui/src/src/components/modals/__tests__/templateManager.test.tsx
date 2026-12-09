@@ -59,7 +59,6 @@ describe('TemplateManagerModal', () => {
     expect(screen.getByLabelText('Name')).toBeTruthy();
   });
 
-  // The API sends null for a field that was never set.
   it('lists a template with unset fields and saves the timeline its form shows', async () => {
     const unset: EventTemplate = {
       id: 6, name: 'Focus', title: 'Deep work', description: null, duration_minutes: 90,

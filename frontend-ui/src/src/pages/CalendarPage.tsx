@@ -118,21 +118,16 @@ function downloadBlob(blob: Blob, filename: string) {
 
 const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '') || 'timelines';
 
-// The LoomAssist row behind a FullCalendar event. FullCalendar also draws
-// events that have none: the select mirror of a slot click or drag-to-create,
-// and the keyboard-move preview. Every hook reads the row through here.
 const rowOf = (event: EventApi): Event | undefined => event.extendedProps.event;
 
 const clockTime = (d: Date | null) => (d ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
 
-/** An event's accessible name, from what FullCalendar holds for it now. */
 function eventLabel(event: EventApi, ev: Event): string {
   const { isPrepBlock, timelineName } = event.extendedProps;
   return `${isPrepBlock ? 'Prep, ' : ''}${ev.title}, ${clockTime(event.start)} to ${clockTime(event.end)}`
     + `${timelineName ? `, ${timelineName}` : ''}${ev.is_recurring ? ', recurring' : ''}`;
 }
 
-// ---- FullCalendar options ----
 // FullCalendar resets its options whenever a prop changes identity, and a reset
 // during a drag makes it read the drop as a move to another calendar: it fires
 // no eventDrop and nothing saves. So every prop keeps its identity: constants
@@ -223,7 +218,6 @@ export function CalendarPage() {
   const [timeBlockTemplates, setTimeBlockTemplates] = useState<TimeBlockTemplate[]>([]);
   const [hiddenTimelineIds, setHiddenTimelineIds] = useState<Set<number>>(new Set());
   const [activeFilters, setActiveFilters] = useState<Set<string>>(new Set());
-  // Selected dates, by FullCalendar id: one date of a series is its own entry.
   const [selectedEventIds, setSelectedEventIds] = useState<Set<string>>(new Set());
   // Mini-calendar anchor (period start), selected date (FC's current date) and
   // the main view's visible range (band).
@@ -243,15 +237,11 @@ export function CalendarPage() {
   const prevModalNameRef = useRef<typeof modal.name>(modal.name);
 
   // Sync state — the label is derived on render; `syncTick` re-renders it every 30s.
-  // Load state of the last fetch, and whether any fetch has succeeded yet.
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [loaded, setLoaded] = useState(false);
-  // Why each list failed its last load (serviceError copy), null when it loaded.
   const [loadErrors, setLoadErrors] = useState<Record<'events' | 'timelines' | 'templates', string | null>>(
     { events: null, timelines: null, templates: null },
   );
-  // The sync pill speaks only for real connections (hidden in local mode);
-  // `syncTick` re-renders its relative time every 30s.
   const { connections } = useSync();
   const [, setSyncTick] = useState(0);
   const syncBadge = buildSyncBadge(loadState, connections);
@@ -298,7 +288,6 @@ export function CalendarPage() {
 
   // QuickPeek state. A hover peek is passive; a single click pins an interactive
   // one. `anchorEl` is the originating pill — focus returns to it on Esc.
-  // `occ` is the date it opened on; `event` is the row, refreshed by peek edits.
   const [peek, setPeek] = useState<
     { event: Event; occ: Occurrence | null; x: number; y: number; pinned: boolean; keyboard: boolean; anchorEl: HTMLElement | null } | null
   >(null);
@@ -313,7 +302,6 @@ export function CalendarPage() {
   // Context panel collapse — persisted under loom:panel:calendar; the shell can
   // toggle it through the `loom-panel-toggle` window event.
   const [panelOpen, setPanelOpen] = useState<boolean>(() => initialPanelOpen(localStorage.getItem(PANEL_KEY), window.innerWidth));
-  // Until the user picks, the panel follows the window across the 1200px line.
   useEffect(() => {
     if (typeof window.matchMedia !== 'function') return;
     const mq = window.matchMedia(`(min-width: ${PANEL_MIN_WIDTH}px)`);
@@ -343,8 +331,6 @@ export function CalendarPage() {
   const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ---- Load data ----
-  // Each list settles on its own, so one failed request leaves the others on
-  // screen. The grid waits on the events; the panel says which list is missing.
   const loadAll = useCallback((isFirst = false) => Promise.allSettled([
     listEvents(), listCalendars(), listTemplates(), listTimeBlockTemplates(),
   ]).then(([evs, cals, tpls, tbtpls]) => {
@@ -365,10 +351,6 @@ export function CalendarPage() {
     setLoaded(true);
     setLoadState('ready');
 
-    // Wellness analysis (run after first load). Splits the response: cluster
-    // warnings → ExamClusterBanner; everything else → WellnessToast.
-    // Subsequent mutations re-detect via the cheap /schedule/detect-clusters
-    // endpoint (see effect below).
     if (isFirst) {
       analyzeSchedule(evs.value.map(e => ({ id: e.id, title: e.title, start_time: e.start_time, end_time: e.end_time }))).then(result => {
         const llm = result.warnings.find(w => w.kind !== 'exam_cluster');
@@ -382,8 +364,6 @@ export function CalendarPage() {
       }).catch(() => {});
     }
 
-    // Procrastination Radar — cheap SQL, refresh every loadAll so warnings
-    // disappear the moment a study block is scheduled.
     getProcrastinationRadar()
       .then(result => setRadar(result.warnings ?? []))
       .catch(() => {});
@@ -686,8 +666,6 @@ export function CalendarPage() {
   }, []);
 
   // ---- Computed FC events ----
-  // A series is one row; every count, dot and filter below works on its dates.
-  // "This week" is judged per date, so it filters after expansion.
   const fcEvents = useMemo(() => {
     const inputs = buildFCEvents(events, timelines, hiddenTimelineIds, activeFilters);
     return activeFilters.has('thisweek') ? keepThisWeek(inputs, new Date()) : inputs;
@@ -701,7 +679,6 @@ export function CalendarPage() {
   const occurrenceById = useMemo(() => new Map(visibleOccurrences.map(o => [o.id, o])), [visibleOccurrences]);
   const occurrenceByIdRef = useRef(occurrenceById);
   useEffect(() => { occurrenceByIdRef.current = occurrenceById; }, [occurrenceById]);
-  // The date a pill stands for. A prep block stands for its lecture's date.
   const findOccurrence = useCallback(
     (fcId: string | undefined) => (fcId ? occurrenceByIdRef.current.get(fcId.replace(/_prep$/, '')) ?? null : null),
     [],
@@ -714,7 +691,6 @@ export function CalendarPage() {
     return visibleOccurrences.some(o => o.start >= miniRange.start && o.start < miniRange.end);
   }, [visibleOccurrences, miniRange, nav.view, yearCursor]);
 
-  // Selected dates still on the grid. A date that moved or was deleted drops out.
   const selectedOccurrences = useMemo(
     () => [...selectedEventIds].flatMap(id => occurrenceById.get(id) ?? []),
     [selectedEventIds, occurrenceById],
@@ -756,10 +732,6 @@ export function CalendarPage() {
     });
   }, []);
 
-  // ---- FullCalendar event handlers ----
-
-  // Run planned writes and record them as one undo step. A failed write rolls
-  // back the ones before it and throws, so nothing half-done reaches the stack.
   const runOps = useCallback(async (ops: EventOp[], label: string) => {
     const applied = await applyOps(ops);
     pushUndo({
@@ -770,8 +742,6 @@ export function CalendarPage() {
     await loadAll();
   }, [pushUndo, loadAll]);
 
-  // A change to one date of a repeating event: this date only, or every date
-  // the same way. A one-off event is its own row and needs no question.
   const pickScope = useCallback(async (
     verb: 'Move' | 'Change', ev: Event, instanceDate: string | undefined, change: OccurrenceChange,
   ): Promise<RecurrenceScope | null> => {
@@ -798,16 +768,10 @@ export function CalendarPage() {
     });
   }, [addNotification]);
 
-  // A drag or resize holds the pointer, and the change it makes reaches the
-  // grid's data only once it is written. No hover peek opens meanwhile: the
-  // peek would show the old time.
   const pointerDragRef = useRef(false);
   const changesInFlightRef = useRef(0);
   const peekHeldBack = () => pointerDragRef.current || changesInFlightRef.current > 0;
 
-  // Drag, resize and keyboard move all change an event's times this one way:
-  // a repeating event asks which dates, then the plan runs as one undo step.
-  // Resolves false when nothing was written (cancelled, impossible or failed).
   const changeOccurrence = useCallback(async (
     action: 'Move' | 'Resize', ev: Event, instanceDate: string | undefined, change: OccurrenceChange,
   ): Promise<boolean> => {
@@ -827,14 +791,9 @@ export function CalendarPage() {
     }
   }, [runOps, pickScope, warnSleepWindow, addNotification]);
 
-  // Keyboard event navigation + move-mode. Roving focus over the mounted
-  // occurrences (fed by eventDidMount/eventWillUnmount below); selecting syncs
-  // the highlight, Enter opens the pinned keyboard peek, and a finished move
-  // runs like a drag. A keyboard move never changes all-day.
   const { registerEl, unregisterEl } = useEventKeyNav({
     active: nav.view !== 'Year',
     calRef,
-    // The hook reports the row id; the focused pill carries the date's own id.
     onSelect: (id) => {
       if (id == null) { setSelectedEventIds(new Set()); return; }
       const fcId = (document.activeElement as HTMLElement | null)?.dataset.fcId;
@@ -849,15 +808,12 @@ export function CalendarPage() {
       changeOccurrence('Move', ev, instanceDate, { ...times, wasAllDay: ev.is_all_day, allDay: ev.is_all_day }),
   });
 
-  // A drag moves one date. FullCalendar has already moved the pill; a cancel
-  // or a failed write puts it back and records no undo.
   const handleEventDrop = useStableHandler(async (arg: EventDropArg) => {
     const ev = rowOf(arg.event);
     if (!ev || arg.event.extendedProps.isPrepBlock) { arg.revert(); return; }
     const instanceDate: string | undefined = arg.event.extendedProps.instanceDate;
     const change = changeFromFC(arg.oldEvent, arg.event);
 
-    // Alt-drag copies the dragged date to the drop time as a one-off event.
     if ((arg.jsEvent as MouseEvent | undefined)?.altKey) {
       arg.revert();
       try {
@@ -871,7 +827,6 @@ export function CalendarPage() {
     if (!(await changeOccurrence('Move', ev, instanceDate, change))) arg.revert();
   });
 
-  // A drag or resize starts: any peek closes, and none opens until it ends.
   const startPointerDrag = () => {
     pointerDragRef.current = true;
     if (peekTimerRef.current) { clearTimeout(peekTimerRef.current); peekTimerRef.current = null; }
@@ -1016,14 +971,12 @@ export function CalendarPage() {
   });
 
   // ---- Pinned-peek actions ----
-  // Each acts on the date the peek opened on, with the peek's fresher row.
 
   const handlePeekEdit = useCallback((ev: Event, occ: Occurrence | null) => {
     closePeek();
     openEventEditor(ev, undefined, occ?.instanceDate);
   }, [closePeek, openEventEditor]);
 
-  // Duplicate copies the date as a one-off event at the same time.
   const handlePeekDuplicate = useCallback(async (ev: Event, occ: Occurrence | null) => {
     closePeek();
     const o = occurrenceWithRow(ev, occ);
@@ -1035,7 +988,6 @@ export function CalendarPage() {
     }
   }, [closePeek, runOps, undoLast, addNotification]);
 
-  // Delete of a date of a series asks: only this date, or every date.
   const handlePeekDelete = useCallback(async (ev: Event, occ: Occurrence | null) => {
     const o = occurrenceWithRow(ev, occ);
     const question = deletePrompt([o]);
@@ -1140,8 +1092,6 @@ export function CalendarPage() {
     localStorage.setItem('loom_last_timeline', String(calendarId));
     const payload = buildQuickPayload(title, calendarId, quickCreate.start, end, quickCreate.allDay);
     try {
-      // Through runOps so redo re-creates the event (it used to do nothing).
-      // The card stays open until the write lands, so a failure keeps the title.
       await runOps([{ kind: 'create', payload }], `Create "${title}"`);
       setQuickCreate(null);
       calRef.current?.getApi().unselect();
@@ -1170,7 +1120,6 @@ export function CalendarPage() {
     return true;
   });
 
-  // An event without a row keeps FullCalendar's own plain block.
   const eventContent = useCallback((info: EventContentArg) => {
     const ev = rowOf(info.event);
     return ev ? <EventPill info={info} ev={ev} timelines={timelines} /> : true;
@@ -1180,14 +1129,10 @@ export function CalendarPage() {
     <DayHeader viewType={arg.view.type} dow={arg.dow} date={arg.date} isToday={arg.isToday} text={arg.text} textId={arg.textId} />
   ), []);
 
-  // A new selection redraws the class names; a drag never changes the selection.
   const eventClassNames = useCallback((arg: EventContentArg) => {
     if (!rowOf(arg.event)) return [];
     const classes: string[] = [];
     if (selectedEventIds.has(arg.event.id)) classes.push('loom-event-selected');
-    // Dim occurrences whose end is in the past (per-occurrence — uses the
-    // FC event's own end, so a single recurring row dims only its
-    // elapsed instances).
     if (dimPast && arg.event.end && arg.event.end.getTime() < Date.now()) {
       classes.push('loom-event-past');
     }
@@ -1204,7 +1149,6 @@ export function CalendarPage() {
     info.el.setAttribute('aria-label', eventLabel(info.event, ev));
     info.el.setAttribute('role', 'button');
     info.el.setAttribute('tabindex', '-1');
-    // Decorative chips inside the pill are already covered by aria-label.
     info.el
       .querySelectorAll('[class*="pillTime"],[class*="pillChips"]')
       .forEach(n => n.setAttribute('aria-hidden', 'true'));
@@ -1237,8 +1181,6 @@ export function CalendarPage() {
   });
 
   // ---- Bulk delete (SelectionBar / Delete key) ----
-  // Acts on the selected dates: a one-off goes, a date of a series is skipped.
-  // A single date of a series asks whether to delete every date instead.
   const bulkDelete = useCallback(async () => {
     const sel = selectedOccurrences;
     if (sel.length === 0) return;
@@ -1258,9 +1200,6 @@ export function CalendarPage() {
     }
   }, [selectedOccurrences, askScope, runOps, undoLast, addNotification]);
 
-  // ---- Snooze: pushes the selected dates N days later. Triggered via the
-  // `loom-snooze-selected` window event from the shell's keyboard shortcuts.
-  // A date of a series moves on its own; the rest of the series stays.
   const snoozeSelected = useCallback(async (days: number) => {
     const sel = selectedOccurrences;
     if (sel.length === 0) {
@@ -1294,7 +1233,6 @@ export function CalendarPage() {
     const eightWeeksAgo = new Date(now.getTime() - 8 * 7 * 86_400_000);
     const buckets = new Map<string, { count: number; weekday: number; bin: number; sample: string }>();
 
-    // Every date of a series counts, so a slot a recurring event already fills is never suggested.
     for (const { start: d, event: ev } of allOccurrences) {
       if (d < eightWeeksAgo || d > now) continue;
       const wd  = d.getDay();
@@ -1500,7 +1438,6 @@ export function CalendarPage() {
   const handleSaveWeekAsTemplate = useCallback(() => {
     const api = calRef.current?.getApi();
     if (!api) return;
-    // Each visible date in the week, so a weekly class lands in the template too.
     const week = templateWeek(api.view, api.getDate());
     openTimeBlockTemplate(weekTemplateBlocks(visibleOccurrences, week));
   }, [visibleOccurrences, openTimeBlockTemplate]);
@@ -1721,7 +1658,6 @@ export function CalendarPage() {
             moreLinkClick="popover"
             defaultTimedEventDuration="00:30:00"
             height="100%"
-            // closeHint labels the "+N more" popover's close button.
             buttonHints={FC_BUTTON_HINTS}
             viewHint="$0 view"
             navLinkHint="Go to $0"

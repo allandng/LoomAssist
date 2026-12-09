@@ -34,7 +34,6 @@
   color: var(--text-main);
   cursor: pointer;
   flex: 0 1 auto;
-  /* The title shrinks last and never below a short month name. */
   min-width: calc(var(--space-8) * 3);
   transition: background var(--motion-fast) var(--ease-standard);
 }
@@ -125,7 +124,6 @@
 .searchInput::-webkit-search-cancel-button { display: none; }
 .searchKbd { display: contents; }
 
-/* ── AI by voice ─────────────────────────────────────────────────────────── */
 .micActive,
 .micActive:hover { background: var(--error-soft); color: var(--error); }
 .micActive { animation: micPulse var(--motion-pulse) var(--ease-standard) infinite; }
@@ -166,15 +164,10 @@
   flex-shrink: 0;
 }
 
-/* ── Narrow bars ─────────────────────────────────────────────────────────── */
-/* 1280 window with the full sidebar: the segmented key hints go first. They
-   stay in aria-keyshortcuts and the shortcut sheet. */
 @container topbar (max-width: 1200px) {
   .viewSwitcher kbd { display: none; }
 }
 
-/* Search folds to an icon. The input stays in the DOM, so "/" and Tab still
-   reach it, and it opens over the right cluster while it has focus. */
 @container topbar (max-width: 1100px) {
   .searchWrap {
     width: 32px;

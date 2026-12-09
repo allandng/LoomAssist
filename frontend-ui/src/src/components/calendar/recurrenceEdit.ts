@@ -1,26 +1,10 @@
-/**
- * Edits to one date of an event, planned as data.
- *
- * A recurring event is one row that the client expands into dates. A change to
- * one date has two meanings, and the user picks one:
- *   'one'  This event. The row is untouched: its date goes into skipped_dates
- *          and a one-off event takes its place.
- *   'all'  All events. Every date gets the same wall-clock shift the dragged
- *          date got, so the row's start, weekdays, end, skipped dates and
- *          per-day times all move together.
- * A one-off event is its own row and is simply updated.
- *
- * Planners return EventOp lists; eventOps.applyOps runs them and builds undo.
- */
 import type { Event, EventCreate } from '../../types';
 import { parsePerDayTimes } from '../../lib/eventUtils';
 import { toNaiveLocalISO } from '../../lib/time';
 import { localDay, type Occurrence } from './occurrences';
 
-/** A wall-clock shift: whole local days, then minutes. Survives DST, unlike a millisecond delta. */
 export interface Shift { days: number; minutes: number }
 
-/** One date before and after a drag or resize. `allDay` is where it landed (all-day row or time grid). */
 export interface OccurrenceChange {
   oldStart: Date;
   oldEnd: Date;
@@ -57,7 +41,6 @@ function shiftDay(ymd: string, days: number): string {
   return localDay(new Date(y, m - 1, d + days));
 }
 
-// A list the row never had (null) stays null.
 function shiftDayList(raw: string | null, days: number): string | null {
   return raw && raw.split(',').filter(Boolean).map(d => shiftDay(d, days)).join(',');
 }
@@ -73,13 +56,11 @@ function shiftWeekdays(raw: string | null, days: number): string | null {
 const toMinutes = (hm: string) => { const [h, m] = hm.split(':').map(Number); return h * 60 + m; };
 const toHM = (min: number) => `${pad2(Math.floor(min / 60))}:${pad2(min % 60)}`;
 
-/** Start and end for a row, as the backend stores them. All-day rows span 00:00 to 23:59 of one day. */
 function rowTimes(start: Date, end: Date, allDay: boolean): Pick<Event, 'start_time' | 'end_time'> {
   if (allDay) return { start_time: `${localDay(start)}T00:00:00`, end_time: `${localDay(start)}T23:59:00` };
   return { start_time: toNaiveLocalISO(start), end_time: toNaiveLocalISO(end) };
 }
 
-/** A one-off event for a single date, cut loose from its series and from any provider or clock state. */
 export function detachOccurrence(ev: Event, start: Date, end: Date, allDay: boolean): EventCreate {
   const { id: _id, ...rest } = ev;
   return {
@@ -102,7 +83,6 @@ export function detachOccurrence(ev: Event, start: Date, end: Date, allDay: bool
   };
 }
 
-/** The series row after every date moves by the same shifts. Null when the row can't express that. */
 export function shiftSeries(ev: Event, startShift: Shift, endShift: Shift): Event | null {
   const start = new Date(ev.start_time);
   const end = new Date(ev.end_time);
@@ -137,7 +117,6 @@ export function shiftSeries(ev: Event, startShift: Shift, endShift: Shift): Even
   };
 }
 
-/** The start, end and all-day flag FullCalendar reports for an event before or after a drop. */
 export interface FCSpan { start: Date | null; end: Date | null; allDay: boolean }
 
 const HOUR_MS = 3_600_000;
@@ -171,11 +150,6 @@ function moveRow(ev: Event, change: OccurrenceChange): Event {
   };
 }
 
-/**
- * The writes for a drag or resize of one date. `instanceDate` is set for a date
- * of a series. Null when the scope can't apply (see shiftSeries), so the caller
- * offers only "this event".
- */
 export function planOccurrenceChange(
   ev: Event, instanceDate: string | undefined, change: OccurrenceChange, scope: RecurrenceScope,
 ): EventOp[] | null {
@@ -192,12 +166,10 @@ export function planOccurrenceChange(
   return after ? [{ kind: 'update', id: ev.id, before: ev, after }] : null;
 }
 
-/** A copy of one date as a one-off event. */
 export function planDuplicate(o: Pick<Occurrence, 'event' | 'allDay'>, start: Date, end: Date): EventOp[] {
   return [{ kind: 'create', payload: detachOccurrence(o.event, start, end, o.allDay) }];
 }
 
-/** Push the selected dates `days` later. A date of a series moves on its own ("this event"). */
 export function planSnooze(occurrences: Occurrence[], days: number): EventOp[] {
   const shift: Shift = { days, minutes: 0 };
   return occurrences.flatMap((o): EventOp[] => {
@@ -213,7 +185,6 @@ export function planSnooze(occurrences: Occurrence[], days: number): EventOp[] {
   });
 }
 
-/** Delete the selected dates. 'one' skips a series' dates; 'all' deletes each series row once. */
 export function planDelete(occurrences: Occurrence[], scope: RecurrenceScope): EventOp[] {
   const deleted = new Set<number>();
   const ops: EventOp[] = [];

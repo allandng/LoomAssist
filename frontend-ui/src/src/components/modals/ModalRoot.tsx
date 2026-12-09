@@ -28,7 +28,6 @@ import type { Calendar, Event, TimeBlockDef, AutopilotProposal, AutopilotOverflo
 export function ModalRoot({ onSaved }: { onSaved: () => void }) {
   const { modal } = useModal();
   const [timelines, setTimelines] = useState<Calendar[]>([]);
-  // False until the first list arrives, so "no timelines" isn't shown while loading.
   const [timelinesReady, setTimelinesReady] = useState(false);
 
   // Refresh the timeline list each time a modal opens so a timeline created a

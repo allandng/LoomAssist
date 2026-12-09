@@ -127,7 +127,6 @@
 .detailMeta { margin: 0; font-size: var(--text-md); color: var(--text-muted); }
 
 .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-2); }
-/* At the 960 minimum window the detail pane is too narrow for two cards side by side. */
 @container (max-width: 560px) {
   .compare { grid-template-columns: minmax(0, 1fr); }
 }

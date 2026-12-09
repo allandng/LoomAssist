@@ -19,7 +19,6 @@ function updated(ops: EventOp[] | null): Event {
   return (up[0] as Extract<EventOp, { kind: 'update' }>).after;
 }
 
-/** The standup's Wednesday 9 Dec date, as FullCalendar hands it to a drop. */
 const wedDec9 = occurrencesOfRow(standup).find(o => localDay(o.start) === '2026-12-09')!;
 
 describe('shifts are wall-clock days and minutes', () => {

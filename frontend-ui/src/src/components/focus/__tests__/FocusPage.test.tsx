@@ -92,7 +92,6 @@ describe('FocusPage layout', () => {
   });
 });
 
-/** The shell's B binding (App.tsx): it tells the open page to toggle its panel. */
 function ShellPanelKey() {
   useShortcuts(useMemo(() => [{
     key: 'b',

@@ -1,7 +1,3 @@
-// Top bar on the calendar route. When the bar is narrow the view switcher is a
-// "Week" menu, which must drive the same view change as the segmented control.
-// The AI control is a microphone button: it never looks like a text field.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -15,7 +11,6 @@ function renderBar(props: Partial<React.ComponentProps<typeof TopBar>> = {}) {
   );
 }
 
-/** Reports one fixed width for every observed element, as a narrow window would. */
 function barWidth(width: number) {
   vi.stubGlobal('ResizeObserver', class {
     cb: ResizeObserverCallback;

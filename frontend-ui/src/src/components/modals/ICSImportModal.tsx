@@ -9,7 +9,6 @@ import styles from './FileImport.module.css';
 
 interface ICSImportModalProps {
   timelines: Calendar[];
-  /** False while the timeline list is still loading. */
   timelinesReady?: boolean;
   onSaved: () => void;
 }
@@ -27,7 +26,6 @@ export function ICSImportModal({ timelines, timelinesReady = true, onSaved }: IC
   const fileRef = useRef<HTMLInputElement>(null);
   const [file, setFile] = useState<File | null>(null);
   const [pickedId, setPickedId] = useState<number>(timelines[0]?.id ?? 0);
-  // The list can arrive after mount; until the user picks, use its first timeline.
   const calendarId = timelines.some(t => t.id === pickedId) ? pickedId : (timelines[0]?.id ?? 0);
   const noTimelines = timelinesReady && timelines.length === 0;
   const [loading, setLoading] = useState(false);

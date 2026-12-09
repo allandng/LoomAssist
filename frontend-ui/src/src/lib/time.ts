@@ -1,13 +1,3 @@
-/**
- * Shared time formatting.
- *
- *   relativeTime('2026-09-30T10:00:00Z')   → 'just now' | '3m ago' | '2h ago' | 'yesterday' | 'Mar 4'
- *   relativeTime(null, 'Never')             → 'Never'
- *   currentWeekStart() / lastFullWeekStart() → Monday 00:00 local of this week / the last finished week
- *   formatTimeRange(startISO, endISO)       → '9:00–10:30 AM' | '11:30 AM–1:00 PM'
- *   toNaiveLocalISO('2026-09-30T14:00:00Z') → '2026-09-30T10:00:00' (in UTC-4)
- */
-
 const MINUTE = 60_000;
 const HOUR = 60 * MINUTE;
 const DAY = 24 * HOUR;
@@ -20,12 +10,6 @@ function startOfDay(d: Date): number {
   return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
 }
 
-/**
- * Compact relative label for a past (or near-future) timestamp.
- * Falls back to a short calendar date once the moment is older than yesterday;
- * the year is appended when it differs from `now`. A missing or unreadable
- * time shows `fallback` ('' unless given, e.g. relativeTime(iso, 'Never')).
- */
 export function relativeTime(iso: string | Date | null | undefined, now?: Date): string;
 export function relativeTime(iso: string | Date | null | undefined, fallback: string, now?: Date): string;
 export function relativeTime(iso: string | Date | null | undefined, fallbackOrNow?: string | Date, nowArg?: Date): string {
@@ -96,14 +80,12 @@ export function formatShortDate(iso: string | Date): string {
   return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
 }
 
-/** Monday 00:00 local of the week containing `now`. */
 export function currentWeekStart(now: Date = new Date()): Date {
   const d = new Date(now.getFullYear(), now.getMonth(), now.getDate());
   d.setDate(d.getDate() - ((d.getDay() + 6) % 7));
   return d;
 }
 
-/** Monday 00:00 local of the most recent week that has fully ended. */
 export function lastFullWeekStart(now: Date = new Date()): Date {
   const d = currentWeekStart(now);
   d.setDate(d.getDate() - 7);
@@ -114,13 +96,6 @@ const pad2 = (n: number) => String(n).padStart(2, '0');
 const NAIVE_MINUTES = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
 const WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
 
-/**
- * The backend stores and compares event times as naive local ISO
- * ("YYYY-MM-DDTHH:mm:ss", no Z, no offset). A Date or an offset-bearing string
- * becomes the same instant on the local wall clock. Naive and date-only strings
- * keep their wall clock (a minute-precision value gains ":00"). Anything else
- * is returned as is for the backend to reject.
- */
 export function toNaiveLocalISO(value: string | Date): string {
   if (typeof value === 'string') {
     if (NAIVE_MINUTES.test(value)) return `${value}:00`;

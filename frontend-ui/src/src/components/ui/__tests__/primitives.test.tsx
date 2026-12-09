@@ -7,7 +7,6 @@ import buttonStyles from '../Button.module.css';
 import controlStyles from '../Controls.module.css';
 import layoutStyles from '../Layout.module.css';
 
-/** `selector { declarations }` pairs of a stylesheet, comments removed. */
 function rules(css: string): { selector: string; body: string }[] {
   return [...css.replace(/\/\*[\s\S]*?\*\//g, '').matchAll(/([^{}]+)\{([^{}]*)\}/g)]
     .map(m => ({ selector: m[1].trim(), body: m[2] }));

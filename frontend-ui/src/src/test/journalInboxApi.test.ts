@@ -1,7 +1,3 @@
-// JO1 records, previews the transcript, then saves: it needs a transcribe call
-// that writes nothing, and a way to edit the entry afterwards (PUT). IN1 needs
-// to know whether a proposal came from the model or the first-free fallback.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { ApiError, proposeInboxItem, transcribeJournal, updateJournalEntry } from '../api';
 

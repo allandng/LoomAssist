@@ -45,7 +45,6 @@
   font-size: var(--text-md);
   font-weight: 600;
   line-height: 1;
-  /* Inline color from inkOn() picks the contrasting ink for the swatch. */
   color: var(--text-main);
   pointer-events: none;
 }

@@ -19,7 +19,6 @@ export interface InboxItemRowProps {
   onArchive: (item: InboxItem) => void;
   /** Bring an archived item back to the open list (page only). */
   onRestore?: (item: InboxItem) => void;
-  /** The timeline Schedule writes to, and the choices for it. */
   target?: Calendar | null;
   timelines?: Calendar[];
   onTargetChange?: (timelineId: number) => void;
@@ -58,8 +57,6 @@ export function InboxItemRow({
             )
           )}
           {showTarget && compact && (
-            // Menus layer under the panel (--z-popover < --z-sheet), so the panel
-            // names the timeline and the page is where it changes.
             <span className={styles.targetStatic} title={`Schedule writes to ${target.name}. Change it on the Inbox page.`}>
               <TLDot color={target.color} />
               <span className={styles.targetName}>{target.name}</span>

@@ -37,7 +37,6 @@ function formatDT(dtLocal: string): string {
     : d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
-/** ISO datetime or Date → datetime-local input value ("YYYY-MM-DDTHH:mm"). */
 function toLocalDT(v: string | Date): string {
   const d = new Date(v);
   const pad = (n: number) => String(n).padStart(2, '0');
@@ -48,21 +47,18 @@ function toLocalDate(iso: string): string {
   return iso ? iso.split('T')[0] : '';
 }
 
-/** "Mon, Dec 7" for a YYYY-MM-DD date, read as a local day. */
 function shortDate(day: string): string {
   return formatShortDate(new Date(`${day}T00:00`));
 }
 
 type Range = { start: string; end: string };
 
-/** The form values for an event row as stored. */
 function seriesRange(ev: Event): Range {
   return ev.is_all_day
     ? { start: toLocalDate(ev.start_time), end: toLocalDate(ev.end_time) }
     : { start: toLocalDT(ev.start_time), end: toLocalDT(ev.end_time) };
 }
 
-/** The form values for one occurrence of a series, matching lib/eventUtils toFCEvents. */
 function occurrenceRange(ev: Event, day: string): Range {
   if (ev.is_all_day) return { start: day, end: day };
   const midnight = new Date(`${day}T00:00`);
@@ -87,7 +83,6 @@ type Scope = 'series' | 'occurrence';
 
 type DayTimes = Record<number, { start: string; end: string }>;
 
-/** Stored per-day times as `{dow: {start, end}}`; tolerates the legacy `[start, end]` value. */
 function readPerDay(raw: string | null | undefined): DayTimes {
   const parsed: unknown = parsePerDayTimes(raw ?? '');
   if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
@@ -104,27 +99,22 @@ function readPerDay(raw: string | null | undefined): DayTimes {
   return out;
 }
 
-/** True when a repeating day's own time ends at or before it starts. */
 function hasInvalidDay(days: number[], perDay: DayTimes, start: string, end: string): boolean {
   return days.some(d => { const t = perDay[d] ?? { start, end }; return t.end <= t.start; });
 }
 
-/** A buffer in minutes is never negative; a negative entry counts as none. */
 function nonNegativeMinutes(n: number): number {
   return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
 }
 
-/** Minutes as the service stores them: null for none. */
 function minutesOrNull(n: number): number | null {
   return nonNegativeMinutes(n) || null;
 }
 
-/** A checklist as saved: rows trimmed, blank rows dropped. */
 function cleanChecklist(items: ChecklistItem[]): ChecklistItem[] {
   return items.map(i => ({ ...i, text: i.text.trim() })).filter(i => i.text);
 }
 
-/** The first date a weekly repeat falls on: the start day or the next ticked weekday within a week. */
 function firstRepeatDay(startDay: string, days: number[]): string {
   const d = new Date(`${startDay}T00:00`);
   for (let i = 0; i < 7 && !days.includes(d.getDay()); i++) d.setDate(d.getDate() + 1);
@@ -242,9 +232,7 @@ interface EventEditorModalProps {
   endISO?: string;       // pre-fill exact end
   prefill?: EventEditorPrefill; // pre-fill fields for a new event (quick-create / template)
   timelines: Calendar[];
-  /** App-wide reload after any write. */
   onSaved: () => void;
-  /** The opener's callback, given the saved event after a create or update. */
   onEventSaved?: (event: Event) => void;
 }
 
@@ -253,8 +241,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const { push } = useUndo();
   const { addNotification } = useNotifications();
 
-  // Every step the editor pushes writes to the service on undo and redo, so
-  // the calendar reloads after each to show the rows as they now are.
   const pushUndo = useCallback((entry: UndoEntry) => push({
     label: entry.label,
     undo: async () => { await entry.undo(); onSaved(); },
@@ -265,10 +251,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const isEdit = !!event;
   const isLocked = event?.title === 'Meeting (availability booking)';
 
-  // Opened from one date of a repeating event. "All events" edits the series
-  // row and keeps its own start date; "This event" saves a one-off copy for
-  // that date and skips the date in the series. The occurrence date is never
-  // written into the series row.
   const occurrenceDay = event?.is_recurring && instanceDate ? instanceDate : null;
   const [scope, setScope] = useState<Scope>('series');
   const editingOccurrence = !!occurrenceDay && scope === 'occurrence';
@@ -305,7 +287,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     return src ? src.split(',').map(Number).filter(n => !isNaN(n)) : [];
   });
   const [recurEnd, setRecurEnd]     = useState(event?.recurrence_end ? toLocalDate(event.recurrence_end) : '');
-  // Per-day times: a day without an entry uses the series time.
   const [perDay, setPerDay]         = useState<DayTimes>(() => readPerDay(event?.per_day_times));
   const [sameTime, setSameTime]     = useState(() => Object.keys(readPerDay(event?.per_day_times)).length === 0);
   const [skipDates, setSkipDates]   = useState(event?.skipped_dates ?? '');
@@ -424,7 +405,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const [showEndDate, setShowEndDate] = useState(() => !allDay && startDate !== endDate);
   const durationMs = new Date(endVal).getTime() - new Date(startVal).getTime();
 
-  // ---- Per-day times ----
   const repeatDays = [...recurDays].sort((a, b) => a - b);
   const usesPerDay = recurring && !allDay && !sameTime;
   const dayTimes = (d: number) => perDay[d] ?? { start: startTime, end: endTime };
@@ -463,14 +443,12 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const onEndTimeChange   = (t: string) => { if (t) changeEnd(`${endDate || startDate}T${t}`); };
   const onEndDateChange   = (d: string) => { if (d) changeEnd(allDay ? d : `${d}T${endTime}`); };
 
-  // A repeat starts on the weekday the event is on, the one the user expects.
   const toggleRecurring = (next: boolean) => {
     if (allDay) return;
     setRecurring(next);
     if (next && recurDays.length === 0) setRecurDays([new Date(`${startDate}T00:00`).getDay()]);
   };
 
-  // The times the event had before All day turned on, given back when it turns off.
   const timesBeforeAllDay = useRef<{ start: string; end: string } | null>(null);
   const toggleAllDay = (next: boolean) => {
     setAllDay(next);
@@ -482,7 +460,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
       if (recurring) setRecurring(false);
       setShowEndDate(false);
     } else {
-      // An event that was all day from the start gets the 09:00 to 10:00 default.
       const t = timesBeforeAllDay.current ?? { start: startTime, end: endTime };
       const lastDay = endDate || startDate;
       setStartVal(`${startDate}T${t.start}`);
@@ -563,9 +540,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const endInvalid = allDay
     ? (!!endVal && !!startVal && endVal < startVal)
     : (new Date(endVal).getTime() <= new Date(startVal).getTime());
-  // A weekly repeat with no day ticked is drawn on no date at all.
   const noRepeatDay = recurring && !editingOccurrence && recurDays.length === 0;
-  // So is one that ends before the first date it would repeat on.
   const endsBeforeFirst = recurring && !editingOccurrence && !noRepeatDay
     && !!recurEnd && recurEnd < firstRepeatDay(startDate, recurDays);
   const cannotSave = !title.trim() || endInvalid || perDayInvalid || noRepeatDay || endsBeforeFirst;
@@ -598,8 +573,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     let savedEvent: Event;
 
     if (editingOccurrence && event && occurrenceDay) {
-      // A one-off copy for this date, then the date leaves the series. The copy
-      // is local-only: no recurrence, no import uid, no course link.
       const series = event;
       const day = occurrenceDay;
       const copyPayload = {
@@ -649,8 +622,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
       const { event: created } = await createEvent(payload);
       createdEvent = created;
       savedEvent = created;
-      // Redo re-creates from the same payload under a new id; undo removes
-      // whichever copy is live.
       let liveId = created.id;
       pushUndo({
         label: `Create "${created.title}"`,
@@ -748,7 +719,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
       addNotification({ type: 'error', title: 'Could not delete the event' });
       return;
     }
-    // Undo restores the event under a new id; redo deletes that restored copy.
     let liveId = event.id;
     pushUndo({
       label: `Delete "${event.title}"`,
@@ -891,8 +861,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     setSkipDates(prev => prev.split(',').map(s => s.trim()).filter(Boolean).filter(x => x !== d).join(','));
   }, []);
 
-  // Apply a suggested alternative slot directly (writes immediately), through
-  // the same write as Save so the scope rules hold.
   const applySuggestion = useCallback(async (sug: ConflictSuggestion) => {
     try {
       await performWrite({ start_time: sug.start, end_time: sug.end });
@@ -923,7 +891,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     { id: 'all', label: 'All occurrences', icon: Icons.trash, danger: true, onSelect: () => { void handleDeleteSeries(); } },
   ];
 
-  // The subtitle names what was opened: the clicked date for an occurrence.
   const subtitle = !event ? undefined
     : occurrenceDay
       ? (event.is_all_day ? shortDate(occurrenceDay) : formatDT(occurrenceRange(event, occurrenceDay).start))
@@ -1032,7 +999,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
           <NLTimeInput onResolved={applyNaturalStart} />
         </Row>
 
-        {/* Repeat (not for a one-off copy of one date) */}
         {!editingOccurrence && <Row icon={Icons.repeat} label="Repeat" active={recurring}>
           <Switch
             size="sm"
@@ -1144,7 +1110,6 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
           </Field>
         </Row>
 
-        {/* Course (the series keeps the link; a one-off copy has none) */}
         {courses.length > 0 && !editingOccurrence && (
           <Row icon={Icons.graduation} label="Course" active={!!courseId}>
             <Field label="Course" htmlFor={`${ids}-course`} hint={courseId ? 'Shows up as an assignment for this course.' : undefined}>

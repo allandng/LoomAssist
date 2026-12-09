@@ -14,7 +14,6 @@ function Probe() {
   return null;
 }
 
-/** The provider stack App.tsx mounts around ModalRoot, plus the confirm() host. */
 export function Providers({ children }: { children: ReactNode }) {
   return (
     <MemoryRouter>

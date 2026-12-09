@@ -105,7 +105,6 @@
   transition: background var(--motion-fast), border-color var(--motion-fast), color var(--motion-fast);
 }
 .checkbox:hover .box { border-color: var(--text-dim); }
-/* --cb-ink is set with a caller's color; the default accent fill takes --text-on-accent. */
 .checkboxInput:checked + .box { background: var(--cb-color); border-color: var(--cb-color); color: var(--cb-ink, var(--text-on-accent)); }
 .checkboxInput:focus-visible + .box { outline: var(--focus-ring); outline-offset: 2px; }
 .checkboxInput:disabled + .box { opacity: 0.5; }

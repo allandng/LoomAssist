@@ -1,7 +1,3 @@
-// The account row reports sync state. In local mode with no connections there
-// is nothing to sync, so the calendar's own refetch label ("Synced just now")
-// must not turn the row green.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';

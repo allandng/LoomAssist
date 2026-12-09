@@ -11,7 +11,6 @@
   overflow-y: auto;
 }
 
-/* Layout breakpoint (the token scale has no viewport steps): give the board room. */
 @media (max-width: 1439px) {
   .panel { width: var(--panel-w); }
 }

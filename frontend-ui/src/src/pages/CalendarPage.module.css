@@ -364,11 +364,6 @@
   z-index: 1;
 }
 
-/* Past-event dimming: a fainter, desaturated wash and muted type. The
-   .loom-event-past marker is set on FC's outer event element per occurrence.
-   The type stays opaque: faded type fell under 4.5:1 on the light pill.
-   --text-muted holds 4.5:1 on a 10% wash of any timeline color in every
-   theme, and on an 18% wash of every palette color (the hover). */
 :global(.loom-event-past) .pill {
   background-color: color-mix(in srgb, var(--tl) 10%, var(--bg-elevated));
   filter: saturate(0.6);

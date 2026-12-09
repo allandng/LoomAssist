@@ -24,15 +24,12 @@ export type { InboxProposal };
 
 export type InboxFilter = 'open' | 'scheduled' | 'archived';
 
-/** Empty-state copy, shared by the page and the quick-capture panel. */
 export const INBOX_EMPTY_COPY: Record<InboxFilter, { title: string; description: string }> = {
   open:      { title: 'Nothing to schedule', description: 'Capture a thought above to schedule it later.' },
   scheduled: { title: 'Nothing scheduled yet', description: 'Items you schedule from a proposal show up here with a link to their event.' },
   archived:  { title: 'Nothing archived', description: 'Archived items stay out of the way but are kept for reference.' },
 };
 
-// Live proposals are not all stored by the backend (the rationale and source
-// are not), so they live here, shared by every useInbox instance.
 let liveProposals: Record<number, InboxProposal> = {};
 const proposalListeners = new Set<() => void>();
 
@@ -48,7 +45,6 @@ function setLiveProposal(id: number, proposal: InboxProposal) {
   proposalListeners.forEach(l => l());
 }
 
-/** Forget every live proposal. Tests call it between cases. */
 export function resetInboxProposals(): void {
   liveProposals = {};
   proposalListeners.forEach(l => l());
@@ -66,11 +62,9 @@ export interface EffectiveProposal {
   start: string | null;
   duration: number;
   rationale: string;
-  /** Who chose the slot. Null for a stored proposal, whose source was not kept. */
   source: 'ai' | 'fallback' | null;
 }
 
-/** Effective proposal for an item: the live response wins over the stored one. */
 export function effectiveProposal(item: InboxItem, live?: InboxProposal): EffectiveProposal {
   return {
     start: live?.proposed_start ?? item.proposed_start,

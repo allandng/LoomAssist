@@ -194,7 +194,6 @@ export function HabitsPanel() {
                         key={ds}
                         type="button"
                         className={[styles.day, ds === today ? styles.dayToday : ''].join(' ')}
-                        // A done day takes the habit's fill, with whichever ink reads on it.
                         style={done ? { background: color, borderColor: color, color: inkOn(color) } : undefined}
                         disabled={future}
                         aria-pressed={done}

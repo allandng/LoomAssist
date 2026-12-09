@@ -34,12 +34,6 @@ function monthGrid(year: number, month: number): Date[] {
   return Array.from({ length: 42 }, (_, i) => new Date(start.getFullYear(), start.getMonth(), start.getDate() + i));
 }
 
-/**
- * "Jump to date" (G). A small month grid plus a date field that also accepts
- * natural language ("next Monday", "Aug 12"): YYYY-MM-DD is read here, any
- * other text by the backend's /parse/datetime. Hands the date up so the
- * calendar can navigate while preserving its current view.
- */
 export function JumpToDate({ onPick, onClose, initialDate }: JumpToDateProps) {
   const today = useMemo(() => new Date(), []);
   const [cursor, setCursor] = useState(() => {

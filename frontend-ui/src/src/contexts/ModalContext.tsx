@@ -39,10 +39,6 @@ export interface EventEditorPrefill {
   description?: string;
 }
 
-/**
- * The editor receives the seed fields as `prefill` and `onSaved` as its own
- * prop (modal.props.onSaved), called with the saved event after a successful save.
- */
 export interface EventEditorOptions extends EventEditorPrefill {
   onSaved?: (event: Event) => void;
 }

@@ -100,7 +100,6 @@ export function Sidebar({
         onClick={() => onNavigate(item.id)}
         aria-current={isActive ? 'page' : undefined}
         aria-label={badge ? `${item.label}, ${badge} items` : item.label}
-        // Expanded, the label is visible; the native tooltip names the key.
         title={!collapsed && item.kbd ? tooltip : undefined}
       >
         <span className={styles.itemIcon}>

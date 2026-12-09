@@ -19,7 +19,6 @@ vi.mock('../../../api', async orig => ({
 }));
 vi.mock('../../shared/SourceBadge', () => ({ SourceBadge: () => null }));
 
-// Ended in the past, so "Mark as missed" is offered.
 const past = makeEvent({ id: 4, title: 'Gym', start_time: '2026-01-05T07:00:00', end_time: '2026-01-05T08:00:00' });
 
 async function open(ev: Event, instanceDate?: string) {

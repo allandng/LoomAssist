@@ -18,7 +18,6 @@ vi.mock('../../../api', async orig => ({
 vi.mock('../../shared/SourceBadge', () => ({ SourceBadge: () => null }));
 import { createEvent } from '../../../api';
 
-/** A new event on Friday 11 Dec 2026 at 18:00, as the edge run made it. */
 async function openNewFriday() {
   render(<StrictMode><Providers><ModalRoot onSaved={vi.fn()} /></Providers></StrictMode>);
   act(() => probe.modal.openEventEditor(null, '2026-12-11'));
@@ -31,7 +30,6 @@ const repeatOn = () => fireEvent.click(screen.getByRole('switch', { name: 'Does 
 const days = () => within(screen.getByRole('group', { name: 'Repeat on' })).getAllByRole('button');
 const pressed = () => days().filter(b => b.getAttribute('aria-pressed') === 'true').map(b => b.getAttribute('aria-label'));
 
-/** Both ways a user saves: the primary button and Ctrl+Enter. */
 async function trySave(button: string) {
   fireEvent.click(screen.getByRole('button', { name: button }));
   fireEvent.keyDown(screen.getByRole('textbox', { name: 'Event title' }), { key: 'Enter', ctrlKey: true });

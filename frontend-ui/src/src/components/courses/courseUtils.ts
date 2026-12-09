@@ -30,19 +30,12 @@ export interface AssignmentStatus {
   label: string;
   tone: BadgeTone;
   outline: boolean;
-  /** Unscored and past its due date. */
   pastDue: boolean;
-  /** "Due Apr 18", for the badge tooltip. */
   dueLabel: string;
 }
 
 export const isGraded = (a: Assignment): boolean => a.score != null;
 
-/**
- * The one status an assignment row shows. A score is the only "done" signal
- * the model holds, so scored work reads "Graded" and unscored past work reads
- * "Past due" with its date, never a day count that grows forever.
- */
 export function assignmentStatus(a: Assignment, now: Date = new Date()): AssignmentStatus {
   const graded = isGraded(a);
   const d = parseLocalDate(a.due_date);

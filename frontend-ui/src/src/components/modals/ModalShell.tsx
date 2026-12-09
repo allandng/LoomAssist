@@ -115,7 +115,6 @@ export function ModalShell({
 
     const popLayer = panel ? pushModalLayer(panel) : () => {};
     function onKey(e: KeyboardEvent) {
-      // A confirm or prompt opened over this shell owns the keyboard.
       if (e.key !== 'Tab' || !isTopModalLayer(panelRef.current)) return;
       const focusables = panelRef.current?.querySelectorAll<HTMLElement>(
         'button, [href], input, select, textarea, [tabindex]:not([tabindex="-1"])',
@@ -146,8 +145,6 @@ export function ModalShell({
   const panelStyle = px != null ? ({ '--modal-w': `${px}px` } as CSSProperties) : undefined;
   const label = ariaLabel ?? (typeof title === 'string' ? title : undefined);
 
-  // A ModalFooter child renders below the scrolling body, so its actions stay
-  // in view however long the form is.
   const parts = Children.toArray(children);
   const isFooter = (c: ReactNode) => isValidElement(c) && c.type === ModalFooter;
   const footer = parts.filter(isFooter);

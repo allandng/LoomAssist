@@ -47,18 +47,11 @@ interface UndoContextValue {
 const UndoContext = createContext<UndoContextValue | null>(null);
 
 export function UndoProvider({ children }: { children: ReactNode }) {
-  // The stack lives in a ref so push, undo and redo keep one identity and read
-  // it as it is when they run: a handler that pushes and then hands `undo` to
-  // a toast gets the entry it just pushed. Every operation queues behind the
-  // one before, so a second Ctrl+Z waits for the first instead of running the
-  // same entry again. An entry whose undo or redo rejects stays where it was.
   const stateRef = useRef<UndoState>({ stack: [], cursor: -1 });
   const tailRef = useRef<Promise<void>>(Promise.resolve());
   const [canUndo, setCanUndo] = useState(false);
   const [canRedo, setCanRedo] = useState(false);
 
-  // The queue waits on its own promise, not the caller's, so a rejection the
-  // caller ignores still reaches the unhandled-rejection logger.
   const run = useCallback(<T,>(op: (state: UndoState) => Promise<T> | T): Promise<T> => {
     const prev = tailRef.current;
     let release!: () => void;

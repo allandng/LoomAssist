@@ -1,7 +1,3 @@
-// The undo stack as its callers use it: a handler pushes an entry and hands
-// `undo` to a toast in the same breath, and a user can press Ctrl+Z again
-// before the last undo's request has come back.
-
 import { beforeEach, describe, expect, it } from 'vitest';
 import { act, render } from '@testing-library/react';
 import { useLayoutEffect } from 'react';
@@ -32,7 +28,6 @@ beforeEach(() => {
 describe('undo read before a push', () => {
   it('undoes the entry pushed just before the call, not the one under it', async () => {
     act(() => ctx().push(entry('A')));
-    // A handler's `undo` comes from the render before its own push.
     await act(async () => {
       const { push, undo } = ctx();
       push(entry('B'));
@@ -68,7 +63,7 @@ describe('quick repeated undo and redo', () => {
 
     let first!: Promise<void>, second!: Promise<void>;
     await act(async () => { first = ctx().undo(); second = ctx().undo(); });
-    expect(log).toEqual(['undo B']); // A waits for B's request to come back
+    expect(log).toEqual(['undo B']);
 
     await act(async () => { finishB(); await first; await second; });
     expect(log).toEqual(['undo B', 'undo A']);

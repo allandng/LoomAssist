@@ -3,7 +3,6 @@ import type { useUndo } from '../../../contexts/UndoContext';
 import type { useModal } from '../../../contexts/ModalContext';
 import type { Event } from '../../../types';
 
-/** Latest context values, refreshed on every render of the harness probe. */
 export const probe = {} as {
   undo: ReturnType<typeof useUndo>;
   notifications: ReturnType<typeof useNotifications>['notifications'];

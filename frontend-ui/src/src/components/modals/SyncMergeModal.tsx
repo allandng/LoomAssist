@@ -137,7 +137,6 @@ export function SyncMergeModal({ itemId }: { itemId: string }) {
   };
 
   const differing = MERGE_FIELDS.filter(f => !eq((localEvent as Record<string, unknown> | null)?.[f.key], incoming[f.key])).length;
-  // Picks changed from the defaults are worth a "Discard changes?" before closing.
   const dirty = MERGE_FIELDS.some(f => (picks[f.key] ?? 'incoming') !== (defaultPicks[f.key] ?? 'incoming'));
 
   return (

@@ -31,7 +31,6 @@ export function settingsSectionId(hash: string): string {
   return `settings-${resolveSettingsHash(hash)}`;
 }
 
-/** Gap left above a section after scrolling to it (--space-6). */
 const SCROLL_GAP = 24;
 
 function scrollParent(el: HTMLElement): HTMLElement | null {

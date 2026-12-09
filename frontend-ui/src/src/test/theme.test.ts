@@ -1,7 +1,3 @@
-// One theme applier. The command palette kept its own copy that dropped
-// high contrast on every toggle; applyTheme sets exactly one theme's classes,
-// saves the choice and tells open views about it.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { applyTheme, readTheme } from '../lib/theme';
 

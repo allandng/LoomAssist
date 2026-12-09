@@ -1,6 +1,3 @@
-// "Manage templates" — list saved event templates, apply one into a new
-// event (pre-filled editor), edit or rename one, make a new one, or delete it.
-
 import { useEffect, useId, useState } from 'react';
 import { ModalShell, ModalFooter } from './ModalShell';
 import { useModal } from '../../contexts/ModalContext';

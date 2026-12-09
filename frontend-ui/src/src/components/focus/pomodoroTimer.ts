@@ -1,12 +1,3 @@
-/**
- * The pomodoro timer, kept outside React so it keeps running when the Focus
- * page unmounts.
- *
- * The state lives in localStorage. A running phase stores the moment it ends,
- * so the time left is always read from the clock. One timeout completes the
- * phase whichever page is on screen: it records the session, notifies, moves
- * to the next phase and tells the tray.
- */
 import { useSyncExternalStore } from 'react';
 import { recordPomodoroSession } from '../../api';
 import { getActiveTaskId, getActiveTaskNote, recordLocalSession } from './focusStore';
@@ -15,7 +6,7 @@ export type TimerMode = 'work' | 'short-break' | 'long-break';
 type TrayState = 'idle' | 'running' | 'break' | 'paused';
 
 export interface PomodoroSettings {
-  work: number;        // minutes
+  work: number;
   shortBreak: number;
   longBreak: number;
   rounds: number;
@@ -25,13 +16,9 @@ export interface PomodoroSettings {
 
 export interface TimerState {
   mode: TimerMode;
-  /** 1-based round within a cycle of `settings.rounds` focus sessions. */
   round: number;
-  /** Length of the current phase, seconds. */
   length: number;
-  /** Seconds left while paused or idle. */
   remaining: number;
-  /** Epoch ms the running phase ends at; null while paused or idle. */
   endsAt: number | null;
 }
 
@@ -75,8 +62,6 @@ function parse(raw: string | null): TimerState {
   return idle('work', 1, readPomodoroSettings());
 }
 
-/* ── Store ───────────────────────────────────────────────────────────────── */
-
 const listeners = new Set<() => void>();
 let cachedRaw: string | null | undefined;
 let cached: TimerState;
@@ -110,8 +95,6 @@ export function secondsLeft(t: TimerState, now: number = Date.now()): number {
   return t.endsAt == null ? t.remaining : Math.max(0, Math.ceil((t.endsAt - now) / 1000));
 }
 
-/* ── Actions ─────────────────────────────────────────────────────────────── */
-
 export function toggleTimer(): void {
   const t = getTimer();
   if (t.endsAt != null) {
@@ -123,7 +106,6 @@ export function toggleTimer(): void {
   }
 }
 
-/** Back to the start of the current phase, with lengths from `s`. */
 export function resetTimer(s: PomodoroSettings): void {
   const t = getTimer();
   setTimer(idle(t.mode, t.round, s));
@@ -135,8 +117,6 @@ export function switchTimerMode(mode: TimerMode, s: PomodoroSettings): void {
   emitTray('idle');
 }
 
-/* ── Phase end ───────────────────────────────────────────────────────────── */
-
 let timeout: ReturnType<typeof setTimeout> | undefined;
 
 function schedule(): void {
@@ -145,7 +125,6 @@ function schedule(): void {
   timeout = endsAt == null ? undefined : setTimeout(finishPhase, Math.max(0, endsAt - Date.now()));
 }
 
-/** Reads the stored state, so a stale or doubled timeout does nothing. */
 function finishPhase(): void {
   const t = getTimer();
   if (t.endsAt == null) return;
@@ -167,11 +146,10 @@ function recordWorkSession(t: TimerState, endedAt: number): void {
   const minutes = Math.round(t.length / 60);
   const taskId = getActiveTaskId();
   const note = taskId == null ? null : getActiveTaskNote();
-  // Backend (energy map) and local ledger (Home tile, today's list). Never block on the backend.
   recordPomodoroSession({
     completed_at: completedAt, duration_minutes: minutes, mode: 'work',
     task_id: taskId, task_note: note, round_num: t.round,
-  }).catch(() => { /* offline: the local ledger still has it */ });
+  }).catch(() => {});
   recordLocalSession({ completed_at: completedAt, duration_minutes: minutes, task: note });
 }
 
@@ -201,15 +179,10 @@ function chime(): void {
   }
 }
 
-/**
- * Tell the tray menu (src-tauri/src/lib.rs listens for `pomodoro-state-change`).
- * Outside Tauri the import or the emit rejects and is ignored.
- */
 function emitTray(state: TrayState): void {
   import('@tauri-apps/api/event')
     .then(m => m.emit('pomodoro-state-change', { state }))
-    .catch(() => { /* not running inside Tauri */ });
+    .catch(() => {});
 }
 
-// A phase that was running when the app last closed or reloaded ends on time.
 schedule();

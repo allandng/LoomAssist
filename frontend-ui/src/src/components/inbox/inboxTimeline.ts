@@ -23,10 +23,6 @@ function setStoredTimeline(id: number) {
   listeners.forEach(l => l());
 }
 
-/**
- * The timeline inbox items are scheduled to: the last one picked, else the
- * first timeline. Shared by the page and the quick-capture panel.
- */
 export function useInboxTimeline(timelines: Calendar[]): { target: Calendar | null; setTarget: (id: number) => void } {
   const stored = useSyncExternalStore(subscribe, read);
   const target = timelines.find(t => t.id === stored) ?? timelines[0] ?? null;

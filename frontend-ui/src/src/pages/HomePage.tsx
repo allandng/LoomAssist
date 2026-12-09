@@ -34,7 +34,6 @@ function readLocalName(): string | null {
   }
 }
 
-/** The Events today tile's second line: what is on now or next, as a fact. */
 function nextLine(next: Occurrence | null, eventsToday: number, now: Date): string {
   if (!next) return eventsToday === 0 ? 'Nothing scheduled' : 'Nothing left today';
   if (next.start <= now) return `Now: ${next.event.title}`;

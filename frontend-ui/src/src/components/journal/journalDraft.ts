@@ -2,7 +2,6 @@ import { transcribeJournal } from '../../api';
 import { serviceError } from '../../lib/serviceError';
 import type { Mood } from './moods';
 
-/** A recording that is not saved yet. It stays until the entry is saved or discarded. */
 export type Take =
   | { status: 'transcribing'; blob: Blob }
   | { status: 'transcribed'; blob: Blob; heardNothing: boolean }
@@ -15,7 +14,6 @@ export interface JournalDraft {
 }
 
 const EMPTY: JournalDraft = { text: '', mood: null, take: null };
-/** Text and mood survive a reload. A recording cannot go in storage, so it lives for the session only. */
 const STORAGE_KEY = 'loom:journal:draft';
 const MOODS: readonly Mood[] = ['great', 'ok', 'rough'];
 
@@ -49,10 +47,6 @@ function update(patch: Partial<JournalDraft>) {
   listeners.forEach(l => l());
 }
 
-/**
- * The unsaved reflection: text, mood and the last recording. Module state, so
- * a transcription that finishes after the recorder unmounts still lands here.
- */
 export const journalDraft = {
   get: (): JournalDraft => draft,
 
@@ -64,7 +58,6 @@ export const journalDraft = {
   setText(text: string) { update({ text }); },
   setMood(mood: Mood | null) { update({ mood }); },
 
-  /** Transcribe a recording and append the words to the text for review. A newer take replaces this one. */
   async transcribe(blob: Blob): Promise<void> {
     update({ take: { status: 'transcribing', blob } });
     try {
@@ -81,7 +74,6 @@ export const journalDraft = {
     }
   },
 
-  /** Forget the recording but keep the text. */
   dropTake() { update({ take: null }); },
 
   clear() { update(EMPTY); },

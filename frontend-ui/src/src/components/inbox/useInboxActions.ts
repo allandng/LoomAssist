@@ -7,14 +7,9 @@ import { useInboxTimeline } from './inboxTimeline';
 
 interface Options {
   timelines: Calendar[];
-  /** Runs before the event editor opens, e.g. to close the quick-capture panel. */
   beforeOpenEditor?: () => void;
 }
 
-/**
- * The row actions shared by the Inbox page and the quick-capture panel, so
- * both surfaces propose, schedule, adjust and archive the same way.
- */
 export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines, beforeOpenEditor }: Options) {
   const { openEventEditor } = useModal();
   const { addNotification } = useNotifications();
@@ -24,7 +19,6 @@ export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines,
     try {
       const res = await inbox.propose(item.id);
       if (res && !res.proposed_start) {
-        // The fallback rationale reads "First available slot", which contradicts "No slot found".
         const message = res.source === 'ai' && res.rationale ? res.rationale : 'Nothing is free in the next 7 days.';
         addNotification({ type: 'warning', title: 'No slot found', message, autoRemoveMs: 6000 });
       }
@@ -46,10 +40,6 @@ export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines,
     }
   }
 
-  /**
-   * Open the editor on the proposal. The item is archived only once the
-   * editor saves, so Adjust then Schedule cannot make a second event.
-   */
   function adjust(item: InboxItem) {
     const p = effectiveProposal(item, inbox.proposals[item.id]);
     if (!p.start) return;

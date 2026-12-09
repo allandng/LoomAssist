@@ -58,7 +58,6 @@ export function CourseForm({ initial, timelines, submitting, onSubmit, onCancel,
     [rows],
   );
   const total = weightsTotal(parsedWeights.filter(w => Number.isFinite(w.weight)));
-  // Grades average per category name, so a row may not reuse an earlier row's name.
   const duplicateKeys = useMemo(() => {
     const seen = new Set<string>();
     const dup = new Set<number>();

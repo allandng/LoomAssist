@@ -34,7 +34,6 @@ beforeEach(() => {
 describe('JournalPage headings', () => {
   it('puts Mood and Entries at level 2 and each day under Entries at level 3', async () => {
     renderPage();
-    // The loading skeleton also has an Entries heading, so wait for the loaded list first.
     expect(await screen.findByRole('heading', { level: 3, name: 'Today' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Entries' })).toBeInTheDocument();
     expect(screen.getByRole('heading', { level: 2, name: 'Mood' })).toBeInTheDocument();

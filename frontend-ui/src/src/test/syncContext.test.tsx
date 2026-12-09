@@ -167,8 +167,6 @@ describe('SyncContext — the stream follows the page lifecycle', () => {
   });
 });
 
-// SE3 — the connections list must tell "still loading" and "backend down"
-// apart from "no connections yet".
 describe('SyncContext — loaded and error', () => {
   let sync: ReturnType<typeof useSync> | null = null;
   function Probe() {

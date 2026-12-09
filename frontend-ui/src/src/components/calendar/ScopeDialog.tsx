@@ -5,20 +5,10 @@ import { Button, Icon, Icons } from '../ui';
 import { pushEscapeHandler } from '../../lib/escapeStack';
 import type { RecurrenceScope } from './recurrenceEdit';
 
-/**
- * "This event or all events?" for one date of a repeating event.
- *
- * The kit's confirm() answers yes or no; this question has three answers, so
- * the calendar keeps its own dialog until the kit grows one. Same contract as
- * the kit dialog: alertdialog, Esc through the escape stack, Tab stays inside,
- * focus returns to the invoker. Ask it through useScopeDialog.
- */
 export interface ScopeAsk {
   title: string;
   description?: string;
-  /** Set when "All events" can't apply; the button is disabled and this explains why. */
   allUnavailable?: string;
-  /** Red "This event" and "All events" buttons, for deletes. */
   destructive?: boolean;
 }
 

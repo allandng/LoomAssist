@@ -1,11 +1,3 @@
-// Sync review — /calendar/sync-review.
-//
-// Two panes: a list of items that need a decision (grouped by connection) and
-// a detail pane with the local vs. incoming comparison and the actions.
-// Keyboard (only while the page has focus): J/K move, Enter merges, A approves,
-// L replaces local, R rejects, Shift+R rejects and remembers. Replace local and
-// Reject and remember confirm first, from the button and from the key.
-
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { useModal } from '../contexts/ModalContext';

@@ -15,7 +15,6 @@ interface StudyBlockModalProps {
 }
 
 const DURATION_OPTIONS = [30, 60, 90, 120];
-// Every hour of the day, labelled in the user's own clock format.
 const HOUR_OPTIONS = Array.from({ length: 24 }, (_, h) => ({
   value: h,
   label: new Date(2000, 0, 1, h).toLocaleTimeString([], { hour: 'numeric' }),
@@ -27,7 +26,6 @@ function formatBlockDate(iso: string): string {
     ' · ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
-/** Creates the blocks and returns the new event ids. */
 async function createBlocks(blocks: StudyBlockPreview[]): Promise<number[]> {
   return (await confirmStudyBlocks(blocks)).events.map(e => e.id);
 }
@@ -105,7 +103,6 @@ export function StudyBlockModal({ deadlineEvent, subject, onSaved }: StudyBlockM
       const count = toCreate.length;
       const label = `${count} study block${count !== 1 ? 's' : ''}`;
 
-      // Only an entry that can really be undone goes on the stack.
       if (ids.length > 0) {
         pushUndo({
           label: `Add ${label}`,

@@ -19,12 +19,9 @@ const VIEW_KEY  = 'loom:focus:view';
 const PANEL_KEY = 'loom:panel:focus';
 const VIEWS: FocusViewMode[] = ['kanban', 'list'];
 
-/** Three column floors plus gaps and padding, from KanbanBoard.module.css. */
 const BOARD_MIN_WIDTH = 3 * 240 + 2 * 16 + 2 * 16;
-/** Below this window width the panel starts collapsed so the board keeps its room. */
 const PANEL_OPEN_MIN_WINDOW = 1200;
 
-/** The layout the user picked, or null to follow the available width. */
 function readView(): FocusViewMode | null {
   try {
     const v = localStorage.getItem(VIEW_KEY);
@@ -58,12 +55,6 @@ function persist(key: string, value: string) {
   try { localStorage.setItem(key, value); } catch { /* ignore */ }
 }
 
-/**
- * Focus: left panel (today's schedule, pinned tasks), the task board or list in
- * the middle, and the pomodoro timer on the right. Keys: F full screen (Escape
- * leaves it), V switch layout, Space start/pause the timer. The shell's B
- * toggles the panel through `loom-panel-toggle`.
- */
 export function FocusPage() {
   const [viewChoice, setViewChoice] = useState<FocusViewMode | null>(readView);
   const [fullscreen, setFullscreen] = useState(false);
@@ -95,7 +86,6 @@ export function FocusPage() {
         setEvents(e);
         setError(false);
         setLoading(false);
-        // Only a list that loaded can show that the focused task was deleted.
         const active = getActiveTaskId();
         if (active != null && !t.some(task => task.id === active)) setActiveTaskId(null);
       })
@@ -115,7 +105,6 @@ export function FocusPage() {
     });
   }, []);
 
-  // Escape leaves full screen; anything layered above (a menu, a dialog) closes first.
   useEffect(() => (fullscreen ? pushEscapeHandler(() => setFullscreen(false)) : undefined), [fullscreen]);
 
   useEffect(() => {
@@ -132,7 +121,6 @@ export function FocusPage() {
     () => tasks.filter(t => (!onlyIncomplete || !t.is_complete) && matchesSearch(t, taskEvent(t, events), query)),
     [tasks, events, onlyIncomplete, query],
   );
-  // Tasks exist but the filters hide all of them: say why instead of showing empty columns.
   const filteredEmpty = tasks.length > 0 && filteredTasks.length === 0;
 
   const doneToday = useMemo(() => doneTodayCount(tasks), [tasks, focusVersion]); // eslint-disable-line react-hooks/exhaustive-deps -- store read keyed on its version

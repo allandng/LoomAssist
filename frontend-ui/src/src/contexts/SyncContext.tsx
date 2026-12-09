@@ -19,9 +19,7 @@ interface SyncContextValue {
   connections: Connection[];
   statuses:    SyncStatus[];
   reviewCount: number;
-  /** The first connections fetch has settled, successfully or not. */
   loaded: boolean;
-  /** Why the last connections fetch failed; null after a successful one. */
   error: string | null;
   refreshConnections: () => Promise<void>;
   refreshStatuses:    () => Promise<void>;

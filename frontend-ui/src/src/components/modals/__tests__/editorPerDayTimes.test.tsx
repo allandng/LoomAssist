@@ -18,7 +18,6 @@ vi.mock('../../../api', async orig => ({
 vi.mock('../../shared/SourceBadge', () => ({ SourceBadge: () => null }));
 import { updateEvent } from '../../../api';
 
-// Mon + Wed class at 09:00-09:30, Monday moved to 11:00-12:15.
 const series = makeEvent({
   id: 1, title: 'Lecture', is_recurring: true, recurrence_days: '1,3',
   start_time: '2026-04-20T09:00:00', end_time: '2026-04-20T09:30:00',

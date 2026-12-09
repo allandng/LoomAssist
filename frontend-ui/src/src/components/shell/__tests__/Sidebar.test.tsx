@@ -1,6 +1,3 @@
-// A nav item's shortcut key is a hint, not part of its name. It must not read
-// as a count next to the Inbox badge.
-
 import { describe, it, expect } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { Sidebar } from '../Sidebar';

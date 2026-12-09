@@ -16,7 +16,6 @@ interface FocusSidebarProps {
   tasks: Task[];
   events: Event[];
   timelines: Calendar[];
-  /** True until the page's first load lands: show placeholders, not "nothing left". */
   loading?: boolean;
   onlyIncomplete: boolean;
   onToggleOnlyIncomplete: () => void;
@@ -36,7 +35,6 @@ export function FocusSidebar({ tasks, events, timelines, loading = false, onlyIn
   const focusVersion = useFocusVersion();
 
   // Re-evaluate "now" once a minute so finished events drop off the list.
-  // Display only, so a hidden window skips the refresh.
   const visible = useIsVisibleRef();
   const [tick, setTick] = useState(0);
   useEffect(() => {

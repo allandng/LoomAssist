@@ -30,7 +30,6 @@ export function renderInboxPanel(onClose: () => void = () => {}) {
   return render(<InboxProviders><InboxPanel onClose={onClose} timelines={TIMELINES} /></InboxProviders>);
 }
 
-/** Text of every notification, as "title | message". */
 export function notificationTexts(): string[] {
   return within(screen.getByRole('list', { name: 'Notifications' }))
     .queryAllByRole('listitem')

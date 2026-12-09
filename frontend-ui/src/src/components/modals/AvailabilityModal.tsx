@@ -136,8 +136,6 @@ export function AvailabilityModal() {
     }, 10_000);
   }, [stopPolling, updateNotification, openAvailabilityResponse]);
 
-  // Replies are only checked while this modal is open. Closing it while still
-  // waiting says so in the notification instead of leaving "Waiting" forever.
   const notifRef = useRef<string | null>(null);
   useEffect(() => () => {
     const waiting = pollRef.current !== null;

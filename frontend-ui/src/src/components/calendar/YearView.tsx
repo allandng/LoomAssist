@@ -23,7 +23,6 @@ function monthDays(year: number, month: number): (number | null)[] {
 type YearMode = 'year' | 'semester';
 
 interface YearViewProps {
-  /** Visible occurrences: every date of a series counts. */
   occurrences: Occurrence[];
   /** The displayed year — owned by CalendarPage so the TopBar chevrons drive it. */
   year: number;
@@ -51,8 +50,6 @@ export function YearView({ occurrences, year, onYearChange, onDayClick, onMonthC
     wheelTimerRef.current = setTimeout(() => { wheelTimerRef.current = null; }, 200);
   }, [onYearChange, year]);
 
-  // Per-day density: occurrence count + the dominant timeline's color, so each
-  // mini month shows 1–3 density dots pre-navigation.
   const dayDensity = new Map<string, { count: number; byCal: Record<number, number> }>();
   for (const [ds, byCal] of densityByDay(occurrences)) {
     dayDensity.set(ds, { count: Object.values(byCal).reduce((a, b) => a + b, 0), byCal });

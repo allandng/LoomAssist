@@ -1,6 +1,3 @@
-// Local helpers for the Settings / Sync / Onboarding surfaces. Platform and
-// time labels come from lib/platform and lib/time.
-
 /** Human platform name for the About card. */
 export function platformLabel(): string {
   if (typeof navigator === 'undefined') return 'Unknown';

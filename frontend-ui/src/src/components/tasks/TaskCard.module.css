@@ -16,7 +16,6 @@
 
 .done { opacity: 0.6; }
 
-/* The title button's hit area covers the card; real controls sit above it. */
 .interactive { position: relative; cursor: pointer; user-select: none; }
 .interactive:has(.titleButton:focus-visible) { outline: var(--focus-ring); outline-offset: 1px; }
 
@@ -131,7 +130,6 @@
 }
 
 /* ── Row (list view) ─────────────────────────────────────────────────────── */
-/* The row is the query container; its inner grid reflows when the row is narrow. */
 .row {
   container-type: inline-size;
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
@@ -174,7 +172,6 @@
   justify-content: flex-end;
 }
 
-/* Too narrow for title and meta side by side: the meta wraps under the title. */
 @container (max-width: 720px) {
   .rowGrid {
     grid-template-columns: auto minmax(0, 1fr) auto;

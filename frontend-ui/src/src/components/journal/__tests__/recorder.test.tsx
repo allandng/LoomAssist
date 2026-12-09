@@ -12,7 +12,6 @@ vi.mock('../../../api', () => ({
 }));
 import { createJournalEntry, createJournalText, transcribeJournal, updateJournalEntry } from '../../../api';
 
-/** A MediaRecorder that yields one chunk when stopped. */
 class FakeRecorder {
   state: 'inactive' | 'recording' = 'inactive';
   ondataavailable: ((e: { data: Blob }) => void) | null = null;

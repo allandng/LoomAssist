@@ -12,7 +12,6 @@ vi.mock('@tauri-apps/api/event', () => ({ emit: spies.emit }));
 
 type TimerModule = typeof import('../pomodoroTimer');
 
-/** A fresh copy of the module, so each test starts from a clean store and its own load-time check. */
 async function loadTimer(): Promise<TimerModule> {
   vi.resetModules();
   return import('../pomodoroTimer');
@@ -28,17 +27,11 @@ function storeTimer(state: unknown): void {
   localStorage.setItem('loom:focus:timer', JSON.stringify(state));
 }
 
-/**
- * Lets the tray's dynamic import resolve, and runs jsdom's zero-delay storage-event timers.
- * Tests settle after every action that tells the tray: when two of those imports are in flight
- * at once, Vitest hands the later ones the real module instead of the mock.
- */
 async function settleTray(): Promise<void> {
   await vi.advanceTimersByTimeAsync(0);
   await vi.advanceTimersByTimeAsync(0);
 }
 
-/** Tray states emitted so far. */
 async function trayStates(): Promise<string[]> {
   await settleTray();
   for (const [event] of spies.emit.mock.calls) expect(event).toBe('pomodoro-state-change');

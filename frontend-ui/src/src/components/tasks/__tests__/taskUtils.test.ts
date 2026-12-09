@@ -5,7 +5,6 @@ import {
   startOfWeek, taskColor, taskTimeline, taskTitle,
 } from '../taskUtils';
 
-/** Wednesday 9 December 2026. */
 const TODAY = '2026-12-09';
 
 function task(over: Partial<Task> = {}): Task {
@@ -28,7 +27,6 @@ const school: Calendar = { id: 10, name: 'School', description: '', color: '#636
 const work: Calendar = { id: 20, name: 'Work', description: '', color: '#10B981' };
 const timelines = [school, work];
 
-/** The date as the user's locale writes it in due labels. */
 function fmt(ymd: string, options: Intl.DateTimeFormatOptions): string {
   const [y, m, d] = ymd.split('-').map(Number);
   return new Date(y, m - 1, d).toLocaleDateString([], options);
@@ -172,7 +170,6 @@ describe('matchesSearch', () => {
   });
 });
 
-/** A fresh load, so the label and colour tables are built in the test rather than once per file. */
 async function freshGroupTasks(): Promise<typeof groupTasks> {
   vi.resetModules();
   return (await import('../taskUtils')).groupTasks;

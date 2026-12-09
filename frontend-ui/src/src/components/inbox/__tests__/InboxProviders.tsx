@@ -4,7 +4,6 @@ import { ModalProvider, useModal } from '../../../contexts/ModalContext';
 import { NotificationsProvider, useNotifications } from '../../../store/notifications';
 import type { Event } from '../../../types';
 
-/** Renders the open modal, its onSaved hook and the notifications so tests can read them. */
 function Probe() {
   const { modal } = useModal();
   const { notifications } = useNotifications();

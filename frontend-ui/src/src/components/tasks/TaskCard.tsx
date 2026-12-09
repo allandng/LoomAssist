@@ -30,11 +30,6 @@ export interface TaskCardProps {
   menuItems: MenuEntry[];
   /** Extra controls rendered before the menu (e.g. a pin button). */
   extra?: ReactNode;
-  /**
-   * Turns the title into a button whose hit area covers the card. The
-   * checkbox and the action buttons sit above it and keep their own clicks.
-   * Used by the Focus board for "focus on this task".
-   */
   onActivate?: () => void;
   /** What activating does, for the accessible name. */
   activateLabel?: string;

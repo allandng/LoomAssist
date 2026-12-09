@@ -1,10 +1,3 @@
-// X1 — the backend stores and compares event times as naive local ISO
-// ("YYYY-MM-DDTHH:mm:ss"). A UTC "Z" string sent by drag, quick create or the
-// scheduler makes find-free return 500, so every sender converts on the way out.
-//
-// TZ is pinned to a +05:30 zone so a converter that merely strips the "Z"
-// (keeping the UTC wall clock) fails these expectations.
-
 import { describe, it, expect, vi, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import { toNaiveLocalISO } from '../lib/time';
 import * as api from '../api';
@@ -13,7 +6,6 @@ import type { EventCreate } from '../types';
 beforeAll(() => { vi.stubEnv('TZ', 'Asia/Kolkata'); });
 afterAll(() => { vi.unstubAllEnvs(); });
 
-// 15:30 UTC is 21:00 in Kolkata; 16:45 UTC is 22:15.
 const START_Z = '2026-12-09T15:30:00.000Z';
 const END_Z = '2026-12-09T16:45:00.000Z';
 const START_LOCAL = '2026-12-09T21:00:00';
@@ -25,7 +17,6 @@ describe('toNaiveLocalISO', () => {
   });
 
   it('converts an explicit offset to local time, crossing midnight', () => {
-    // 23:00 at -05:00 is 04:00 UTC next day, 09:30 in Kolkata.
     expect(toNaiveLocalISO('2026-12-09T23:00:00-05:00')).toBe('2026-12-10T09:30:00');
   });
 
@@ -37,7 +28,6 @@ describe('toNaiveLocalISO', () => {
     expect(toNaiveLocalISO('2026-12-09T09:00:00')).toBe('2026-12-09T09:00:00');
     expect(toNaiveLocalISO('2026-12-09T00:00:00')).toBe('2026-12-09T00:00:00');
     expect(toNaiveLocalISO('2026-12-09')).toBe('2026-12-09');
-    // A datetime-local input value gains seconds, not a shift.
     expect(toNaiveLocalISO('2026-12-09T09:00')).toBe('2026-12-09T09:00:00');
   });
 

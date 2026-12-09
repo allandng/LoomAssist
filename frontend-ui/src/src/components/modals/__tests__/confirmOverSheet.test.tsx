@@ -12,7 +12,6 @@ vi.mock('../../../api', async orig => ({
   deleteCalendar: vi.fn(async () => {}),
 }));
 
-/** Edit timeline, then Delete in the sheet: the confirm opens over the sheet. */
 async function openConfirmOverSheet() {
   render(<StrictMode><Providers><ModalRoot onSaved={vi.fn()} /></Providers></StrictMode>);
   act(() => probe.modal.openTimelineEditor(4));
@@ -24,7 +23,6 @@ async function openConfirmOverSheet() {
   return { box, del };
 }
 
-// The confirm queue outlives a test; answer whatever a test left open.
 afterEach(() => {
   for (let p = getPendingDialog(); p; p = getPendingDialog()) {
     if (p.kind === 'confirm') p.resolve(false); else p.resolve(null);

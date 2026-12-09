@@ -25,8 +25,6 @@ export function SidebarAccount({ collapsed = false }: SidebarAccountProps) {
   const name = signedIn ? (account!.display_name || account!.email) : status === 'loading' ? 'Loading…' : 'Local mode';
   const detail = signedIn ? account!.email : 'Data stays on this device';
 
-  // With no connection nothing syncs: the calendar's refetch label is about
-  // loading local events, so it only describes sync once a connection exists.
   const syncing = connections.length > 0;
   const calendar = syncing ? syncStatus : null;
   const connError = connections.some(c => c.status === 'auth_expired' || c.status === 'error');

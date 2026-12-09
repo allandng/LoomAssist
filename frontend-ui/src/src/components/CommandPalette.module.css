@@ -152,7 +152,6 @@
   text-align: center;
   color: var(--text-muted);
   font-size: var(--text-base);
-  /* A long query with no spaces wraps instead of running past the palette. */
   overflow-wrap: anywhere;
 }
 

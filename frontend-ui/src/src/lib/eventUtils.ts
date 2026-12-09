@@ -33,7 +33,6 @@ export function parseChecklist(raw: string | null | undefined): Array<{ text: st
   } catch { return []; }
 }
 
-/** The event has a checklist item. The "Has checklist" filter and its count both ask this. */
 export function hasChecklist(event: Event): boolean {
   return parseChecklist(event.checklist).length > 0;
 }
@@ -48,7 +47,6 @@ function addDay(d: Date): void {
   d.setDate(d.getDate() + 1);
 }
 
-/** Local YYYY-MM-DD. */
 function toDateStr(d: Date): string {
   return toNaiveLocalISO(d).slice(0, 10);
 }
@@ -187,11 +185,6 @@ export function toFCEvents(event: Event, timelines: Calendar[]): EventInput[] {
   return results;
 }
 
-/**
- * Convert all events to FullCalendar format, skipping hidden timelines. The
- * checklist and recurring filters judge the row; "this week" judges each date,
- * so callers apply it to the result (calendar/occurrences keepThisWeek).
- */
 export function buildFCEvents(
   events: Event[],
   timelines: Calendar[],

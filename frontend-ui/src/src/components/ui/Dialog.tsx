@@ -45,8 +45,6 @@ function DialogFrame({ pending }: { pending: PendingDialog }) {
     if (pending.kind === 'prompt') { inputRef.current?.focus(); inputRef.current?.select(); }
     else panel?.querySelector<HTMLButtonElement>('[data-confirm]')?.focus();
 
-    // Listen on the window, not the panel: Tab pressed while focus is on the
-    // page body must still land inside the dialog, not in the sheet behind it.
     function onTab(e: KeyboardEvent) {
       if (e.key !== 'Tab' || !panel || !isTopModalLayer(panel)) return;
       const f = panel.querySelectorAll<HTMLElement>('button, input, textarea, [tabindex]:not([tabindex="-1"])');

@@ -1,7 +1,3 @@
-// The planners on rows as the API sends them, nulls included. A drag of the
-// seeded standup failed live ("Move failed") because the planners had only
-// ever seen rows with '' in the fields the API sends as null.
-
 import { describe, expect, it } from 'vitest';
 import { toFCEvents } from '../../../lib/eventUtils';
 import { localDay, occurrencesOf } from '../occurrences';
@@ -21,16 +17,11 @@ const wed = occurrences(wireStandup).find(o => localDay(o.start) === '2026-12-09
 const sprint = occurrences(wireSprintPlanning)[0]!;
 const scopes: RecurrenceScope[] = ['one', 'all'];
 
-/** The measured drag: the standup's Wednesday from 9:00 to 11:00. */
 const move: OccurrenceChange = { oldStart: wed.start, oldEnd: wed.end, newStart: at(2026, 12, 9, 11), newEnd: at(2026, 12, 9, 11, 30) };
 const resize: OccurrenceChange = { oldStart: wed.start, oldEnd: wed.end, newStart: wed.start, newEnd: at(2026, 12, 9, 10) };
 
 const NAIVE = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}$/;
 
-/**
- * PUT and POST /events/ bind the body to EventBase: title, times and
- * calendar_id are required, every other field is a value or null.
- */
 function expectAccepted(row: object) {
   expect(row).toMatchObject({
     title: expect.any(String), start_time: expect.stringMatching(NAIVE), end_time: expect.stringMatching(NAIVE),
@@ -40,7 +31,6 @@ function expectAccepted(row: object) {
   expect(bad).toEqual([]);
 }
 
-/** Every row the plan sends to the backend. */
 const bodies = (ops: EventOp[]) => ops.flatMap(op =>
   op.kind === 'update' ? [op.after] : op.kind === 'create' ? [op.payload] : []);
 

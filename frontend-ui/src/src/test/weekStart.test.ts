@@ -1,14 +1,9 @@
-// HO1 — "Last week" on Home showed the current week every day but Monday.
-// Weeks are Monday-based and start at local midnight. The Sunday-night review
-// job caches the week that is ending; Home reads that same week the next day.
-
 import { describe, it, expect, vi, beforeAll, afterAll } from 'vitest';
 import { currentWeekStart, lastFullWeekStart, relativeTime } from '../lib/time';
 
 beforeAll(() => { vi.stubEnv('TZ', 'America/New_York'); });
 afterAll(() => { vi.unstubAllEnvs(); });
 
-/** Local wall-clock date and time, for readable expectations. */
 const local = (d: Date) =>
   `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')} ` +
   `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;

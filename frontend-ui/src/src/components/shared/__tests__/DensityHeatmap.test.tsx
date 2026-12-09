@@ -25,7 +25,6 @@ const base: Event = {
   checklist: '',
 };
 
-/** Mondays and Wednesdays from Mon 16 Nov 2026, with a prep block that is not an event. */
 const lecture: Event = {
   ...base,
   is_recurring: true,
@@ -42,7 +41,7 @@ const label = (month: number, day: number) =>
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 9, 12));   // Wednesday 9 Dec 2026
+  vi.setSystemTime(new Date(2026, 11, 9, 12));
 });
 afterEach(() => vi.useRealTimers());
 

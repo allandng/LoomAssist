@@ -44,7 +44,6 @@ function rules(path: string): Rule[] {
   }));
 }
 
-/** A CSS-module selector as it reads in the DOM: local classes hashed, :global() unwrapped. */
 function domSelector(sel: string, local: Record<string, string>): string {
   let out = '';
   for (let i = 0; i < sel.length;) {
@@ -73,7 +72,6 @@ function declarationsFor(el: Element, path: string, local: Record<string, string
   return out;
 }
 
-/** A length in px: custom properties of the element first, then tokens, then vw and calc()/min(). */
 function px(value: string, own: Record<string, string>, vw: number): number {
   let v = value;
   for (let k = 0; k < 4; k++) v = v.replace(/var\(\s*(--[\w-]+)\s*\)/g, (whole, name: string) => own[name] ?? whole);
@@ -85,7 +83,6 @@ function px(value: string, own: Record<string, string>, vw: number): number {
     return Function(`return (${expr});`)() as number;
 }
 
-/** Left and right edges of the toast stack and of the open sheet, in px from the window's left. */
 function edges(vw: number) {
   const stack = screen.getByTestId('toaster');
   const s = declarationsFor(stack, '../Toaster.module.css', toasterStyles);
@@ -99,10 +96,8 @@ function edges(vw: number) {
 function expectBesideTheSheet() {
   for (const [vw] of WINDOWS) {
     const e = edges(vw);
-    // Clear of the sheet, so its footer buttons can be pressed; whole and on screen.
     expect(e.stackRight, `${vw}px window`).toBeLessThanOrEqual(e.sheetLeft);
     expect(e.stackLeft, `${vw}px window`).toBeGreaterThanOrEqual(0);
-    // Anchored at the bottom, so it never climbs over the top bar.
     expect(e.anchoredAtBottom).toBe(true);
   }
 }

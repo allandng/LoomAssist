@@ -22,7 +22,6 @@ export function SyllabusModal({ onSaved }: SyllabusModalProps) {
   const ids = useId();
   const [file, setFile] = useState<File | null>(null);
   const [events, setEvents] = useState<SyllabusEvent[] | null>(null);
-  // Back returns to the file step but keeps the scan, so Continue is instant.
   const [reviewing, setReviewing] = useState(false);
   const [selected, setSelected] = useState<Set<number>>(new Set());
   const [loading, setLoading] = useState(false);
@@ -38,7 +37,7 @@ export function SyllabusModal({ onSaved }: SyllabusModalProps) {
     if (!/\.pdf$/i.test(f.name)) { setError('Choose a PDF syllabus.'); return; }
     setError(null);
     setFile(f);
-    setEvents(null); // a different file needs a fresh scan
+    setEvents(null);
   }
 
   async function handleScan() {

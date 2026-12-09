@@ -4,11 +4,6 @@ function isApiError(err: unknown): err is ApiError {
   return err instanceof Error && err.name === 'ApiError' && typeof (err as ApiError).status === 'number';
 }
 
-/**
- * Error copy for a request the user sees fail: what failed, then why in words
- * a desktop user can act on. An ApiError means the local service answered
- * with an error; anything else means it did not answer.
- */
 export function serviceError(failed: string, err: unknown): string {
   return isApiError(err)
     ? `${failed} LoomAssist's local service returned an error (${err.status}).`

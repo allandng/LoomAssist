@@ -37,7 +37,6 @@ export function TimelineEditorModal({ timelineId, onSaved }: TimelineEditorModal
   const [saving, setSaving]       = useState(false);
   const [nameError, setNameError] = useState<string | null>(null);
 
-  // Dirty = the fields differ from what was loaded (or the blank form).
   const snapshot = JSON.stringify([name, description, color.toUpperCase(), isCourse, courseCode, termStart, termEnd]);
   const [baseline, setBaseline] = useState<string | null>(() => (isEditing ? null : snapshot));
   const dirty = baseline !== null && snapshot !== baseline;
@@ -90,9 +89,6 @@ export function TimelineEditorModal({ timelineId, onSaved }: TimelineEditorModal
       if (isEditing && tl) {
         await updateCalendar(tl.id, payload);
       } else {
-        // Keep timeline creation undoable (plan hard constraint: no mutation
-        // path may lose undo coverage). Redo creates the row under a new id;
-        // undo deletes whichever copy is live.
         const created = await createCalendar(payload);
         let liveId = created.id;
         pushUndo({

@@ -1,7 +1,3 @@
-// Jump to date reads a typed YYYY-MM-DD itself and hands any other text to
-// the natural-language parser. Text that names no real date is refused in
-// the dialog, and the calendar stays where it is.
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 
@@ -25,7 +21,6 @@ async function submit(text: string) {
 
 beforeEach(() => {
   vi.mocked(api.parseDateTime).mockReset();
-  // The parser is down, as in the edge run (POST /parse/datetime answers 500).
   vi.mocked(api.parseDateTime).mockRejectedValue(new Error('POST /parse/datetime → 500'));
 });
 

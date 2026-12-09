@@ -18,10 +18,8 @@ interface DensityHeatmapProps {
   range?: HeatmapRange;
 }
 
-/** Occurrences per local calendar day, keyed by `localDay`. */
 type DayCounts = Map<string, number>;
 
-/** Recurring series are expanded exactly as the calendar draws them; prep blocks are not events. */
 function countOccurrences(events: Event[]): DayCounts {
   const counts: DayCounts = new Map();
   for (const occ of occurrencesOf(events.flatMap(ev => toFCEvents(ev, [])))) {
@@ -31,7 +29,6 @@ function countOccurrences(events: Event[]): DayCounts {
   return counts;
 }
 
-/** 0 only for an empty day, so a single event never disappears beside a busy one. */
 function level(count: number, max: number): number {
   return count === 0 ? 0 : Math.min(4, Math.ceil((count / max) * 4));
 }

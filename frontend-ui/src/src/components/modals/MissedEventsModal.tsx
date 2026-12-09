@@ -33,8 +33,6 @@ function eventDurationMinutes(ev: Event): number {
 
 export function MissedEventsModal({ items, truncated, onReschedule }: Props) {
   const { close } = useModal();
-  // Per-event suggested slot. Missing key = still loading; `null` = no slot
-  // found; 'error' = the free-time check itself failed.
   const [suggestions, setSuggestions] = useState<Record<number, FreeSlot | null | 'error'>>({});
 
   useEffect(() => {

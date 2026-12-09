@@ -8,7 +8,7 @@ const oneOff = dentist;
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'] });
-  vi.setSystemTime(new Date(2026, 11, 9, 12)); // Wednesday 9 Dec 2026
+  vi.setSystemTime(new Date(2026, 11, 9, 12));
 });
 afterEach(() => vi.useRealTimers());
 
@@ -63,6 +63,6 @@ describe('density dots follow occurrences (CA4)', () => {
   it('a December weekday has a standup dot even though the series started in April', () => {
     const map = densityByDay(all([standup]));
     expect(map.get('2026-12-09')).toEqual({ 1: 1 });
-    expect(map.get('2026-12-12')).toBeUndefined(); // Saturday
+    expect(map.get('2026-12-12')).toBeUndefined();
   });
 });

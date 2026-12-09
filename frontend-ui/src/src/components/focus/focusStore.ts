@@ -1,20 +1,3 @@
-/**
- * Focus-session state shared by the Focus page, the Task Board and Home.
- *
- * Everything lives in localStorage so it survives a reload and is visible to
- * every page. Every write dispatches `loom-focus-changed` on `window`; the
- * `useFocusVersion` hook subscribes to that event (and to cross-window
- * `storage` events) so consumers re-read the store when it changes.
- *
- * Keys
- *   loom:focus:activeTaskId  number | null   task the running pomodoro is attributed to
- *   loom:focus:activeTaskNote string         that task's title, for sessions that end off the Focus page
- *   loom:focus:pinned        number[]        task ids pinned in the Focus sidebar
- *   loom:focus:doneAt        {[taskId]: ISO} when a task was last marked done
- *   loom:focus:sessions      FocusSession[]  local ledger of completed focus sessions
- *   loom:focus:pomodoro      PomodoroSettings (pomodoroTimer.ts)
- *   loom:focus:timer         TimerState       (pomodoroTimer.ts)
- */
 import { useSyncExternalStore } from 'react';
 import type { Task } from '../../types';
 
@@ -28,7 +11,6 @@ export const SESSIONS_KEY = 'loom:focus:sessions';
 export interface FocusSession {
   completed_at: string;      // ISO datetime
   duration_minutes: number;
-  /** Title of the task the session was attributed to. */
   task?: string | null;
 }
 
@@ -65,7 +47,6 @@ export function getActiveTaskId(): number | null {
   return typeof v === 'number' && Number.isFinite(v) ? v : null;
 }
 
-/** `note` is the task's title, kept so a session that ends off the Focus page can name it. */
 export function setActiveTaskId(id: number | null, note?: string): void {
   try { localStorage.removeItem(ACTIVE_TASK_NOTE_KEY); } catch { /* ignore */ }
   if (id == null) {
@@ -138,7 +119,6 @@ export function recordLocalSession(s: FocusSession): void {
   notify();
 }
 
-/** Sessions that completed in [from, to), oldest first. */
 export function sessionsBetween(from: Date, to: Date): FocusSession[] {
   return read<FocusSession[]>(SESSIONS_KEY, []).filter(s => {
     const t = new Date(s.completed_at).getTime();

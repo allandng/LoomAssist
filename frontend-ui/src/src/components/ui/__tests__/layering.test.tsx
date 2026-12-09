@@ -7,7 +7,6 @@ import { bodyTokens, readSource, withTokens } from '../../../styles/__tests__/th
 const tokens = bodyTokens(readSource('../../../styles/tokens.css', import.meta.url), 'dark');
 const z = (name: string) => Number(tokens[name]);
 
-/** The resolved z-index a stylesheet gives `.className`. */
 function zIndexOf(sheet: string, className: string): number {
   const css = readSource(sheet, import.meta.url).replace(/\/\*[\s\S]*?\*\//g, '');
   const body = new RegExp(`\\.${className}\\s*\\{([^}]*)\\}`).exec(css)![1];

@@ -27,11 +27,6 @@ export const TIMELINE_PALETTE = [
 export const tint = (color: string, pct: number, base = 'transparent'): string =>
   `color-mix(in srgb, ${color} ${pct}%, ${base})`;
 
-/**
- * Ink for text or a glyph on a caller-picked fill (a timeline or habit color):
- * the `--ink-on-light` or `--ink-on-dark` token, whichever contrasts more.
- * Hex fills only; anything else returns undefined so the caller's CSS default applies.
- */
 export function inkOn(color: string): string | undefined {
   const m = /^#([0-9a-f]{3}|[0-9a-f]{6})([0-9a-f]{2})?$/i.exec(color.trim());
   if (!m) return undefined;

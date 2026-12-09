@@ -1,7 +1,3 @@
-// Connection surfaces name providers by connection kind. The marks themselves
-// live in settings/ProviderGlyph, so sign-in, settings, the provider picker and
-// the source badge all draw the same set.
-
 import type { ConnectionKind } from '../../api';
 import { ProviderGlyph as Mark } from '../settings/ProviderGlyph';
 import { providerMeta } from '../settings/providers';

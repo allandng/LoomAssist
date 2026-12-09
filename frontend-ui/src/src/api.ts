@@ -22,7 +22,6 @@ import { toNaiveLocalISO } from './lib/time';
 
 const BASE = 'http://localhost:8000';
 
-/** Event times and scheduling windows go out as naive local ISO (see toNaiveLocalISO). Absent fields stay absent. */
 function naiveTimes<T extends Partial<Record<K, string | null>>, K extends string>(obj: T, ...keys: K[]): T {
   const out = { ...obj };
   for (const k of keys) {
@@ -32,7 +31,6 @@ function naiveTimes<T extends Partial<Record<K, string | null>>, K extends strin
   return out;
 }
 
-/** A non-2xx response. `code` is the backend's `error.code` (top level or under `detail`), null when the body has none. */
 export class ApiError extends Error {
   readonly status: number;
   readonly code: string | null;
@@ -76,7 +74,6 @@ export interface ConflictInfo { id: number; title: string; conflict_type?: 'even
 
 const EVENTS_PAGE = 500;
 
-/** Every live event. GET /events/ returns 100 rows unless asked, so page until a short page. */
 export async function listEvents(): Promise<Event[]> {
   const all: Event[] = [];
   for (;;) {
@@ -462,7 +459,6 @@ export const listJournal = (from?: string, to?: string): Promise<import('./types
 export const deleteJournalEntry = (id: number): Promise<void> =>
   req('DELETE', `/journal/${id}`);
 
-/** Whisper only: returns the transcript and writes nothing, so the user can review it before saving. */
 export async function transcribeJournal(blob: Blob): Promise<import('./types').JournalTranscript> {
   const form = new FormData();
   form.append('audio', blob, 'journal.webm');
@@ -864,7 +860,6 @@ export interface EnergyMap {
   weeks: number;
 }
 
-// The energy map buckets completed_at by hour, so it must be local wall-clock time.
 export const recordPomodoroSession = (s: PomodoroSessionInput): Promise<unknown> =>
   req('POST', '/pomodoro-sessions', naiveTimes(s, 'completed_at'));
 

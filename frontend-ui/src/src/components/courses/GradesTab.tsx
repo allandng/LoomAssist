@@ -20,7 +20,6 @@ interface Props {
   assumedPct: number;
   onAssumedPct: (next: number) => void;
   onEditWeights: () => void;
-  /** Switch to Assignments with the new-assignment form open. */
   onAddAssignment: () => void;
 }
 
