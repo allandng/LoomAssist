@@ -109,6 +109,21 @@ function hasInvalidDay(days: number[], perDay: DayTimes, start: string, end: str
   return days.some(d => { const t = perDay[d] ?? { start, end }; return t.end <= t.start; });
 }
 
+/** A buffer in minutes is never negative; a negative entry counts as none. */
+function nonNegativeMinutes(n: number): number {
+  return Number.isFinite(n) && n > 0 ? Math.round(n) : 0;
+}
+
+/** Minutes as the service stores them: null for none. */
+function minutesOrNull(n: number): number | null {
+  return nonNegativeMinutes(n) || null;
+}
+
+/** A checklist as saved: rows trimmed, blank rows dropped. */
+function cleanChecklist(items: ChecklistItem[]): ChecklistItem[] {
+  return items.map(i => ({ ...i, text: i.text.trim() })).filter(i => i.text);
+}
+
 /** The first date a weekly repeat falls on: the start day or the next ticked weekday within a week. */
 function firstRepeatDay(startDay: string, days: number[]): string {
   const d = new Date(`${startDay}T00:00`);
@@ -519,12 +534,12 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
       reminder_source: reminderSource,
       depends_on_event_id: dependsOnId,
       depends_offset_minutes: dependsOffset,
-      location: location || null,
-      travel_time_minutes: travelTime || null,
+      location: location.trim() || null,
+      travel_time_minutes: minutesOrNull(travelTime),
       event_type: eventType || null,
-      prep_minutes: eventType === 'lecture' ? (prepMinutes || null) : null,
+      prep_minutes: eventType === 'lecture' ? minutesOrNull(prepMinutes) : null,
       description,
-      checklist: JSON.stringify(checklist),
+      checklist: JSON.stringify(cleanChecklist(checklist)),
       is_recurring: recurring,
       recurrence_days: recurring ? recurDays.join(',') : '',
       recurrence_end: recurEnd,
@@ -1109,7 +1124,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
             </div>
             <div className={styles.travelWrap}>
               <div className={styles.travelInput}>
-                <Input type="number" min={0} step={5} placeholder="0" value={travelTime || ''} aria-label="Travel time in minutes" onChange={e => setTravelTime(Number(e.target.value))} />
+                <Input type="number" min={0} step={5} placeholder="0" value={travelTime || ''} aria-label="Travel time in minutes" onChange={e => setTravelTime(Number(e.target.value))} onBlur={() => setTravelTime(nonNegativeMinutes)} />
               </div>
               <span className={styles.unit}>min travel</span>
             </div>
@@ -1165,7 +1180,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
             </Field>
             {eventType === 'lecture' && !allDay && (
               <Field label="Prep before" htmlFor={`${ids}-prep`} hint="Minutes blocked before the lecture">
-                <Input id={`${ids}-prep`} type="number" min={0} step={5} placeholder="0" value={prepMinutes || ''} onChange={e => setPrepMinutes(Number(e.target.value))} />
+                <Input id={`${ids}-prep`} type="number" min={0} step={5} placeholder="0" value={prepMinutes || ''} onChange={e => setPrepMinutes(Number(e.target.value))} onBlur={() => setPrepMinutes(nonNegativeMinutes)} />
               </Field>
             )}
           </div>
