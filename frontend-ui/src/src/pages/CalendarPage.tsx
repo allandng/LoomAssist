@@ -247,7 +247,9 @@ export function CalendarPage() {
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [loaded, setLoaded] = useState(false);
   // Why each list failed its last load (serviceError copy), null when it loaded.
-  const [loadErrors, setLoadErrors] = useState<{ templates: string | null }>({ templates: null });
+  const [loadErrors, setLoadErrors] = useState<Record<'events' | 'timelines' | 'templates', string | null>>(
+    { events: null, timelines: null, templates: null },
+  );
   // The sync pill speaks only for real connections (hidden in local mode);
   // `syncTick` re-renders its relative time every 30s.
   const { connections } = useSync();
@@ -351,9 +353,11 @@ export function CalendarPage() {
     if (tbtpls.status === 'fulfilled') setTimeBlockTemplates(tbtpls.value);
     const templatesFailed = [tpls, tbtpls].find((r): r is PromiseRejectedResult => r.status === 'rejected');
     setLoadErrors({
+      events: evs.status === 'rejected' ? serviceError('Events did not load.', evs.reason) : null,
+      timelines: cals.status === 'rejected' ? serviceError('Timelines did not load.', cals.reason) : null,
       templates: templatesFailed ? serviceError('Templates did not load.', templatesFailed.reason) : null,
     });
-    if (evs.status === 'rejected' || cals.status === 'rejected') {
+    if (evs.status === 'rejected') {
       setLoadState('error');
       return;
     }
@@ -1631,6 +1635,7 @@ export function CalendarPage() {
         timelines={timelines}
         templates={templates}
         timeBlockTemplates={timeBlockTemplates}
+        timelinesError={loadErrors.timelines}
         templatesError={loadErrors.templates}
         occurrences={visibleOccurrences}
         hiddenTimelineIds={hiddenTimelineIds}
@@ -1753,8 +1758,8 @@ export function CalendarPage() {
             <div className={styles.emptyCard}>
               <EmptyState
                 icon={Icons.warning}
-                title="Can't reach LoomAssist's local service"
-                description="Events load from a service that runs on this device. Check that it is running, then retry."
+                title="The calendar did not load"
+                description={loadErrors.events ?? undefined}
                 action={{ label: 'Retry', icon: Icons.refresh, onClick: retryLoad }}
               />
             </div>

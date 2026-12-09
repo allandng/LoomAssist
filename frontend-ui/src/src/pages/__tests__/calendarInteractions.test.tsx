@@ -547,6 +547,8 @@ describe('an event that changes while its element stays', () => {
 describe('a list that does not load', () => {
   /** What api.ts throws when the local service answers with an error status. */
   const answered = (status: number) => Object.assign(new Error(`→ ${status}`), { name: 'ApiError', status });
+  /** What fetch throws when nothing answers on the port. */
+  const noAnswer = () => new TypeError('Failed to fetch');
 
   beforeEach(() => { localStorage.setItem('loom:panel:calendar', 'open'); });
   afterEach(() => { localStorage.removeItem('loom:panel:calendar'); });
@@ -558,6 +560,41 @@ describe('a list that does not load', () => {
     expect(screen.getByRole('checkbox', { name: 'Show Work' })).toBeInTheDocument();
     expect(screen.getByText(/^Templates did not load\. .*returned an error \(500\)/)).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
+  });
+
+  it('says the events did not load and that the service answered', async () => {
+    vi.mocked(api.listEvents).mockRejectedValueOnce(answered(500));
+    await openWeek([]);
+    await settle();
+
+    expect(screen.getByText(/^Events did not load\. .*returned an error \(500\)/)).toBeInTheDocument();
+    expect(screen.queryByText(/can't reach/i)).toBeNull();
+    expect(screen.getByRole('button', { name: 'Retry' })).toBeInTheDocument();
+  });
+
+  it('says the service did not respond when nothing answers', async () => {
+    vi.mocked(api.listEvents).mockRejectedValueOnce(noAnswer());
+    await openWeek([]);
+    await settle();
+
+    expect(screen.getByText(/^Events did not load\. .*did not respond/)).toBeInTheDocument();
+  });
+
+  it('keeps the timelines in the panel when only the events fail', async () => {
+    vi.mocked(api.listEvents).mockRejectedValueOnce(answered(500));
+    await openWeek([]);
+    await settle();
+
+    expect(screen.getByRole('checkbox', { name: 'Show Work' })).toBeInTheDocument();
+    expect(screen.queryByText('No timelines yet.')).toBeNull();
+  });
+
+  it('shows the events and says the timelines did not load instead of claiming there are none', async () => {
+    vi.mocked(api.listCalendars).mockRejectedValueOnce(answered(500));
+    await openWeek([review]);
+
+    expect(screen.getByText(/^Timelines did not load\. .*returned an error \(500\)/)).toBeInTheDocument();
+    expect(screen.queryByText('No timelines yet.')).toBeNull();
   });
 });
 

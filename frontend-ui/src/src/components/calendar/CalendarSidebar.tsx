@@ -28,6 +28,8 @@ export interface CalendarSidebarProps {
   loading?: boolean;
 
   timelines: Calendar[];
+  /** Why the last timeline load failed; null when it loaded. */
+  timelinesError: string | null;
   templates: EventTemplate[];
   timeBlockTemplates: TimeBlockTemplate[];
   /** Why the last template load failed; null when it loaded. */
@@ -83,7 +85,7 @@ export interface CalendarSidebarProps {
 export function CalendarSidebar(props: CalendarSidebarProps) {
   const {
     open, onToggle, syncBadge, loading = false,
-    timelines, templates, timeBlockTemplates, templatesError, occurrences,
+    timelines, timelinesError, templates, timeBlockTemplates, templatesError, occurrences,
     hiddenTimelineIds, activeFilters, eventCountByTimeline, filterCounts,
     onToggleTimeline, onToggleFilter, onNewTimeline, onEditTimeline, onRenameTimeline, onDeleteTimeline, onExportTimeline,
     onApplyTemplate, onDeleteTemplate, onNewTimeBlockTemplate, onSaveWeekAsTemplate, onManageTemplates, onApplyTimeBlockTemplate, onDeleteTimeBlockTemplate,
@@ -227,7 +229,8 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
                       <Skeleton width="62%" />
                     </div>
                   )}
-                  {!loading && timelines.length === 0 && (
+                  {!loading && timelinesError && <p className={styles.muted}>{timelinesError}</p>}
+                  {!loading && !timelinesError && timelines.length === 0 && (
                     <p className={styles.muted}>No timelines yet.</p>
                   )}
                 </div>
