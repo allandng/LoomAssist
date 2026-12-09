@@ -22,7 +22,7 @@ One file per screen. Each file says what the screen does, how a user reaches it,
 
 - `plans/screens.json` (order 1) reads only. Every screen runs in dark, light and high contrast at 1280x820. Layout-sensitive screens also run at 960x640 and 1600x900. Backend faults and cloud data are mocked with `routes`.
 - `plans/flows.json` (order 2) changes data in the run's temp database, in dark at 1280x820. It runs after the screens so a screen never sees a flow's leftovers.
-- A check's `ids` field names the punch-list items it proves. A check without ids is coverage: the screen renders, its text is readable, its controls are on screen.
+- A check's `ids` field names the punch-list items it proves. The list is [`../punch-list.md`](../punch-list.md). A check without ids is coverage: the screen renders, its text is readable, its controls are on screen.
 - Event names come from the seeded week, never from "today". `{{MON}}` to `{{SUN}}` are the dates of the Monday-to-Sunday week that holds the seed day.
 
 ## Ids per file
