@@ -1,0 +1,43 @@
+{
+  "about": "Proves run_matrix.py against mcp-server/tests/stub_api.py, whose seed is fixed: calendars 1 Personal and 2 Work, Dentist on 2026-12-10, Standup on Mon, Wed and Fri from 2026-12-07, task 20 Write report. The last two rows must come out FAIL and ERROR.",
+  "vars": { "NONE": "999999" },
+  "setup": [
+    { "tool": "list_calendars", "args": {}, "save": { "P": "calendars[name=Personal].id", "W": "calendars[name=Work].id" } },
+    { "tool": "search_events", "args": { "query": "Standup", "start": "{{MON}}", "end": "{{SUN}}" }, "save": { "STANDUP": "events.0.event_id" } }
+  ],
+  "rows": [
+    { "id": "list_calendars.all", "calls": [
+      { "tool": "list_calendars", "args": {}, "expect": [ { "isError": false }, { "path": "calendars", "count": 2 }, { "path": "calendars[name=Work].color", "equals": "#ef4444" } ] }
+    ] },
+    { "id": "list_events.week", "calls": [
+      { "tool": "list_events", "args": { "start": "{{MON}}", "end": "{{SUN}}" }, "expect": [
+        { "path": "events", "count": 3, "where": { "title": "Standup" } },
+        { "path": "events", "count": 1, "where": { "title": "/^Dent/", "date": "{{THU}}" } }
+      ] }
+    ] },
+    { "id": "create_event.created", "calls": [
+      { "tool": "create_event", "args": { "title": "Verify MCP {{RUN}}", "start": "{{SAT}}T18:00:00", "end": "{{SAT}}T19:00:00", "calendar_id": "{{P}}" }, "expect": [ { "path": "status", "equals": "created" } ], "save": { "E": "event.id" } },
+      { "tool": "get_event", "readback": true, "args": { "event_id": "{{E}}" }, "expect": [ { "path": "title", "equals": "Verify MCP {{RUN}}" }, { "path": "end", "equals": "{{SAT}}T19:00:00" } ] },
+      { "tool": "delete_event", "args": { "event_id": "{{E}}" }, "expect": [ { "path": "status", "equals": "deleted" } ] },
+      { "tool": "get_event", "readback": true, "args": { "event_id": "{{E}}" }, "expect": [ { "isError": true }, { "text": "No event with id {{E}}" } ] }
+    ] },
+    { "id": "cancel_occurrence.cancelled", "calls": [
+      { "tool": "cancel_occurrence", "args": { "event_id": "{{STANDUP}}", "date": "{{WED}}" }, "expect": [ { "path": "status", "equals": "cancelled" } ] },
+      { "tool": "list_events", "readback": true, "args": { "start": "{{WED}}", "end": "{{WED}}" }, "expect": [ { "path": "events", "count": 0, "where": { "title": "Standup" } } ] }
+    ] },
+    { "id": "complete_task.done", "calls": [
+      { "tool": "create_task", "args": { "title": "Verify MCP task {{RUN}}", "due_date": "{{FRI+7}}" }, "expect": [ { "path": "status", "equals": "created" } ], "save": { "T": "task.id" } },
+      { "tool": "complete_task", "args": { "task_id": "{{T}}" }, "expect": [ { "path": "task.completed", "equals": true } ] },
+      { "tool": "list_tasks", "readback": true, "args": { "status": "done" }, "expect": [ { "path": "tasks", "count": 1, "where": { "id": "{{T}}", "due_date": "{{FRI+7}}" } } ] }
+    ] },
+    { "id": "get_event.unknown", "calls": [
+      { "tool": "get_event", "args": { "event_id": "{{NONE}}" }, "expect": [ { "isError": true }, { "text": "No event with id {{NONE}}" } ] }
+    ] },
+    { "id": "list_calendars.must-fail", "calls": [
+      { "tool": "list_calendars", "args": {}, "expect": [ { "path": "calendars", "count": 3 }, { "path": "calendars.0.name", "equals": "Nobody" } ] }
+    ] },
+    { "id": "get_event.plan-error", "calls": [
+      { "tool": "get_event", "args": { "event_id": "{{NOT_SAVED}}" }, "expect": [ { "isError": false } ] }
+    ] }
+  ]
+}
