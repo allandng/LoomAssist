@@ -1,5 +1,6 @@
 import type { EventInput } from '@fullcalendar/core';
 import type { Event } from '../../types';
+import { hasChecklist } from '../../lib/eventUtils';
 
 /**
  * One date an event happens on. A one-off event has one occurrence; a recurring
@@ -86,7 +87,7 @@ export function keepThisWeek(inputs: EventInput[], now: Date): EventInput[] {
 export function filterCounts(events: Event[], occurrences: Occurrence[], now: Date): Record<'checklist' | 'recurring' | 'thisweek', number> {
   const range = weekRange(now);
   return {
-    checklist: events.filter(e => e.checklist && e.checklist !== '[]').length,
+    checklist: events.filter(hasChecklist).length,
     recurring: events.filter(e => e.is_recurring).length,
     thisweek: occurrences.filter(o => startsWithin(o.start, range)).length,
   };

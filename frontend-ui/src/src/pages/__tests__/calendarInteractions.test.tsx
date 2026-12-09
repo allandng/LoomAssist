@@ -48,6 +48,7 @@ import { UndoProvider } from '../../contexts/UndoContext';
 import { ModalProvider, useModal } from '../../contexts/ModalContext';
 import { DialogHost } from '../../components/ui';
 import { useShortcuts } from '../../hooks/useShortcuts';
+import { wireSprintPlanning } from '../../components/calendar/__tests__/fixtures';
 
 // jsdom has no layout. FullCalendar places time-grid background events and
 // the select mirror only after it measures the slots, so give every element a size.
@@ -537,6 +538,27 @@ describe('an event that changes while its element stays', () => {
 
     expect(pill()).toBe(el);
     expect(el).toHaveAccessibleName(`Design review, ${clock(at(9))} to ${clock(at(10))}, Office`);
+  });
+});
+
+describe('the Has checklist filter', () => {
+  it('shows the events its count counts, and an empty checklist is not one', async () => {
+    const planning = { ...wireSprintPlanning, start_time: `${day}T10:00:00`, end_time: `${day}T12:00:00` };
+    // What the editor saves for an event whose checklist was never filled in.
+    const empty = { ...planning, id: 3, title: 'Retro', start_time: `${day}T13:00:00`, end_time: `${day}T14:00:00`, checklist: '[]' };
+    localStorage.setItem('loom:panel:calendar', 'open');
+    try {
+      await openWeek([review, planning, empty]);
+      const filter = screen.getByRole('button', { name: /^Has checklist/ });
+      fireEvent.click(filter);
+      await settle();
+
+      const shown = [...document.querySelectorAll('[data-fc-id]')].map(el => el.getAttribute('aria-label')!.split(',')[0]);
+      expect(shown).toEqual(['Sprint Planning']);
+      expect(filter).toHaveTextContent(/1$/);
+    } finally {
+      localStorage.removeItem('loom:panel:calendar');
+    }
   });
 });
 

@@ -33,6 +33,11 @@ export function parseChecklist(raw: string | null | undefined): Array<{ text: st
   } catch { return []; }
 }
 
+/** The event has a checklist item. The "Has checklist" filter and its count both ask this. */
+export function hasChecklist(event: Event): boolean {
+  return parseChecklist(event.checklist).length > 0;
+}
+
 /** Parse comma-sep YYYY-MM-DD skipped_dates. */
 function parseSkipped(raw: string | null): Set<string> {
   return new Set(raw ? raw.split(',').filter(Boolean) : []);
@@ -196,7 +201,7 @@ export function buildFCEvents(
   return events
     .filter(ev => !hiddenIds.has(ev.calendar_id))
     .filter(ev => {
-      if (activeFilters.has('checklist') && !ev.checklist) return false;
+      if (activeFilters.has('checklist') && !hasChecklist(ev)) return false;
       if (activeFilters.has('recurring') && !ev.is_recurring) return false;
       return true;
     })
