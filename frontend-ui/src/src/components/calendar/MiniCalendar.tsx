@@ -2,7 +2,8 @@ import { useMemo, useState } from 'react';
 import styles from './MiniCalendar.module.css';
 import { IconButton, Icons } from '../ui';
 import { DEFAULT_TIMELINE_COLOR } from '../../lib/colors';
-import type { Event, Calendar } from '../../types';
+import type { Calendar } from '../../types';
+import { densityByDay, type Occurrence } from './occurrences';
 
 const MONTHS = [
   'January', 'February', 'March', 'April', 'May', 'June',
@@ -11,7 +12,8 @@ const MONTHS = [
 const DOW = ['S', 'M', 'T', 'W', 'T', 'F', 'S'];
 
 interface MiniCalendarProps {
-  events: Event[];
+  /** Visible occurrences: every date of a series gets its dot. */
+  occurrences: Occurrence[];
   timelines: Calendar[];
   /** The main view's current anchor date (drives which month is shown). */
   anchorDate: Date;
@@ -47,7 +49,7 @@ function monthCells(year: number, month: number): (Date | null)[] {
  * dominant timeline color.
  */
 export function MiniCalendar({
-  events, timelines, anchorDate, selectedDate, rangeStart, rangeEnd, onPick, onPickDay,
+  occurrences, timelines, anchorDate, selectedDate, rangeStart, rangeEnd, onPick, onPickDay,
 }: MiniCalendarProps) {
   // The displayed month is a plain year*12+month key so it survives the
   // anchorDate identity churn (a fresh Date arrives each datesSet). It follows
@@ -59,16 +61,7 @@ export function MiniCalendar({
   if (anchorKey !== prevAnchorKey) { setPrevAnchorKey(anchorKey); setCursorKey(anchorKey); }
   const cursor = new Date(Math.floor(cursorKey / 12), cursorKey % 12, 1);
 
-  const density = useMemo(() => {
-    const map = new Map<string, Record<number, number>>();
-    for (const ev of events) {
-      const ds = ev.start_time.slice(0, 10);
-      const byCal = map.get(ds) ?? {};
-      byCal[ev.calendar_id] = (byCal[ev.calendar_id] ?? 0) + 1;
-      map.set(ds, byCal);
-    }
-    return map;
-  }, [events]);
+  const density = useMemo(() => densityByDay(occurrences), [occurrences]);
 
   const colorFor = useMemo(() => {
     const m = new Map<number, string>();

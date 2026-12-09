@@ -4,7 +4,8 @@ import {
   Badge, Button, Checkbox, IconButton, Icon, Icons, Menu, Section, Select, prompt,
 } from '../ui';
 import { MiniCalendar } from './MiniCalendar';
-import type { Calendar, Event, EventTemplate, FreeSlot, TimeBlockTemplate } from '../../types';
+import type { Calendar, EventTemplate, FreeSlot, TimeBlockTemplate } from '../../types';
+import type { Occurrence } from './occurrences';
 
 const FILTERS = [
   { id: 'checklist', label: 'Has checklist', icon: Icons.tasks },
@@ -26,7 +27,8 @@ export interface CalendarSidebarProps {
   timelines: Calendar[];
   templates: EventTemplate[];
   timeBlockTemplates: TimeBlockTemplate[];
-  events: Event[];
+  /** Visible occurrences, for the mini calendar's dots. */
+  occurrences: Occurrence[];
   hiddenTimelineIds: Set<number>;
   activeFilters: Set<string>;
   eventCountByTimeline: Record<number, number>;
@@ -74,7 +76,7 @@ export interface CalendarSidebarProps {
 export function CalendarSidebar(props: CalendarSidebarProps) {
   const {
     open, onToggle, syncLabel, syncError,
-    timelines, templates, timeBlockTemplates, events,
+    timelines, templates, timeBlockTemplates, occurrences,
     hiddenTimelineIds, activeFilters, eventCountByTimeline, filterCounts,
     onToggleTimeline, onToggleFilter, onNewTimeline, onEditTimeline, onRenameTimeline, onDeleteTimeline, onExportTimeline,
     onApplyTemplate, onDeleteTemplate, onNewTimeBlockTemplate, onManageTemplates, onApplyTimeBlockTemplate, onDeleteTimeBlockTemplate,
@@ -147,7 +149,7 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
 
           <div className={styles.scroll}>
             <MiniCalendar
-              events={events}
+              occurrences={occurrences}
               timelines={timelines}
               anchorDate={miniAnchor}
               selectedDate={miniSelected}

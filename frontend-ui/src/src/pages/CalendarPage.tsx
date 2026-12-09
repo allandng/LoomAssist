@@ -27,6 +27,7 @@ import { DragShader, type DragState, type SelectRange } from '../components/cale
 import { QuickCreatePopover, type QuickCreateAnchor } from '../components/calendar/QuickCreatePopover';
 import { SelectionBar } from '../components/calendar/SelectionBar';
 import { TodayLineFreshness } from '../components/calendar/TodayLineFreshness';
+import { filterCounts as countFilters, keepThisWeek, localDay, occurrencesOf } from '../components/calendar/occurrences';
 import { useCalendarNav } from '../contexts/CalendarNavContext';
 import { useUndo } from '../contexts/UndoContext';
 import { useModal } from '../contexts/ModalContext';
@@ -36,7 +37,7 @@ import { useEventKeyNav } from '../hooks/useEventKeyNav';
 import { useEventEndPrompts, type EndedOccurrence } from '../hooks/useEventEndPrompts';
 import { useIsVisibleRef } from '../hooks/usePageVisibility';
 import { TakeawayToast } from '../components/calendar/TakeawayToast';
-import { buildFCEvents, parseChecklist, timelineColor } from '../lib/eventUtils';
+import { buildFCEvents, parseChecklist, timelineColor, toFCEvents } from '../lib/eventUtils';
 import { relativeTime } from '../lib/time';
 import {
   listEvents, createEvent, updateEvent, deleteEvent, clockEvent,
@@ -88,7 +89,6 @@ if (typeof window !== 'undefined') {
 }
 
 const pad2 = (n: number) => String(n).padStart(2, '0');
-const localYMD = (d: Date) => `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}`;
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
@@ -625,25 +625,26 @@ export function CalendarPage() {
   }, []);
 
   // ---- Computed FC events ----
-  const fcEvents = useMemo(
-    () => buildFCEvents(events, timelines, hiddenTimelineIds, activeFilters),
-    [events, timelines, hiddenTimelineIds, activeFilters],
+  // A series is one row; every count, dot and filter below works on its dates.
+  // "This week" is judged per date, so it filters after expansion.
+  const fcEvents = useMemo(() => {
+    const rowFilters = new Set(activeFilters);
+    rowFilters.delete('thisweek');
+    const inputs = buildFCEvents(events, timelines, hiddenTimelineIds, rowFilters);
+    return activeFilters.has('thisweek') ? keepThisWeek(inputs, new Date()) : inputs;
+  }, [events, timelines, hiddenTimelineIds, activeFilters]);
+  const visibleOccurrences = useMemo(() => occurrencesOf(fcEvents), [fcEvents]);
+  const allOccurrences = useMemo(
+    () => occurrencesOf(events.flatMap(e => toFCEvents(e, timelines))),
+    [events, timelines],
   );
 
   // Does the visible range hold any occurrence? Drives the empty-state overlay.
   const rangeHasEvents = useMemo(() => {
-    if (nav.view === 'Year') {
-      const y = String(yearCursor);
-      return fcEvents.some(o => typeof o.start === 'string' && o.start.startsWith(y));
-    }
+    if (nav.view === 'Year') return visibleOccurrences.some(o => o.start.getFullYear() === yearCursor);
     if (!miniRange) return true;
-    const s = miniRange.start.getTime();
-    const e = miniRange.end.getTime();
-    return fcEvents.some(o => {
-      const t = new Date(o.start as string).getTime();
-      return !isNaN(t) && t >= s && t < e;
-    });
-  }, [fcEvents, miniRange, nav.view, yearCursor]);
+    return visibleOccurrences.some(o => o.start >= miniRange.start && o.start < miniRange.end);
+  }, [visibleOccurrences, miniRange, nav.view, yearCursor]);
 
   // Keyboard event navigation + move-mode. Roving focus over the mounted
   // occurrences (fed by eventDidMount/eventWillUnmount below); selecting syncs
@@ -659,16 +660,7 @@ export function CalendarPage() {
   });
 
   // ---- Filter counts ----
-  const filterCounts = useMemo(() => {
-    const now = new Date();
-    const weekStart = new Date(now); weekStart.setDate(now.getDate() - now.getDay());
-    const weekEnd = new Date(weekStart); weekEnd.setDate(weekStart.getDate() + 7);
-    return {
-      checklist: events.filter(e => e.checklist && e.checklist !== '[]').length,
-      recurring: events.filter(e => e.is_recurring).length,
-      thisweek:  events.filter(e => { const s = new Date(e.start_time); return s >= weekStart && s < weekEnd; }).length,
-    };
-  }, [events]);
+  const filterCounts = useMemo(() => countFilters(events, allOccurrences, new Date()), [events, allOccurrences]);
 
   const eventCountByTimeline = useMemo(() => {
     const counts: Record<number, number> = {};
@@ -1039,7 +1031,7 @@ export function CalendarPage() {
   }, []);
 
   const buildQuickPayload = useCallback((title: string, calendarId: number, start: Date, end: Date, allDay: boolean): EventCreate => {
-    const dateStr = localYMD(start);
+    const dateStr = localDay(start);
     return {
       title,
       start_time: allDay ? `${dateStr}T00:00:00` : start.toISOString(),
@@ -1211,9 +1203,9 @@ export function CalendarPage() {
     const eightWeeksAgo = new Date(now.getTime() - 8 * 7 * 86_400_000);
     const buckets = new Map<string, { count: number; weekday: number; bin: number; sample: string }>();
 
-    for (const ev of events) {
-      const d = new Date(ev.start_time);
-      if (isNaN(d.getTime()) || d < eightWeeksAgo || d > now) continue;
+    // Every date of a series counts, so a slot a recurring event already fills is never suggested.
+    for (const { start: d, event: ev } of allOccurrences) {
+      if (d < eightWeeksAgo || d > now) continue;
       const wd  = d.getDay();
       const bin = Math.floor(d.getHours() / 2) * 2;
       const key = `${wd}:${bin}`;
@@ -1225,9 +1217,8 @@ export function CalendarPage() {
     // Find the next 7 days' usage — skip if a slot is already filled
     const upcoming = new Set<string>();
     const sevenDaysOut = new Date(now.getTime() + 7 * 86_400_000);
-    for (const ev of events) {
-      const d = new Date(ev.start_time);
-      if (isNaN(d.getTime()) || d < now || d > sevenDaysOut) continue;
+    for (const { start: d } of allOccurrences) {
+      if (d < now || d > sevenDaysOut) continue;
       upcoming.add(`${d.getDay()}:${Math.floor(d.getHours() / 2) * 2}`);
     }
 
@@ -1424,26 +1415,19 @@ export function CalendarPage() {
     const sunday = new Date(monday);
     sunday.setDate(monday.getDate() + 7);
 
-    const prefillBlocks: TimeBlockDef[] = events
-      .filter(e => {
-        const d = new Date(e.start_time);
-        return d >= monday && d < sunday && !e.is_all_day;
-      })
-      .map(e => {
-        const start = new Date(e.start_time);
-        const end   = new Date(e.end_time);
-        const dow   = ((start.getDay() + 6) % 7) + 1; // 1=Mon…7=Sun
-        return {
-          title:      e.title,
-          day_of_week: dow,
-          start_time: `${pad2(start.getHours())}:${pad2(start.getMinutes())}`,
-          end_time:   `${pad2(end.getHours())}:${pad2(end.getMinutes())}`,
-          calendar_id: e.calendar_id,
-        };
-      });
+    // Each visible date in the week, so a weekly class lands in the template too.
+    const prefillBlocks: TimeBlockDef[] = visibleOccurrences
+      .filter(o => o.start >= monday && o.start < sunday && !o.allDay && !o.event.is_all_day)
+      .map(({ event: e, start, end }) => ({
+        title:      e.title,
+        day_of_week: ((start.getDay() + 6) % 7) + 1, // 1=Mon…7=Sun
+        start_time: `${pad2(start.getHours())}:${pad2(start.getMinutes())}`,
+        end_time:   `${pad2(end.getHours())}:${pad2(end.getMinutes())}`,
+        calendar_id: e.calendar_id,
+      }));
 
     openTimeBlockTemplate(prefillBlocks);
-  }, [events, openTimeBlockTemplate]);
+  }, [visibleOccurrences, openTimeBlockTemplate]);
 
   // Apply stamps the template onto the week currently shown in the calendar
   // (Monday of the week containing FC's current date), after a confirm.
@@ -1454,7 +1438,7 @@ export function CalendarPage() {
     const monday = new Date(base);
     monday.setHours(0, 0, 0, 0);
     monday.setDate(base.getDate() - ((base.getDay() + 6) % 7));
-    const weekMondayDate = localYMD(monday);
+    const weekMondayDate = localDay(monday);
     const weekLabel = monday.toLocaleDateString([], { month: 'short', day: 'numeric' });
 
     const ok = await confirm({
@@ -1574,7 +1558,7 @@ export function CalendarPage() {
         timelines={timelines}
         templates={templates}
         timeBlockTemplates={timeBlockTemplates}
-        events={events}
+        occurrences={visibleOccurrences}
         hiddenTimelineIds={hiddenTimelineIds}
         activeFilters={activeFilters}
         eventCountByTimeline={eventCountByTimeline}
@@ -1621,16 +1605,13 @@ export function CalendarPage() {
 
         {nav.view === 'Year' && (
           <YearView
-            events={events}
+            occurrences={visibleOccurrences}
             timelines={timelines}
             year={yearCursor}
             onYearChange={setYearOverride}
             onDayClick={handleYearDayClick}
             onMonthClick={handleYearMonthClick}
-            onEventClick={(eid) => {
-              const ev = events.find(e => e.id === eid);
-              if (ev) openEventEditor(ev);
-            }}
+            onOccurrenceClick={o => openEventEditor(o.event, undefined, o.instanceDate)}
           />
         )}
 

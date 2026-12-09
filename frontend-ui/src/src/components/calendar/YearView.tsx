@@ -1,5 +1,6 @@
 import { useState, useRef, useCallback } from 'react';
-import type { Event, Calendar } from '../../types';
+import type { Calendar } from '../../types';
+import { densityByDay, type Occurrence } from './occurrences';
 import { DEFAULT_TIMELINE_COLOR } from '../../lib/colors';
 import { Segmented, TLDot } from '../ui';
 import styles from './YearView.module.css';
@@ -22,14 +23,15 @@ function monthDays(year: number, month: number): (number | null)[] {
 type YearMode = 'year' | 'semester';
 
 interface YearViewProps {
-  events: Event[];
+  /** Visible occurrences: every date of a series counts. */
+  occurrences: Occurrence[];
   /** The displayed year — owned by CalendarPage so the TopBar chevrons drive it. */
   year: number;
   onYearChange: (year: number) => void;
   onDayClick: (date: Date) => void;
   onMonthClick: (date: Date) => void;
   timelines?: Calendar[];
-  onEventClick?: (eventId: number) => void;
+  onOccurrenceClick?: (o: Occurrence) => void;
 }
 
 /**
@@ -37,7 +39,7 @@ interface YearViewProps {
  * via CalendarNavContext; here only the Year / Semester mode switch remains.
  * Scroll-wheel pages years; a month name opens Month view, a day opens Day view.
  */
-export function YearView({ events, year, onYearChange, onDayClick, onMonthClick, timelines = [], onEventClick }: YearViewProps) {
+export function YearView({ occurrences, year, onYearChange, onDayClick, onMonthClick, timelines = [], onOccurrenceClick }: YearViewProps) {
   const [mode, setMode] = useState<YearMode>('year');
   const today = new Date();
   const todayStr = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`;
@@ -49,15 +51,11 @@ export function YearView({ events, year, onYearChange, onDayClick, onMonthClick,
     wheelTimerRef.current = setTimeout(() => { wheelTimerRef.current = null; }, 200);
   }, [onYearChange, year]);
 
-  // Per-day density: event count + the dominant timeline's color, so each
+  // Per-day density: occurrence count + the dominant timeline's color, so each
   // mini month shows 1–3 density dots pre-navigation.
   const dayDensity = new Map<string, { count: number; byCal: Record<number, number> }>();
-  for (const ev of events) {
-    const ds = ev.start_time.slice(0, 10);
-    const info = dayDensity.get(ds) ?? { count: 0, byCal: {} };
-    info.count += 1;
-    info.byCal[ev.calendar_id] = (info.byCal[ev.calendar_id] ?? 0) + 1;
-    dayDensity.set(ds, info);
+  for (const [ds, byCal] of densityByDay(occurrences)) {
+    dayDensity.set(ds, { count: Object.values(byCal).reduce((a, b) => a + b, 0), byCal });
   }
 
   const dotColorFor = (byCal: Record<number, number>): string => {
@@ -87,9 +85,9 @@ export function YearView({ events, year, onYearChange, onDayClick, onMonthClick,
       {mode === 'semester' ? (
         <SemesterView
           year={year}
-          events={events}
+          occurrences={occurrences}
           timelines={timelines}
-          onEventClick={onEventClick}
+          onOccurrenceClick={onOccurrenceClick}
         />
       ) : (
         <div className={styles.grid}>
@@ -148,12 +146,12 @@ export function YearView({ events, year, onYearChange, onDayClick, onMonthClick,
 
 interface SemesterViewProps {
   year: number;
-  events: Event[];
+  occurrences: Occurrence[];
   timelines: Calendar[];
-  onEventClick?: (eventId: number) => void;
+  onOccurrenceClick?: (o: Occurrence) => void;
 }
 
-function SemesterView({ year, events, timelines, onEventClick }: SemesterViewProps) {
+function SemesterView({ year, occurrences, timelines, onOccurrenceClick }: SemesterViewProps) {
   const courseTimelines = timelines.filter(t => t.is_course && t.term_start && t.term_end);
 
   if (courseTimelines.length === 0) {
@@ -171,11 +169,8 @@ function SemesterView({ year, events, timelines, onEventClick }: SemesterViewPro
         const end   = new Date(tl.term_end!);
         const totalMs = end.getTime() - start.getTime();
         if (totalMs <= 0) return null;
-        const tlEvents = events.filter(ev => {
-          if (ev.calendar_id !== tl.id) return false;
-          const evDate = new Date(ev.start_time);
-          return evDate >= start && evDate <= end && evDate.getFullYear() === year;
-        });
+        const tlOccurrences = occurrences.filter(o =>
+          o.event.calendar_id === tl.id && o.start >= start && o.start <= end && o.start.getFullYear() === year);
 
         return (
           <div key={tl.id} className={styles.course}>
@@ -188,17 +183,16 @@ function SemesterView({ year, events, timelines, onEventClick }: SemesterViewPro
               </span>
             </div>
             <div className={styles.track}>
-              {tlEvents.map(ev => {
-                const evDate = new Date(ev.start_time);
-                const pct = ((evDate.getTime() - start.getTime()) / totalMs) * 100;
+              {tlOccurrences.map(o => {
+                const pct = ((o.start.getTime() - start.getTime()) / totalMs) * 100;
                 return (
                   <button
-                    key={ev.id}
+                    key={o.id}
                     type="button"
                     className={styles.tick}
-                    onClick={() => onEventClick?.(ev.id)}
-                    aria-label={`${ev.title}, ${evDate.toLocaleDateString()}`}
-                    title={`${ev.title} — ${evDate.toLocaleDateString()}`}
+                    onClick={() => onOccurrenceClick?.(o)}
+                    aria-label={`${o.event.title}, ${o.start.toLocaleDateString()}`}
+                    title={`${o.event.title} — ${o.start.toLocaleDateString()}`}
                     style={{ left: `${pct}%`, background: tl.color }}
                   />
                 );
