@@ -5,8 +5,10 @@ Writes are checked by reading the fake store, not the result text.
 
 from __future__ import annotations
 
+import time as time_module
 from datetime import date, datetime
 
+import anyio
 import pytest
 from mcp import Client
 from mcp.shared.exceptions import MCPError
@@ -385,6 +387,31 @@ class TestTasks:
 
     async def test_complete_unknown_task(self, client):
         assert "list_tasks" in await err(client, "complete_task", {"task_id": "404"})
+
+
+class SlowBackend(FakeBackend):
+    """Holds each read open long enough for a second call to arrive in between."""
+
+    def list_events(self):
+        events = super().list_events()
+        time_module.sleep(0.2)
+        return events
+
+
+class TestConcurrency:
+    async def test_two_identical_creates_in_flight_make_one_event(self):
+        store = SlowBackend()
+        store.add_calendar("1", "Personal")
+        results = []
+        async with Client(build_server(store, now=lambda: NOW)) as connected:
+            async def create():
+                results.append(await call(connected, "create_event", LUNCH_FRIDAY))
+
+            async with anyio.create_task_group() as group:
+                group.start_soon(create)
+                group.start_soon(create)
+        assert len(store.events) == 1
+        assert sorted(r.structured_content["status"] for r in results) == ["already_exists", "created"]
 
 
 class TestFailures:

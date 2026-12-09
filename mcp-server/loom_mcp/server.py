@@ -10,8 +10,9 @@ from __future__ import annotations
 
 import json
 import logging
+import threading
 from collections.abc import Callable
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
 from typing import Any
 
@@ -77,6 +78,8 @@ class ToolFailure(Exception):
 class Deps:
     backend: Backend
     now: Callable[[], datetime]
+    writing: threading.Lock = field(default_factory=threading.Lock)
+    """Writes check, then change. One at a time, so two calls in flight cannot both pass the check."""
 
 
 Outcome = tuple[str, BaseModel]
@@ -506,7 +509,12 @@ def _error(message: str) -> types.CallToolResult:
 
 def _run(spec: Spec, deps: Deps, arguments: dict[str, Any]) -> types.CallToolResult:
     try:
-        summary, result = spec.handler(deps, _parse(spec, arguments))
+        parsed = _parse(spec, arguments)
+        if spec.hints.read_only_hint:
+            summary, result = spec.handler(deps, parsed)
+        else:
+            with deps.writing:
+                summary, result = spec.handler(deps, parsed)
     except (ToolFailure, TimeInputError, ops.ChangeError, BackendError) as problem:
         return _error(str(problem))
     except Exception:
