@@ -1,0 +1,103 @@
+from datetime import date, datetime, timezone
+
+import pytest
+
+from loom_mcp import timeutil
+from loom_mcp.timeutil import TimeInputError
+
+
+def local_of(aware: datetime) -> datetime:
+    return aware.astimezone().replace(tzinfo=None)
+
+
+class TestParseInput:
+    def test_date_only_stays_a_date(self):
+        assert timeutil.parse_input("2026-12-11", "start") == date(2026, 12, 11)
+
+    def test_naive_timestamp_is_local_wall_clock(self):
+        assert timeutil.parse_input("2026-12-11T13:00:00", "start") == datetime(2026, 12, 11, 13, 0)
+
+    def test_minutes_without_seconds(self):
+        assert timeutil.parse_input("2026-12-11T13:05", "start") == datetime(2026, 12, 11, 13, 5)
+
+    def test_space_separator(self):
+        assert timeutil.parse_input("2026-12-11 13:05:30", "start") == datetime(2026, 12, 11, 13, 5, 30)
+
+    def test_fractional_seconds_are_dropped(self):
+        assert timeutil.parse_input("2026-12-11T13:05:30.987", "start") == datetime(2026, 12, 11, 13, 5, 30)
+
+    def test_utc_z_becomes_naive_local(self):
+        expected = local_of(datetime(2026, 12, 11, 13, 0, tzinfo=timezone.utc))
+        got = timeutil.parse_input("2026-12-11T13:00:00Z", "start")
+        assert got == expected
+        assert got.tzinfo is None
+
+    def test_offsets_naming_the_same_instant_agree(self):
+        a = timeutil.parse_input("2026-12-11T15:00:00+02:00", "start")
+        b = timeutil.parse_input("2026-12-11T13:00:00Z", "start")
+        assert a == b
+
+    @pytest.mark.parametrize("bad", [
+        "", "   ", "tomorrow", "13:00", "2026/12/11", "20261211", "2026-W50-1", "2026-13-01",
+        "2026-02-30", "2026-12-11T25:00", "1765400000", "2026-12-11T13:00:00 PST",
+    ])
+    def test_rejects_anything_else_with_a_valid_example(self, bad):
+        with pytest.raises(TimeInputError) as caught:
+            timeutil.parse_input(bad, "start")
+        message = str(caught.value)
+        assert message.startswith("start ")
+        assert "2026-12-11T13:00:00" in message
+
+
+class TestHelpers:
+    def test_window_start_of_a_date_is_midnight(self):
+        assert timeutil.window_start("2026-12-11", "start") == datetime(2026, 12, 11, 0, 0)
+
+    def test_window_end_of_a_date_covers_the_whole_day(self):
+        assert timeutil.window_end("2026-12-11", "end") == datetime(2026, 12, 12, 0, 0)
+
+    def test_window_end_of_a_timestamp_is_that_moment(self):
+        assert timeutil.window_end("2026-12-11T09:30:00", "end") == datetime(2026, 12, 11, 9, 30)
+
+    def test_timed_requires_a_time(self):
+        with pytest.raises(TimeInputError) as caught:
+            timeutil.timed("2026-12-11", "start")
+        assert "all_day" in str(caught.value)
+
+    def test_timed_accepts_a_timestamp(self):
+        assert timeutil.timed("2026-12-11T13:00:00", "start") == datetime(2026, 12, 11, 13, 0)
+
+    def test_day_of_a_timestamp_is_its_local_date(self):
+        assert timeutil.day("2026-12-11T23:30:00", "date") == date(2026, 12, 11)
+
+    def test_all_day_bounds_match_the_editor(self):
+        start, end = timeutil.all_day_bounds(date(2026, 12, 11), date(2026, 12, 12))
+        assert timeutil.format_local(start) == "2026-12-11T00:00:00"
+        assert timeutil.format_local(end) == "2026-12-12T23:59:59"
+
+
+class TestStored:
+    def test_naive_stored_value(self):
+        assert timeutil.parse_stored("2026-12-11T13:00:00") == datetime(2026, 12, 11, 13, 0)
+
+    def test_stored_z_value_from_a_ui_drag(self):
+        expected = local_of(datetime(2026, 12, 11, 13, 0, tzinfo=timezone.utc))
+        assert timeutil.parse_stored("2026-12-11T13:00:00.000Z") == expected
+
+    def test_stored_date_only(self):
+        assert timeutil.parse_stored("2026-12-11") == datetime(2026, 12, 11, 0, 0)
+
+    def test_stored_garbage_raises_value_error(self):
+        with pytest.raises(ValueError):
+            timeutil.parse_stored("not a time")
+
+
+class TestFormat:
+    def test_format_local_has_no_offset_and_no_fraction(self):
+        assert timeutil.format_local(datetime(2026, 12, 11, 13, 0, 0, 123456)) == "2026-12-11T13:00:00"
+
+    def test_describe_for_summaries(self):
+        assert timeutil.describe(datetime(2026, 12, 11, 13, 5)) == "2026-12-11 13:05"
+
+    def test_zone_label_names_an_offset(self):
+        assert "UTC" in timeutil.zone_label(datetime(2026, 12, 11, 13, 0))

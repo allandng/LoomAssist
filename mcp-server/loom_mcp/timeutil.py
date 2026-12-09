@@ -1,0 +1,101 @@
+"""Naive local time: the only time shape LoomAssist stores.
+
+Every stored start and end is `YYYY-MM-DDTHH:MM:SS` wall-clock time on this
+machine, with no `Z` and no offset. Input from a tool may be a date, a naive
+timestamp or an offset-aware one; all three become naive local here, before
+anything reaches the backend.
+"""
+
+from __future__ import annotations
+
+import re
+from datetime import date, datetime, time, timedelta
+
+EXAMPLE = "2026-12-11 or 2026-12-11T13:00:00"
+
+_SHAPE = re.compile(
+    r"\d{4}-\d{2}-\d{2}"
+    r"(?:[T ]\d{2}:\d{2}(?::\d{2}(?:\.\d{1,6})?)?(?:Z|[+-]\d{2}:?\d{2})?)?"
+)
+
+
+class TimeInputError(ValueError):
+    """A time argument the model can fix. The message names the argument."""
+
+
+def _to_local(moment: datetime) -> datetime:
+    if moment.tzinfo is not None:
+        moment = moment.astimezone().replace(tzinfo=None)
+    return moment.replace(microsecond=0)
+
+
+def parse_input(value: str, field: str) -> date | datetime:
+    """A date for date-only input, else a naive local datetime."""
+    text = value.strip()
+    problem = (f"{field} is not a date or time LoomAssist understands. Got {value!r}. "
+               f"Use local time like {EXAMPLE}.")
+    if not _SHAPE.fullmatch(text):
+        raise TimeInputError(problem)
+    try:
+        if len(text) == 10:
+            return date.fromisoformat(text)
+        return _to_local(datetime.fromisoformat(text))
+    except (ValueError, OverflowError):
+        raise TimeInputError(problem) from None
+
+
+def window_start(value: str, field: str) -> datetime:
+    parsed = parse_input(value, field)
+    return parsed if isinstance(parsed, datetime) else datetime.combine(parsed, time())
+
+
+def window_end(value: str, field: str) -> datetime:
+    """A date means the whole of that day, so the window ends at the next midnight."""
+    parsed = parse_input(value, field)
+    return parsed if isinstance(parsed, datetime) else datetime.combine(parsed + timedelta(days=1), time())
+
+
+def timed(value: str, field: str) -> datetime:
+    parsed = parse_input(value, field)
+    if not isinstance(parsed, datetime):
+        raise TimeInputError(f"{field} needs a time of day for a timed event. Got {value!r}. "
+                             f"Use 2026-12-11T13:00:00, or set all_day=true.")
+    return parsed
+
+
+def day(value: str, field: str) -> date:
+    parsed = parse_input(value, field)
+    return parsed.date() if isinstance(parsed, datetime) else parsed
+
+
+def all_day_bounds(first: date, last: date) -> tuple[datetime, datetime]:
+    """All-day events run from T00:00:00 on the first day to T23:59:59 on the last, as the editor stores them."""
+    return datetime.combine(first, time()), datetime.combine(last, time(23, 59, 59))
+
+
+def parse_stored(value: str) -> datetime:
+    """Parse a time the backend stored. Tolerates a `Z` or offset from older UI drags. Raises ValueError."""
+    text = value.strip()
+    if len(text) == 10:
+        return datetime.combine(date.fromisoformat(text), time())
+    try:
+        return _to_local(datetime.fromisoformat(text))
+    except OverflowError:
+        raise ValueError(f"time out of range: {value!r}") from None
+
+
+def format_local(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%dT%H:%M:%S")
+
+
+def describe(moment: datetime) -> str:
+    return moment.strftime("%Y-%m-%d %H:%M")
+
+
+def zone_label(now: datetime) -> str:
+    """The machine's zone name and UTC offset at `now`, e.g. `Pacific Standard Time (UTC-08:00)`."""
+    aware = now.astimezone()
+    offset = aware.utcoffset() or timedelta()
+    sign = "-" if offset < timedelta() else "+"
+    minutes = abs(int(offset.total_seconds())) // 60
+    return f"{aware.tzname()} (UTC{sign}{minutes // 60:02d}:{minutes % 60:02d})"
