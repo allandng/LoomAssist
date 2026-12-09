@@ -159,8 +159,8 @@ def _after(what: str) -> Iterator[None]:
 def _refuse_deleted(d: Deps, event_id: str) -> None:
     if event_id in d.deleted:
         raise ToolFailure(f"Event {event_id} was deleted by an earlier call. LoomAssist can give a deleted event's id "
-                          f"to a new event, so id {event_id} takes no changes until get_event, list_events or "
-                          f"search_events shows an event with that id again.")
+                          f"to a new event, so id {event_id} takes no changes until a tool result shows an event "
+                          f"with that id again. get_event, list_events or search_events can show it.")
 
 
 def _event_to_change(d: Deps, event_id: str) -> Event:
@@ -600,8 +600,8 @@ SPECS: tuple[Spec, ...] = (
          "repeating event is deleted only with entire_series=true, which removes every occurrence. Cannot be "
          "undone; the result carries the deleted event so it can be created again, and lists any tasks still "
          "pinned to it. LoomAssist can give a deleted id to a new event, so after a delete that id takes no changes "
-         "until get_event, list_events or search_events shows it again. Deleting an event that is already gone is "
-         "an error.",
+         "until a tool result shows an event with that id again, as get_event, list_events, search_events or a "
+         "create_event that returns it does. Deleting an event that is already gone is an error.",
          DeleteEventArgs, EventRemoval, _write(destructive=True, idempotent=False), delete_event,
          lambda s: EventRemoval(status="deleted", summary=s, event=None)),
     Spec("cancel_occurrence",
