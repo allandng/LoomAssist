@@ -113,7 +113,60 @@ cd ios-app && xcodebuild -project LoomAssist.xcodeproj -scheme LoomAssist \
   -destination 'platform=iOS Simulator,name=iPhone 17' build
 ```
 
-**Important:** Never run `pytest tests/` together — each test file patches the DB engine before importing `main`, and cross-file ordering causes conflicts. Always run one file at a time with `-v` (a shell loop over `tests/test_*.py` is the full-suite equivalent; 34 files / ~360 tests as of v3.0). Frontend baseline as of v3.0: `npm run lint` 0 errors, `npx tsc -b` clean, Vitest 16 files / 162 tests.
+**Important:** Never run `pytest tests/` together — each test file patches the DB engine before importing `main`, and cross-file ordering causes conflicts. Always run one file at a time with `-v` (a shell loop over `tests/test_*.py` is the full-suite equivalent; 38 files / 392 tests as of the v3 redesign branch). Frontend baseline on that branch: `npm run lint` 0 errors (1 warning, `components/ui/Menu.tsx`), `npx tsc -b` clean, Vitest 128 files / 850 tests. MCP server: `uv run pytest` 605 tests.
+
+## Verification Skills (drive the real app)
+
+Two project skills under `.claude/skills/` drive the app the way a user or an MCP client does. Both run against a seeded temp database through `LOOM_DB_PATH` and never open `backend-api/loom.sqlite3`.
+
+```bash
+# Desktop UI: starts backend (8000) + Vite (5173) on a temp DB, drives Chrome over CDP
+node .claude/skills/verify-loomassist/scripts/verify.mjs doctor
+node .claude/skills/verify-loomassist/scripts/verify.mjs up --seed-today 2026-12-09
+node .claude/skills/verify-loomassist/scripts/verify.mjs run                      # every screen and flow
+node .claude/skills/verify-loomassist/scripts/verify.mjs run --only calendar-week # one case
+node .claude/skills/verify-loomassist/scripts/verify.mjs down
+node .claude/skills/verify-loomassist/scripts/verify.mjs lint                     # plans only, no app
+
+# MCP server: needs `up --backend-only`, then speaks stdio to `python -m loom_mcp`
+python .claude/skills/verify-loomassist-mcp/scripts/mcp_probe.py --server $server check --call-tools
+python .claude/skills/verify-loomassist-mcp/scripts/tool_lint.py <tools.json>
+python .claude/skills/verify-loomassist-mcp/scripts/run_matrix.py --era modern
+```
+
+- Cases live in `.claude/skills/verify-loomassist/plans/screens.json` and `flows.json`. Each check carries the punch-list ids it proves (`.claude/skills/verify-loomassist/punch-list.md`). When a screen changes, change its case in the same commit.
+- The stack uses ports 8000 and 5173 with `strictPort`, because the backend's CORS list allows only `http://localhost:5173`. Stop your own dev servers first.
+- Exit code 0 is a pass, 1 a failed check, 2 a usage error. Evidence (screenshots, `report.json`, logs) lands under `%TEMP%\loom-verify\`.
+- The runner types each printable ASCII character as its US-keyboard key (`scripts/lib/driver.mjs`, `US_KEYS`), and scrolls a covered click target into the middle of its scroll box once before it fails the click.
+- The skill's own unit tests: `node --test ".claude/skills/verify-loomassist/test/*.test.mjs"`. They launch headless Chrome; run one file at a time if a run hangs under load.
+
+## MCP Server (`mcp-server/`)
+
+A stdio MCP server that lets Claude read and edit the calendar. It is a thin adapter over the HTTP API on `127.0.0.1:8000`: it never opens SQLite and adds no backend routes. It is off unless a client registers it (`.mcp.json` registers it for Claude Code; `mcp-server/README.md` has the Claude Desktop block). What the tools return is sent to Claude.
+
+```bash
+cd mcp-server && uv run pytest          # whole suite in one command is fine here (no DB engine patching)
+uv run --directory mcp-server python -m loom_mcp   # what a client launches
+```
+
+| Module | Owns |
+|---|---|
+| `loom_mcp/backend.py` | `HttpBackend`, the **only** module that talks to the API. A move to another store replaces this one class |
+| `loom_mcp/server.py` | The 12 tools and their argument validation |
+| `loom_mcp/calendar_ops.py` | Pure logic: search, free-time math, idempotent create, conflict report |
+| `loom_mcp/recurrence.py` | Port of `lib/eventUtils.ts:toFCEvents` expansion. Divergence from the frontend is a bug |
+| `loom_mcp/timeutil.py` | Naive-local timestamp parsing. Offset or `Z` input is converted to local before it is sent |
+| `loom_mcp/locking.py` | A cross-process lock file, keyed by the API port, so MCP writes run one at a time |
+| `loom_mcp/models.py` | The typed tool results (`Event`, `Occurrence`, `EventWrite`, `EventRemoval`, …) that become each tool's output schema |
+| `loom_mcp/transport.py` | Wraps the SDK's stdio read stream so a request the server cannot read gets a JSON-RPC error instead of silence. It leans on SDK internals; recheck it on an SDK upgrade |
+| `loom_mcp/__main__.py` | Settings and startup. A bad setting stops the server with exit code 2 |
+
+Tools: `list_calendars`, `list_events`, `search_events`, `get_event`, `find_free_time`, `list_tasks`, `create_event`, `update_event`, `delete_event`, `cancel_occurrence`, `create_task`, `complete_task`. Writes take the UI's validation path: `POST /events/check-conflicts` first, then the same `POST`/`PUT` the frontend uses. `update_event` reads the row and sends it back whole with the changed fields, because `PUT /events/{id}` replaces the row.
+
+- Settings (environment): `LOOM_API_URL` (default `http://127.0.0.1:8000`, loopback addresses only), `LOOM_MCP_TIMEOUT` (seconds, default 10, at most 3600) and `LOOM_MCP_LOG` (level, default `WARNING`; logs go to stderr, never stdout).
+- SQLite hands a deleted event's id to the next event. After `delete_event`, the server refuses changes to that id until one of its own tool results shows an event with that id again (`server.py:_events_in`), so a repeated call cannot land on a different event.
+- A change that outlives its wait answers that it may still be applied and tells Claude to read before calling again; the write lock stays held until the change finishes. A change that was made but could not be read back answers as made, with what could not be read.
+- The server reads the computer's time zone, not a `TZ` variable (Windows would read `TZ` in place of the system zone).
 
 ## Backend Architecture
 
@@ -708,7 +761,7 @@ Distinct from `/sync/*` (v2.2 provider sync) and `/auth/*` (Supabase identity �
 
 **Layout grammar (v3.0)** — `components/shell/Sidebar.tsx` (labeled groups Plan / Do / Learn, collapses to a rail; state `loom:sidebar:collapsed`) + `components/shared/TopBar.tsx` (calendar routes: date-title button → JumpToDate, Today/chevrons, `Segmented` view switcher; every other route: page title) + page content. Pages with their own left panel (Calendar, Tasks, Focus, Courses, Settings) render `<Page bare>` with a `--panel-w` aside persisted under `loom:panel:<page>`; `B` toggles the sidebar and dispatches `loom-panel-toggle` for the page panel. Editors open as right-side sheets (`<ModalShell variant="sheet">`), not centered modals.
 
-**Window events (v3.0)** — `loom-panel-toggle` (`detail.page?`), `loom-inbox-changed` (refresh the sidebar badge), `loom-open-inbox` (cancelable; App claims it and opens the capture panel), `loom-export-ics` (`detail.timelineId?`), `loom-focus-changed`, `loom-theme-changed`, plus the calendar ones (`loom-jump-date`, `loom-delete-selected`, `loom-snooze-selected`, `loom-event-nav`, `loom-event-edit`). Focus/Tasks localStorage: `loom:tasks:groupBy`, `loom:tasks:view`, `loom:focus:activeTaskId`, `loom:focus:pinned`, `loom:focus:doneAt`, `loom:focus:sessions`, `loom:focus:pomodoro`.
+**Window events (v3.0)** — `loom-panel-toggle` (`detail.page?`), `loom-inbox-changed` (refresh the sidebar badge), `loom-open-inbox` (cancelable; App claims it and opens the capture panel), `loom-export-ics` (`detail.timelineId?`), `loom-focus-changed`, `loom-theme-changed`, plus the calendar ones (`loom-jump-date`, `loom-delete-selected`, `loom-snooze-selected`, `loom-event-nav`, `loom-event-edit`). Focus/Tasks localStorage: `loom:tasks:groupBy`, `loom:tasks:view`, `loom:focus:view` (list or board; list is the default), `loom:focus:activeTaskId`, `loom:focus:activeTaskNote`, `loom:focus:pinned`, `loom:focus:doneAt`, `loom:focus:sessions`, `loom:focus:pomodoro` (settings), `loom:focus:timer` (running countdown). Last-used timeline pickers: `loom:autopilot:timeline`, `loom:inbox:timeline`. The unsaved journal draft is in sessionStorage under `loom:journal:draft`.
 
 **Visibility-aware polling (v2.4):** Polling intervals (`setInterval` callbacks that call `setState`) must early-return when `document.hidden`. Use `useIsVisibleRef()` from [hooks/usePageVisibility.ts](frontend-ui/src/src/hooks/usePageVisibility.ts). Currently applied at TodayLineFreshness (30s freshness label), PomodoroPanel (1s wall-clock display), CalendarPage (30s sync-label refresh). **Do not gate active timers** (Pomodoro countdown, recording auto-stop) — those must keep advancing in the background. SyncContext's `onFocus` handler is debounced + in-flight-guarded for the same reason: rapid tab-out/tab-in flicker used to stack pending `runAllSync` calls.
 
@@ -719,7 +772,7 @@ Distinct from `/sync/*` (v2.2 provider sync) and `/auth/*` (Supabase identity �
 - `/settings/account` → `<AccountSettingsPage/>`.
 - `/settings/connections` → `<ConnectionsSettingsPage/>`.
 - `/settings/connections/:id` → `<ConnectionDetailPage/>`.
-- `/settings#appearance|keybindings|data|lan-sync` — flat Settings with anchor scroll-to.
+- `/settings#appearance|keybindings|data|lan-sync` — flat Settings with anchor scroll-to. A section's element id is `settings-<name>`, never the bare hash (`components/settings/settingsHash.ts`): an element whose id equals the hash makes the browser scroll the whole document on a fresh load and hides the top bar.
 
 The `pathRoot` lookup in `Shell` strips sub-routes (`/calendar/sync-review` → `/calendar`) so the destination context (drawer highlight + sidebar content) stays correct.
 
@@ -749,17 +802,35 @@ For multipart or binary responses (backup export, journal audio), use raw `fetch
 3. Register it in `ModalRoot.tsx`
 4. Wrap the component in `<ModalShell>` and `<ModalFooter>` from `./ModalShell`. `ModalShell` takes `variant='dialog'|'sheet'` and `size='sm'|'md'|'lg'|'xl'` (400/520/680/880); sheets slide in from the right at `--sheet-w` and keep the same focus trap, escape stack, invoker restore and discard bar. Every modal (including the connections ones) renders through it — there is no second shell.
 
-Current modal names: `event-editor` (sheet), `timeline-editor` (sheet), `subscribe-drawer` (sheet), `template-manager` (v3.0 — apply/delete saved event templates), `availability`, `availability-response`, `ics-import`, `syllabus`, `weekly-review`, `study-block`, `time-block-template`, `autopilot-review`, `sync-merge`, `provider-picker`, `caldav-credentials`, `missed-events`.
+Current modal names: `event-editor` (sheet), `timeline-editor` (sheet), `subscribe-drawer` (sheet), `template-manager` (v3.0 — apply, create, edit and delete saved event templates), `availability`, `availability-response`, `ics-import`, `syllabus`, `weekly-review`, `study-block`, `time-block-template`, `autopilot-review`, `sync-merge`, `provider-picker`, `caldav-credentials`, `missed-events`.
 
 **Notification system** — non-React pub/sub in `store/notifications.tsx`. Call `addNotification({ type, title, message, autoRemoveMs?, collapseKey? })` from anywhere — no hook needed. Types: `info` | `success` | `warning` | `error` | `progress`. Actionable notifications accept `actionLabel` + `actionFn`. Pass `collapseKey` (e.g. the connection's display name) to coalesce noisy sources — three or more sharing a key collapse into a single summary row. **v3.0 toasts:** `components/shell/Toaster.tsx` renders transient notifications bottom-right (rule in `isToast()`: has `autoRemoveMs`, has an undo/action, or is `success`/`error`); hover pauses the timer; the bell panel (`NotifPanel`, a `Popover` under the bell) keeps history. Ambient notifications still auto-remove.
 
-**Undo system** — `useUndo().push({ label, undo, redo })` where both functions are `async () => void`. Trim any existing redoable future entries when pushing. Wired to Cmd+Z / Shift+Z globally.
+**Undo system** — `useUndo().push({ label, undo, redo })` where both functions are `async () => void`. Trim any existing redoable future entries when pushing. Wired to Cmd+Z / Shift+Z globally. `contexts/UndoContext.tsx` keeps the stack in a ref and runs `push`, `undo` and `redo` through one queue, so each step sees the stack as it is when it runs and a fast double Ctrl+Z never runs one entry twice. The three functions keep one identity for the life of the provider. An undo or redo step that writes must also reload what it changed: the event editor wraps every entry it pushes so `onSaved()` runs after the write. A redo that creates a row gets a new id, so the matching undo must delete the live id, not the first one (`TimelineEditorModal.tsx`).
+
+**Keyboard shortcuts** — `hooks/useShortcuts.ts` registers shell and page shortcuts on the window. A shortcut is skipped when the focused control uses its key (every key in a text field, Space on a checkbox, Enter and Space on a button, an arrow that the view switcher's own handler cancelled) or while any `[aria-modal="true"]` surface is open. `force: true` bypasses both guards (Ctrl+Z, Ctrl+K). The command palette is the exception to "force runs everywhere": `App.tsx:openPalette` opens it only when no modal surface is open, so it never sits over a sheet or a confirm. Every modal surface must set `aria-modal="true"`, or page shortcuts act behind it. A page with a left panel listens for `loom-panel-toggle` and never binds `B` itself: a second binding toggles the panel twice.
+
+**Stacked modal layers** — a sheet and a confirm opened over it are both modal. `components/ui/modalLayers.ts` holds the open layers (`pushModalLayer`, `isTopModalLayer`); only the newest one moves focus on Tab. `ModalShell` and the `confirm()` / `prompt()` dialog register there. A sheet's root carries `data-sheet`, and `Toaster.module.css` moves the toast stack beside an open sheet so a toast never covers the sheet's footer buttons.
 
 **App destinations** — the `Destination` type is exported from `components/shell/Sidebar.tsx` (re-exported by `components/shared/index.ts`; `AppDrawer` is gone). Current destinations: `home`, `calendar`, `tasks`, `focus`, `inbox`, `courses`, `journal`, `settings`. Sub-routes (Sync Review under Calendar; Account / Connections / Connection Detail under Settings) don't change the sidebar geometry; the path-root lookup keeps the destination context unchanged, and `TopBar` has a title for every destination plus `sync-review`.
 
 **Voice intent flow** — `App.tsx:handleMic()` records via `MediaRecorder`, calls `transcribeAudio()`, then iterates `execution_results`. Non-create intents (`move_event`, `cancel_event`, `resize_event`) that return `status: "pending_confirm"` trigger actionable notification toasts. Confirmed intents call `applyVoiceIntent()` then reload the calendar via `setReloadKey`.
 
 **Semantic search** — toggled by `semanticEnabled` state in `App.tsx` (the sparkles `IconButton` next to the search field). When on, `TopBar`'s search routes queries to `/search/semantic`; results render in `components/topbar/SearchDropdown.tsx` under the input with similarity percentages.
+
+**Editing one date of a repeating event (v3.0)** — a repeating event is one row, so every change to it goes through one path. `pages/CalendarPage.tsx:changeOccurrence` serves drag, resize and keyboard move: `pickScope` asks "this date or every date" through `components/calendar/useScopeDialog.tsx` (`ScopeDialog`, an `alertdialog` with Cancel / All events / This event), then a pure planner in `components/calendar/recurrenceEdit.ts` returns a list of `EventOp`s, and `components/calendar/eventOps.ts:applyOps` runs them as one undo step. "This event" adds the date to `skipped_dates` and creates a one-off copy (`detachOccurrence`). "All events" shifts the series by the same delta (`shiftSeries`), and is refused when a date would cross into another day. Delete, snooze and duplicate use the same planners (`planDelete`, `planSnooze`, `planDuplicate`). Keep new edit paths on the planners: do not `updateEvent` a repeating row from a handler. `components/calendar/occurrences.ts` turns expanded FullCalendar inputs into `Occurrence`s and feeds every count, dot and filter (`filterCounts`, `densityByDay`, `keepThisWeek`). Selection is keyed by occurrence id (`selection.ts`), so one click selects one date, not the series.
+
+**Placeholder events** — FullCalendar renders events that are not LoomAssist rows: the `selectMirror` placeholder during a slot drag and the keyboard-move phantom. Their `extendedProps` are empty. No render hook (`eventContent`, `eventDidMount`, `eventClassNames`) may assume `extendedProps.event` exists. Read the row through `rowOf(event)` in `pages/CalendarPage.tsx`, which returns `undefined` for a placeholder; `eventContent` returns `true` for one so FullCalendar draws its plain block.
+
+**Stable calendar options** — every prop passed to `<FullCalendar>` must keep its identity across re-renders. FullCalendar compares its option context at drag start and at drop. If an option changed in between, it treats the drop as coming from another calendar and never fires `eventDrop`, so the move is drawn but not saved. Constants live at module scope (`FC_PLUGINS`, `FC_BUTTON_HINTS`); handlers go through `hooks/useStableHandler.ts`, which returns one function for the life of the component and calls the latest closure. `pages/__tests__/calendarInteractions.test.tsx` fails when an option changes identity.
+
+**Event elements outlive their data** — FullCalendar keeps an event's element mounted through an in-place move and a data reload, so `eventDidMount` runs once per element. Read anything that depends on an event's current title, times or timeline from FullCalendar when it is used, not at mount: `eventLabel()` in `pages/CalendarPage.tsx` writes the `aria-label` at mount and again from the stable `eventsSet` handler, and `hooks/useEventKeyNav.ts` keeps only elements in its registry and reads the row and times through `getEventById`.
+
+**Event fields can be null** — `GET /events/` sends `null` for a string field that was never set (`skipped_dates`, `per_day_times`, `recurrence_days`, `checklist`, …), and `types.ts` declares those fields `string | null` on `Event` and `EventTemplate`. Handle null at each reader. Tests that plan a change to an event use the wire-shaped rows in `components/calendar/__tests__/fixtures.ts` (`wireStandup`, `wireSprintPlanning`).
+
+**Render errors** — `components/shell/ErrorBoundary.tsx` is mounted twice in `App.tsx`: around the shell's routes (`scope="page"`, reset on a path change, so the sidebar and top bar stay usable) and around the whole app (`scope="app"`). It logs through `lib/logger` and offers Reload. An error inside a modal reaches the app-level boundary.
+
+**Shared helpers (v3.0)** — `lib/serviceError.ts:serviceError(failed, err)` turns a failed request into one sentence that says what failed and whether the local service is unreachable; use it for every user-facing request error. `components/shell/useFocusTrap.ts` is the focus trap for anything that is not a `ModalShell`. `components/shell/LocalAvatar.tsx` is the person-glyph avatar for local mode (sidebar and top bar). `Menu` (`components/ui/Menu.tsx`) paints at `--z-modal`, above sheets, so a menu opened inside a sheet is never hidden behind it.
 
 **DragShader** — `components/calendar/DragShader.tsx` injects a `<style>` tag that tints `.fc-event-mirror` and `.fc-highlight` based on whether the dragged slot overlaps existing events (red = conflict, green = free). v2.2 adds a second mode keyed off `selectRange` for drag-to-create: overlapping selections render with a 2px `--warning` left edge.
 
@@ -791,13 +862,15 @@ Current modal names: `event-editor` (sheet), `timeline-editor` (sheet), `subscri
 
 **Year view** — custom React component at `components/calendar/YearView.tsx`. Not rendered by FullCalendar. Scroll-wheel on the root div navigates years.
 
-**DensityHeatmap** — shared component at `components/shared/DensityHeatmap.tsx`. Used on the Task Board sidebar.
+**DensityHeatmap** — shared component at `components/shared/DensityHeatmap.tsx`. Used on the Home page only (`HomePage` and `EnergyMappingWidget`). The Task Board panel no longer has one.
 
-**Calendar sidebar filters** — collapsible via chevron toggle (`filtersOpen` state). Default open.
+**Calendar sidebar filters** — collapsible via chevron toggle (`filtersOpen` state). Default open. A filter and its count use one rule: `lib/eventUtils.ts:hasChecklist` decides "Has checklist" for both `buildFCEvents` and `occurrences.ts:filterCounts`.
+
+**Calendar loads settle one list at a time** — `CalendarPage.tsx:loadAll` uses `Promise.allSettled` over events, timelines, templates and time-block templates. The grid waits on events only. A list that fails leaves the others on screen, and the panel says which one is missing in `serviceError` words ("Timelines did not load. …"). "No timelines yet." shows only when timelines loaded and are empty.
 
 **Scroll-wheel navigation** — `CalendarPage.tsx`: Ctrl/Cmd+scroll zooms granularity; plain scroll on `dayGridMonth`/`listWeek` navigates periods. Time-grid views let native scrolling pass through.
 
-**Pomodoro ↔ Tray** — `components/focus/PomodoroPanel.tsx` emits a Tauri event `pomodoro-state-change` on phase transitions via a dynamic `import('@tauri-apps/api/event')` wrapped in try/catch (so the browser preview keeps working); the Rust tray listener updates the menu item label. Session state lives in `components/focus/focusStore.ts` (localStorage ledger that also feeds the Home "Focus this week" tile).
+**Pomodoro ↔ Tray** — `components/focus/PomodoroPanel.tsx` emits a Tauri event `pomodoro-state-change` on phase transitions via a dynamic `import('@tauri-apps/api/event')` wrapped in try/catch (so the browser preview keeps working); the Rust tray listener updates the menu item label. Session state lives in `components/focus/focusStore.ts` (localStorage ledger that also feeds the Home "Focus this week" tile). The countdown itself lives in `components/focus/pomodoroTimer.ts`, a module-level store (`getTimer`, `useTimer`, `toggleTimer`, `resetTimer`, `switchTimerMode`, `secondsLeft`) persisted under `loom:focus:timer` as an end timestamp, so the timer keeps running when the Focus page unmounts and survives a reload. `PomodoroPanel` only renders it.
 
 **Tauri commands (v2.2)** — `src-tauri/src/lib.rs` registers three new commands via the `keyring` crate:
 - `keychain_set(slot, value)` / `keychain_get(slot)` / `keychain_delete(slot)` — all scoped to service `com.loomassist` so iCloud / Google tokens live alongside other LoomAssist secrets and survive backend restarts. The `keyring` crate is built with the `windows-native`, `apple-native` and `sync-secret-service` features (v3.0) so it is a real store on every OS, and `services/sync/keychain_bridge.py` reads the same slots through the Python `keyring` package. Other v3.0 Tauri changes: `speak_briefing` uses PowerShell SAPI on Windows / `say` on macOS / `spd-say` or `espeak` on Linux; panic logs go to Tauri's `app_log_dir()`; the tray parses naive event times as local; `productName` / window title are "LoomAssist" (1280×820, min 960×640).
