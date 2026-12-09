@@ -43,13 +43,15 @@
   gap: 1px;
 }
 
+/* Rows are a small control tall, not square, so the panel below the month
+   (timelines, filters, templates) fits a 1280 x 820 window. */
 .blank {
-  aspect-ratio: 1;
+  height: var(--control-h-sm);
 }
 
 .day {
   position: relative;
-  aspect-ratio: 1;
+  height: var(--control-h-sm);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -57,7 +59,8 @@
   background: transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  padding: 0;
+  /* Lifts the number and its disc above the event dot. */
+  padding: 0 0 var(--space-2);
   color: var(--text-muted);
   transition: background var(--motion-fast) var(--ease-standard);
 }
@@ -71,36 +74,41 @@
   outline-offset: -1px;
 }
 
-/* Visible-range band (week / day views). */
+/* Visible-range band (week / day views): a neutral row, like any current row. */
 .banded {
-  background: var(--accent-softer);
+  background: var(--bg-active);
   border-radius: 0;
 }
 
 .banded:hover {
-  background: var(--accent-soft);
+  background: linear-gradient(var(--bg-hover), var(--bg-hover)), var(--bg-active);
 }
 
 .num {
   position: relative;
   z-index: 1;
+  font-family: var(--font-numeric);
   font-size: var(--text-xs);
   line-height: 1;
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Disc behind the number: ring for today, fill for the selected day. */
+/* Disc behind the number. Today is the accent, as in the grid's day
+   headers: a ring, or a fill when today is also the selected day. Any other
+   selected day is an ink disc. */
 .today::before,
 .selected::before {
   content: '';
   position: absolute;
-  width: calc(var(--space-6) - var(--space-1));
-  height: calc(var(--space-6) - var(--space-1));
+  top: var(--space-1);
+  box-sizing: border-box;
+  width: calc(var(--space-6) - var(--space-2));
+  height: calc(var(--space-6) - var(--space-2));
   border-radius: var(--radius-full);
 }
 
 .today::before {
-  box-shadow: inset 0 0 0 1.5px var(--accent);
+  border: 1px solid var(--accent);
 }
 
 .today .num {
@@ -109,13 +117,21 @@
 }
 
 .selected::before {
-  background: var(--accent);
-  box-shadow: none;
+  background: var(--text-main);
+  border: none;
 }
 
 .selected .num {
-  color: var(--text-on-accent);
+  color: var(--bg-main);
   font-weight: 600;
+}
+
+.today.selected::before {
+  background: var(--accent);
+}
+
+.today.selected .num {
+  color: var(--text-on-accent);
 }
 
 .dot {
@@ -127,8 +143,4 @@
   height: var(--space-2);
   border-radius: var(--radius-full);
   z-index: 1;
-}
-
-.selected .dot {
-  background: var(--text-on-accent) !important;
 }
