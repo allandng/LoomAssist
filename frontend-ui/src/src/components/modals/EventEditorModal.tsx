@@ -681,7 +681,12 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const doDeleteAll = useCallback(async () => {
     if (!event) return;
     const snapshot = { ...event };
-    await deleteEvent(event.id);
+    try {
+      await deleteEvent(event.id);
+    } catch {
+      addNotification({ type: 'error', title: 'Could not delete the event' });
+      return;
+    }
     pushUndo({
       label: `Delete "${event.title}"`,
       undo: async () => { const { id: _id, ...p } = snapshot; await createEvent(p); },
@@ -689,12 +694,17 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     });
     onSaved();
     close();
-  }, [event, pushUndo, onSaved, close]);
+  }, [event, pushUndo, onSaved, close, addNotification]);
 
   // Delete an occurrence of a recurring series = append it to skipped_dates.
   const doDeleteOccurrence = useCallback(async () => {
     if (!event || !instanceDate) return;
-    await skipEventDate(event.id, { date: instanceDate });
+    try {
+      await skipEventDate(event.id, { date: instanceDate });
+    } catch {
+      addNotification({ type: 'error', title: 'Could not delete this date' });
+      return;
+    }
     pushUndo({
       // Restore via the dedicated unskip route — a partial `{ skipped_dates }`
       // PUT would 422 against EventBase (required title/start/end/calendar_id).
@@ -704,7 +714,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     });
     onSaved();
     close();
-  }, [event, instanceDate, pushUndo, onSaved, close]);
+  }, [event, instanceDate, pushUndo, onSaved, close, addNotification]);
 
   const handleDelete = useCallback(async () => {
     if (!event) return;
@@ -732,7 +742,12 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     if (!event) return;
     const previous = missedAt;
     const next = previous ? null : new Date().toISOString();
-    await updateEvent(event.id, buildPayload({ missedAt: next }));
+    try {
+      await updateEvent(event.id, buildPayload({ missedAt: next }));
+    } catch {
+      addNotification({ type: 'error', title: previous ? 'Could not unmark the event' : 'Could not mark the event as missed' });
+      return;
+    }
     setMissedAt(next);
     pushUndo({
       label: previous ? `Unmark "${event.title}"` : `Mark "${event.title}" as missed`,
@@ -741,24 +756,40 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     });
     onSaved();
     close();
-  }, [event, missedAt, buildPayload, pushUndo, onSaved, close]);
+  }, [event, missedAt, buildPayload, pushUndo, onSaved, close, addNotification]);
 
   const handleSkipDate = useCallback(async () => {
     if (!event || !instanceDate) return;
-    await skipEventDate(event.id, { date: instanceDate });
+    try {
+      await skipEventDate(event.id, { date: instanceDate });
+    } catch {
+      addNotification({ type: 'error', title: 'Could not skip this date' });
+      return;
+    }
     onSaved();
     close();
-  }, [event, instanceDate, onSaved, close]);
+  }, [event, instanceDate, onSaved, close, addNotification]);
 
   const handleAddToTaskBoard = useCallback(async () => {
     if (!event) return;
     if (isOnTaskBoard && taskId !== null) {
-      await deleteTask(taskId);
+      try {
+        await deleteTask(taskId);
+      } catch {
+        addNotification({ type: 'error', title: 'Could not remove from the task board' });
+        return;
+      }
       setIsOnTaskBoard(false);
       setTaskId(null);
       addNotification({ type: 'info', title: 'Removed from task board', autoRemoveMs: 2500 });
     } else {
-      const t = await createTask({ event_id: event.id, is_complete: false, note: '', status: 'backlog', priority: 'med', due_date: '' });
+      let t;
+      try {
+        t = await createTask({ event_id: event.id, is_complete: false, note: '', status: 'backlog', priority: 'med', due_date: '' });
+      } catch {
+        addNotification({ type: 'error', title: 'Could not add to the task board' });
+        return;
+      }
       setIsOnTaskBoard(true);
       setTaskId(t.id);
       addNotification({ type: 'success', title: 'Added to task board', autoRemoveMs: 2500 });
