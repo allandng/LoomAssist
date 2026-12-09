@@ -65,6 +65,7 @@ export function UpNextWidget({ events, timelines, loading }: UpNextWidgetProps) 
               title="Nothing scheduled"
               description="The next seven days are clear. Add an event to plan ahead."
               action={{ label: 'New event', kbd: 'N', onClick: () => openEventEditor() }}
+              actionVariant="secondary"
             />
           </div>
         ) : (

@@ -80,6 +80,7 @@ export function GradeWidget() {
             title="No courses yet"
             description="Add a course and log assignment scores to track your standing."
             action={{ label: 'View courses', onClick: () => navigate('/courses') }}
+            actionVariant="secondary"
           />
         ) : (
           <ul className={styles.list}>
