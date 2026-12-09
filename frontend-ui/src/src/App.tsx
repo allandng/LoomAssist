@@ -399,12 +399,12 @@ function Shell() {
       b('event_prev',      onCal(() => window.dispatchEvent(new CustomEvent('loom-event-nav', { detail: { dir: 'prev' } })))),
       b('event_edit',      onCal(() => window.dispatchEvent(new CustomEvent('loom-event-edit')))),
       b('search',          () => document.querySelector<HTMLInputElement>('.loom-search')?.focus()),
-      b('inbox',           () => setInboxOpen(o => !o)),
+      { ...b('inbox',      () => setInboxOpen(o => !o)), ownModalOpen: inboxOpen },
       b('jump_date',       () => setJumpOpen(true)),
-      b('shortcut_sheet',  () => setSheetOpen(o => !o)),
+      { ...b('shortcut_sheet', () => setSheetOpen(o => !o)), ownModalOpen: sheetOpen },
       b('command_palette', () => (paletteOpen ? closePalette() : openPalette()), true),
     ];
-  }, [keybinds, toggleSidebarAndPanels, goTo, dest, nav, openEventEditor, paletteOpen, openPalette, closePalette]));
+  }, [keybinds, toggleSidebarAndPanels, goTo, dest, nav, openEventEditor, inboxOpen, sheetOpen, paletteOpen, openPalette, closePalette]));
 
   return (
     <div className={styles.shell}>

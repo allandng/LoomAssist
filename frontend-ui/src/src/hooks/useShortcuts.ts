@@ -26,8 +26,8 @@ function focusUsesKey(e: KeyboardEvent): boolean {
   return false;
 }
 
-function modalOpen(): boolean {
-  return document.querySelector('[aria-modal="true"]') !== null;
+function modalCount(): number {
+  return document.querySelectorAll('[aria-modal="true"]').length;
 }
 
 /**
@@ -47,6 +47,7 @@ export function useShortcuts(
     shift?: boolean;
     alt?: boolean;
     force?: boolean;
+    ownModalOpen?: boolean;
     handler: ShortcutHandler;
   }>,
 ) {
@@ -73,7 +74,7 @@ export function useShortcuts(
         // `shift: true` entries listed first.
         if (!s.shift && e.shiftKey && /^[a-z0-9]$/i.test(e.key)) continue;
 
-        if (!s.force && (focusUsesKey(e) || modalOpen())) continue;
+        if (!s.force && (focusUsesKey(e) || modalCount() > (s.ownModalOpen ? 1 : 0))) continue;
 
         s.handler(e);
         // A matched shortcut owns the key: stop the browser's default so a
