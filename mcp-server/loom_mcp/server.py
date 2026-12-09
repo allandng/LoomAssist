@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+from contextlib import AbstractContextManager
 from collections.abc import Callable
 from dataclasses import dataclass, field
 from datetime import datetime, time, timedelta
@@ -25,6 +26,7 @@ from pydantic import BaseModel, ValidationError
 from loom_mcp import __version__, timeutil
 from loom_mcp import calendar_ops as ops
 from loom_mcp.backend import Backend, BackendError, NotFound
+from loom_mcp.locking import WriteLockTimeout
 from loom_mcp.models import (
     Args,
     CalendarList,
@@ -78,7 +80,7 @@ class ToolFailure(Exception):
 class Deps:
     backend: Backend
     now: Callable[[], datetime]
-    writing: threading.Lock = field(default_factory=threading.Lock)
+    writing: AbstractContextManager = field(default_factory=threading.Lock)
     """Writes check, then change. One at a time, so two calls in flight cannot both pass the check."""
 
 
@@ -515,7 +517,7 @@ def _run(spec: Spec, deps: Deps, arguments: dict[str, Any]) -> types.CallToolRes
         else:
             with deps.writing:
                 summary, result = spec.handler(deps, parsed)
-    except (ToolFailure, TimeInputError, ops.ChangeError, BackendError) as problem:
+    except (ToolFailure, TimeInputError, ops.ChangeError, BackendError, WriteLockTimeout) as problem:
         return _error(str(problem))
     except Exception:
         log.exception("tool %s failed", spec.name)
@@ -533,8 +535,10 @@ def _now() -> datetime:
     return datetime.now().replace(microsecond=0)
 
 
-def build_server(backend: Backend, now: Callable[[], datetime] = _now) -> Server:
-    deps = Deps(backend=backend, now=now)
+def build_server(backend: Backend, now: Callable[[], datetime] = _now,
+                 write_lock: AbstractContextManager | None = None) -> Server:
+    """`write_lock` serializes writes; the default covers this process only."""
+    deps = Deps(backend=backend, now=now, writing=write_lock or threading.Lock())
     by_name = {spec.name: spec for spec in SPECS}
     listing = types.ListToolsResult(tools=[spec.tool() for spec in SPECS], ttl_ms=LIST_TTL_MS, cache_scope="public")
 

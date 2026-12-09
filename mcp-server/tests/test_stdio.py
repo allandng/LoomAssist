@@ -16,6 +16,7 @@ import sys
 import threading
 from pathlib import Path
 
+import anyio
 import pytest
 from mcp import Client, StdioServerParameters
 from mcp.shared.exceptions import MCPError
@@ -241,6 +242,28 @@ class TestRepeat:
         await ok(client, "delete_event", {"event_id": "5"})
         message = await err(client, "delete_event", {"event_id": "5"})
         assert "No event with id 5" in message and set(events(stub)) == {3, 7}
+
+
+class TestConcurrent:
+    async def test_the_same_create_from_two_processes_at_once_is_one_record(self, stub):
+        """Two Claude clients mean two server processes. Without the shared lock file, about half of these
+        rounds ended with two events (measured: 5 of 10)."""
+        for _ in range(5):
+            stub.reset()
+            statuses: list[str] = []
+            go = anyio.Event()
+            async with Client(params(stub.url)) as first, Client(params(stub.url)) as second:
+                async def create(connected: Client) -> None:
+                    await go.wait()
+                    result = await connected.call_tool("create_event", NEW)
+                    statuses.append("error" if result.is_error else result.structured_content["status"])
+
+                async with anyio.create_task_group() as group:
+                    group.start_soon(create, first)
+                    group.start_soon(create, second)
+                    go.set()
+            assert len([e for e in events(stub).values() if e["title"] == "Team lunch"]) == 1
+            assert sorted(statuses) == ["already_exists", "created"]
 
 
 class TestOrder:

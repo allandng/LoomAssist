@@ -18,7 +18,8 @@ import sys
 import anyio
 from mcp.server.stdio import stdio_server
 
-from loom_mcp.backend import HttpBackend
+from loom_mcp.backend import HttpBackend, loopback_url
+from loom_mcp.locking import ProcessLock, lock_path
 from loom_mcp.server import build_server
 
 DEFAULT_URL = "http://127.0.0.1:8000"
@@ -30,11 +31,12 @@ def main() -> int:
                         format="loom-mcp %(levelname)s %(name)s: %(message)s")
     try:
         timeout = float(os.environ.get("LOOM_MCP_TIMEOUT", "10"))
-        backend = HttpBackend(os.environ.get("LOOM_API_URL", DEFAULT_URL), timeout=timeout)
+        api_url = loopback_url(os.environ.get("LOOM_API_URL", DEFAULT_URL))
+        backend = HttpBackend(api_url, timeout=timeout)
     except ValueError as problem:
         print(f"loom-mcp: {problem}", file=sys.stderr)
         return EXIT_CONFIG
-    server = build_server(backend)
+    server = build_server(backend, write_lock=ProcessLock(lock_path(api_url)))
 
     async def serve() -> None:
         async with stdio_server() as (read, write):
