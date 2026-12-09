@@ -1,7 +1,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import styles from './CoursesPage.module.css';
+import courseStyles from '../components/courses/courses.module.css';
 import {
-  Badge, Button, EmptyState, IconButton, Icons, Page, Skeleton, Tabs, TLDot, confirm,
+  Badge, Button, Card, EmptyState, IconButton, Icons, Page, Skeleton, Tabs, TLDot, confirm,
 } from '../components/ui';
 import {
   listCourses, createCourse, updateCourse, deleteCourse,
@@ -295,7 +296,8 @@ export function CoursesPage() {
             </div>
           )}
 
-          {!loadingCourses && coursesError && !collapsed && (
+          {/* With no list to show, the main pane carries the error. */}
+          {!loadingCourses && coursesError && !collapsed && list.length > 0 && (
             <div className={styles.panelError}>
               <Badge tone="error" dot>{coursesError}</Badge>
               <Button size="sm" variant="subtle" onClick={loadCourses}>Retry</Button>
@@ -387,6 +389,13 @@ export function CoursesPage() {
               <Skeleton width="100%" height={36} />
               <Skeleton width="100%" height={160} radius={12} />
             </div>
+          ) : !selected && coursesError ? (
+            <Card>
+              <div className={courseStyles.errorRow}>
+                <Badge tone="error" dot>{coursesError}</Badge>
+                <Button size="sm" variant="subtle" onClick={loadCourses}>Retry</Button>
+              </div>
+            </Card>
           ) : !selected ? (
             <EmptyState
               icon={Icons.graduation}

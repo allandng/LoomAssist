@@ -49,6 +49,17 @@ describe('Courses load errors', () => {
     renderCoursesPage();
     expect(await screen.findByText("Could not load courses. LoomAssist's local service did not respond. Retry, or restart the app.")).toBeInTheDocument();
   });
+
+  it('show the error and Retry in the main pane, never "No courses yet"', async () => {
+    vi.mocked(listCourses).mockRejectedValueOnce(new TypeError('Failed to fetch')).mockResolvedValueOnce([makeCourse()]);
+    renderCoursesPage();
+    const main = await screen.findByRole('main');
+    expect(await within(main).findByText(/^Could not load courses\./)).toBeInTheDocument();
+    expect(screen.queryByText('No courses yet')).toBeNull();
+
+    fireEvent.click(within(main).getByRole('button', { name: 'Retry' }));
+    expect(await screen.findByRole('heading', { name: 'Distributed Systems' })).toBeInTheDocument();
+  });
 });
 
 describe('Syllabus empty states', () => {
