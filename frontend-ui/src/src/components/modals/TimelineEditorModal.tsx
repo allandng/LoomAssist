@@ -5,7 +5,7 @@ import { ModalShell, ModalFooter, ModalStack } from './ModalShell';
 import { Button, Field, Input, Switch, Icons, confirm as confirmDialog } from '../ui';
 import { useNotifications } from '../../store/notifications';
 import { listCalendars, updateCalendar, createCalendar, deleteCalendar } from '../../api';
-import { DEFAULT_TIMELINE_COLOR, TIMELINE_PALETTE } from '../../lib/colors';
+import { DEFAULT_TIMELINE_COLOR, TIMELINE_PALETTE, inkOn } from '../../lib/colors';
 import type { Calendar } from '../../types';
 import styles from './TimelineEditorModal.module.css';
 
@@ -158,7 +158,7 @@ export function TimelineEditorModal({ timelineId, onSaved }: TimelineEditorModal
                 onChange={e => setColor(e.target.value)}
                 aria-label="Custom color"
               />
-              <span className={styles.customGlyph} aria-hidden="true">+</span>
+              <span className={styles.customGlyph} style={{ color: inkOn(color) }} aria-hidden="true">+</span>
             </label>
           </div>
         </Field>
