@@ -57,7 +57,7 @@
   margin-top: 1px;
 }
 
-.spin { animation: spin 1s linear infinite; }
+.spin { animation: spin var(--motion-spin) linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 .body {
