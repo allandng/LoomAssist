@@ -515,8 +515,8 @@
   border-radius: var(--radius-xs);
   font-size: var(--text-2xs);
   font-weight: 700;
-  background: var(--warning);
-  color: var(--bg-main);
+  background: var(--bg-subtle);
+  color: var(--text-muted);
   letter-spacing: 0.02em;
   font-family: var(--font-mono);
 }

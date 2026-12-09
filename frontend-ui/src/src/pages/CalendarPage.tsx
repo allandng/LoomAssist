@@ -27,6 +27,7 @@ import { DragShader, type DragState, type SelectRange } from '../components/cale
 import { QuickCreatePopover, type QuickCreateAnchor } from '../components/calendar/QuickCreatePopover';
 import { SelectionBar } from '../components/calendar/SelectionBar';
 import { DayHeader } from '../components/calendar/DayHeader';
+import { deadlineChip } from '../components/calendar/deadlineChip';
 import { TodayLineFreshness } from '../components/calendar/TodayLineFreshness';
 import {
   filterCounts as countFilters, keepThisWeek, localDay, occurrencesOf, occurrenceWithRow, type Occurrence,
@@ -127,20 +128,7 @@ function EventPill({ info, timelines }: { info: EventContentArg; timelines: Cale
     ? info.event.start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
     : '';
 
-  const now = new Date();
-  const start = info.event.start;
-  let chipLabel = '';
-  let isUrgent = false;
-  if (!isPrepBlock && start && start > now) {
-    const diffMs = start.getTime() - now.getTime();
-    const diffDays = diffMs / (1000 * 60 * 60 * 24);
-    if (diffDays <= deadlineChipDays) {
-      isUrgent = diffDays <= 1;
-      chipLabel = diffDays < 1
-        ? `${Math.ceil(diffMs / 3_600_000)}h`
-        : `${Math.ceil(diffDays)}d`;
-    }
-  }
+  const chip = isPrepBlock ? null : deadlineChip(ev.title, info.event.start, new Date(), deadlineChipDays);
 
   return (
     <div
@@ -167,9 +155,9 @@ function EventPill({ info, timelines }: { info: EventContentArg; timelines: Cale
           <span className={styles.pillChk}>{doneCount}/{checklist.length}</span>
         )}
         {!isPrepBlock && isClockedIn && <span className={styles.clockDot} aria-label="Tracking active" />}
-        {chipLabel && (
-          <span className={`${styles.deadlineChip}${isUrgent ? ` ${styles.deadlineChipUrgent}` : ''}`} title="Due soon">
-            {chipLabel}
+        {chip && (
+          <span className={`${styles.deadlineChip}${chip.urgent ? ` ${styles.deadlineChipUrgent}` : ''}`} title={`Starts in ${chip.label}`}>
+            {chip.label}
           </span>
         )}
       </span>
