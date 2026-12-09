@@ -493,7 +493,8 @@ SPECS: tuple[Spec, ...] = (
     Spec("update_event",
          "Change an existing event: rename it, move it, or change its calendar, description or location. Only "
          "the arguments you pass change, and moving start alone keeps the event's length. On a repeating event the "
-         "change applies to every occurrence, and start must stay on the series' first date. A move runs the same "
+         "change applies to every occurrence: start and end are the first occurrence's, start must stay on its "
+         "date, and end must leave each occurrence shorter than 24 hours. A move runs the same "
          "conflict check as create_event. The old values are not kept, so it cannot be undone.",
          UpdateEventArgs, EventWrite, _write(destructive=True, idempotent=True), update_event),
     Spec("delete_event",

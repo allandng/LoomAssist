@@ -103,6 +103,26 @@ class TestMergeUpdate:
         message = str(caught.value)
         assert "2026-12-07" in message and "2026-12-07T10:00:00" in message
 
+    @pytest.mark.parametrize("end, example", [("2027-03-07T09:30:00", "end=2026-12-07T09:30:00"),
+                                              ("2026-12-11T09:30:00", "end=2026-12-07T09:30:00"),
+                                              ("2026-12-09T08:30:00", "end=2026-12-08T08:30:00"),
+                                              ("2026-12-08T09:00:00", None)])
+    def test_repeating_event_refuses_an_end_that_makes_an_occurrence_a_day_or_longer(self, end, example):
+        """Before the fix an end months out was stored, and every occurrence ran for months."""
+        with pytest.raises(ops.ChangeError) as caught:
+            ops.merge_update(STANDUP, {"end": dt(end)})
+        message = str(caught.value)
+        assert "first occurrence" in message and "2026-12-07" in message and "24 hours" in message
+        if example:
+            assert example in message
+            ops.merge_update(STANDUP, {"end": dt(example.removeprefix("end="))})  # the advice is accepted
+        else:
+            assert "end=" not in message
+
+    def test_repeating_event_takes_an_end_past_midnight_under_a_day(self):
+        moved = ops.merge_update(STANDUP, {"end": dt("2026-12-08T08:45:00")})
+        assert moved.end == dt("2026-12-08T08:45:00")
+
 
 class TestFreeSlots:
     NOW = dt("2026-12-01T08:00:00")

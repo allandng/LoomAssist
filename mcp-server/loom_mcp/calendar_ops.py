@@ -12,6 +12,8 @@ from loom_mcp.timeutil import format_local
 
 DESCRIPTION_LIMIT = 500
 SLOT_STEP = timedelta(minutes=15)
+LONGEST_OCCURRENCE = timedelta(hours=24)
+"""A repeating event's occurrence must be shorter than this. Its end is the first occurrence's end."""
 
 
 class ChangeError(ValueError):
@@ -67,6 +69,17 @@ def merge_update(event: Event, changes: Mapping[str, Any]) -> Event:
             f"Event {event.id} repeats, and its start and end are those of its first occurrence, on {first}. "
             f"Changing them moves every occurrence, so the date must stay {first}. "
             f"To move every occurrence to {updated.start:%H:%M}, pass start={example}.")
+    if event.repeats is not None and updated.end - updated.start >= LONGEST_OCCURRENCE:
+        first = updated.start.date().isoformat()
+        ending = datetime.combine(updated.start.date(), updated.end.time())
+        if ending <= updated.start:
+            ending += timedelta(days=1)
+        advice = (f" To end every occurrence at {ending:%H:%M}, pass end={format_local(ending)}."
+                  if ending - updated.start < LONGEST_OCCURRENCE else "")
+        raise ChangeError(
+            f"Event {event.id} repeats, and its end is the end of its first occurrence, which starts "
+            f"{format_local(updated.start)} on {first}. An occurrence must be shorter than 24 hours, so end must "
+            f"be before {format_local(updated.start + LONGEST_OCCURRENCE)}.{advice}")
     return updated
 
 

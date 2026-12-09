@@ -314,6 +314,11 @@ class TestUpdateEvent:
         await ok(client, "update_event", {"event_id": "3", "title": "Dentist (cleaning)"})
         assert store.events["3"].title == "Dentist (cleaning)"
 
+    async def test_a_repeating_series_keeps_each_occurrence_under_a_day(self, client, store):
+        before = store.events["7"]
+        message = await err(client, "update_event", {"event_id": "7", "end": "2027-03-07T09:30:00"})
+        assert store.events["7"] == before and "first occurrence" in message and "end=2026-12-07T09:30:00" in message
+
     async def test_a_repeating_series_keeps_its_first_date(self, client, store):
         message = await err(client, "update_event", {"event_id": "7", "start": "2026-12-09T10:00:00"})
         assert "2026-12-07T10:00:00" in message and store.events["7"].start == datetime(2026, 12, 7, 9)
