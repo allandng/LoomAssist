@@ -19,6 +19,10 @@ interface SyncContextValue {
   connections: Connection[];
   statuses:    SyncStatus[];
   reviewCount: number;
+  /** The first connections fetch has settled, successfully or not. */
+  loaded: boolean;
+  /** Why the last connections fetch failed; null after a successful one. */
+  error: string | null;
   refreshConnections: () => Promise<void>;
   refreshStatuses:    () => Promise<void>;
   runAll:  () => Promise<void>;
@@ -32,6 +36,8 @@ const SyncContext = createContext<SyncContextValue | null>(null);
 export function SyncProvider({ children }: { children: ReactNode }) {
   const [connections, setConnections] = useState<Connection[]>([]);
   const [statuses,    setStatuses]    = useState<SyncStatus[]>([]);
+  const [loaded,      setLoaded]      = useState(false);
+  const [error,       setError]       = useState<string | null>(null);
   const esRef        = useRef<EventSource | null>(null);
   const reconnectRef = useRef<number | null>(null);
   const { addNotification } = useNotifications();
@@ -47,7 +53,14 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   );
 
   const refreshConnections = useCallback(async () => {
-    try { setConnections(await listConnections()); } catch { /* local mode → empty */ }
+    try {
+      setConnections(await listConnections());
+      setError(null);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : String(e));
+    } finally {
+      setLoaded(true);
+    }
   }, []);
 
   const refreshStatuses = useCallback(async () => {
@@ -182,10 +195,10 @@ export function SyncProvider({ children }: { children: ReactNode }) {
   }, [refreshConnections, refreshStatuses]);
 
   const value = useMemo<SyncContextValue>(() => ({
-    connections, statuses, reviewCount,
+    connections, statuses, reviewCount, loaded, error,
     refreshConnections, refreshStatuses,
     runAll, runOne, pause, resume,
-  }), [connections, statuses, reviewCount, refreshConnections, refreshStatuses,
+  }), [connections, statuses, reviewCount, loaded, error, refreshConnections, refreshStatuses,
        runAll, runOne, pause, resume]);
 
   return <SyncContext value={value}>{children}</SyncContext>;

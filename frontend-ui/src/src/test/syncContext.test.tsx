@@ -6,6 +6,7 @@
 // We mock the api module functions and the global EventSource constructor.
 
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { useEffect } from 'react';
 import { render, act } from '@testing-library/react';
 
 vi.mock('../api', () => ({
@@ -19,7 +20,7 @@ vi.mock('../api', () => ({
 }));
 
 import * as api from '../api';
-import { SyncProvider } from '../contexts/SyncContext';
+import { SyncProvider, useSync } from '../contexts/SyncContext';
 import { NotificationsProvider } from '../store/notifications';
 
 interface MockESInstance {
@@ -118,5 +119,48 @@ describe('SyncContext — Stage 0 hardening', () => {
 
     expect(esInstances.length).toBe(1);
     expect(liveCount).toBe(1);
+  });
+});
+
+// SE3 — the connections list must tell "still loading" and "backend down"
+// apart from "no connections yet".
+describe('SyncContext — loaded and error', () => {
+  let sync: ReturnType<typeof useSync> | null = null;
+  function Probe() {
+    const value = useSync();
+    useEffect(() => { sync = value; });
+    return null;
+  }
+  function ProbeTree() {
+    return (
+      <NotificationsProvider>
+        <SyncProvider><Probe /></SyncProvider>
+      </NotificationsProvider>
+    );
+  }
+
+  it('is not loaded until the first connections fetch settles', async () => {
+    let resolve: (v: api.Connection[]) => void = () => {};
+    vi.mocked(api.listConnections).mockReturnValue(new Promise(r => { resolve = r; }));
+    render(<ProbeTree />);
+    await flush();
+    expect(sync!.loaded).toBe(false);
+
+    await act(async () => { resolve([]); });
+    expect(sync!.loaded).toBe(true);
+    expect(sync!.error).toBeNull();
+    expect(sync!.connections).toEqual([]);
+  });
+
+  it('reports a failed load, and a successful retry clears it', async () => {
+    vi.mocked(api.listConnections).mockRejectedValue(new TypeError('Failed to fetch'));
+    render(<ProbeTree />);
+    await flush();
+    expect(sync!.loaded).toBe(true);
+    expect(sync!.error).toBe('Failed to fetch');
+
+    vi.mocked(api.listConnections).mockResolvedValue([]);
+    await act(async () => { await sync!.refreshConnections(); });
+    expect(sync!.error).toBeNull();
   });
 });

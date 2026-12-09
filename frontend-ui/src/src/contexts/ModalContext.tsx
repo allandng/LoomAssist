@@ -39,9 +39,17 @@ export interface EventEditorPrefill {
   description?: string;
 }
 
+/**
+ * The editor receives the seed fields as `prefill` and `onSaved` as its own
+ * prop (modal.props.onSaved), called with the saved event after a successful save.
+ */
+export interface EventEditorOptions extends EventEditorPrefill {
+  onSaved?: (event: Event) => void;
+}
+
 interface ModalContextValue {
   modal: ModalState;
-  openEventEditor: (event?: Event | null, date?: string, instanceDate?: string, startISO?: string, endISO?: string, prefill?: EventEditorPrefill) => void;
+  openEventEditor: (event?: Event | null, date?: string, instanceDate?: string, startISO?: string, endISO?: string, options?: EventEditorOptions) => void;
   openAvailability: () => void;
   openAvailabilityResponse: (token: string) => void;
   openICSImport: () => void;
@@ -74,7 +82,10 @@ export function ModalProvider({ children }: { children: ReactNode }) {
 
   const value = useMemo<ModalContextValue>(() => ({
     modal,
-    openEventEditor:          (event, date, instanceDate, startISO, endISO, prefill) => open('event-editor', { event, date, instanceDate, startISO, endISO, prefill }),
+    openEventEditor:          (event, date, instanceDate, startISO, endISO, options) => {
+      const { onSaved, ...prefill } = options ?? {};
+      open('event-editor', { event, date, instanceDate, startISO, endISO, prefill, onSaved });
+    },
     openAvailability:         () => open('availability'),
     openAvailabilityResponse: (token) => open('availability-response', { token }),
     openICSImport:            () => open('ics-import'),
