@@ -1,7 +1,10 @@
-/* Sign in: full-bleed canvas, one centered card. Tokens only. */
+/* Sign in: full-bleed canvas, one centered card. Tokens only.
+   The body never scrolls, so the canvas does: at the 960x640 minimum window
+   the card is taller than the viewport. */
 
 .shell {
-  min-height: 100vh;
+  height: 100vh;
+  overflow-y: auto;
   display: grid;
   place-items: center;
   padding: var(--space-7) var(--space-6);
@@ -21,17 +24,7 @@
 }
 
 .brand { display: flex; align-items: center; gap: var(--space-3); }
-.brandMark {
-  display: grid;
-  place-items: center;
-  width: 28px;
-  height: 28px;
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--text-on-accent);
-  font-weight: 700;
-  font-size: var(--text-md);
-}
+.brandMark { width: 28px; height: 28px; flex-shrink: 0; }
 .brandName { font-size: var(--text-md); font-weight: 600; color: var(--text-main); letter-spacing: -0.01em; }
 
 .intro { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -45,9 +38,7 @@
   align-items: center;
   gap: var(--space-4);
   font-size: var(--text-xs);
-  color: var(--text-dim);
-  text-transform: uppercase;
-  letter-spacing: 0.06em;
+  color: var(--text-muted);
 }
 .divider::before, .divider::after { content: ''; flex: 1; height: 1px; background: var(--border); }
 

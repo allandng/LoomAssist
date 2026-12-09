@@ -80,7 +80,7 @@ export function SignInPage() {
     <div className={styles.shell}>
       <main className={styles.card} aria-labelledby="signin-heading">
         <div className={styles.brand}>
-          <span className={styles.brandMark} aria-hidden="true">L</span>
+          <img src="/loom-logo.png" alt="" className={styles.brandMark} />
           <span className={styles.brandName}>LoomAssist</span>
         </div>
 
@@ -95,7 +95,9 @@ export function SignInPage() {
           <div className={styles.signedIn} role="status">
             <Badge tone="success" dot>Signed in</Badge>
             <span className={styles.signedInText}>{account.display_name || account.email}</span>
-            <Button variant="primary" size="sm" onClick={() => navigate(next)}>Continue</Button>
+            <Button variant="primary" size="sm" onClick={() => navigate(next)}>
+              {next === '/onboarding' ? 'Back to setup' : 'Open LoomAssist'}
+            </Button>
           </div>
         ) : (
           <>

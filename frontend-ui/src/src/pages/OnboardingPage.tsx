@@ -51,7 +51,7 @@ export function OnboardingPage() {
       <main className={styles.card} aria-labelledby="onboarding-heading">
         <header className={styles.top}>
           <div className={styles.brand}>
-            <span className={styles.brandMark} aria-hidden="true">L</span>
+            <img src="/loom-logo.png" alt="" className={styles.brandMark} />
             <span className={styles.brandName}>LoomAssist</span>
           </div>
           <span className={styles.stepCount}>Step {step} of {TOTAL}</span>
@@ -95,7 +95,7 @@ function StepWelcome() {
       <ul className={styles.points}>
         <li><Icon d={Icons.lock} size={14} /> Events, tasks and notes live in a local database.</li>
         <li><Icon d={Icons.cloud} size={14} /> Connect a calendar only if you want two-way sync.</li>
-        <li><Icon d={Icons.keyboard} size={14} /> Fast keyboard flows throughout; open the shortcuts sheet with <kbd className={styles.kbd}>?</kbd>.</li>
+        <li><Icon d={Icons.keyboard} size={14} /> Every action has a keyboard shortcut.</li>
       </ul>
     </>
   );
@@ -174,7 +174,7 @@ const PROVIDERS: Array<{ id: ProviderId; name: string; sub: string; action: 'pic
 
 function StepConnect({ connectionId, onConnected }: { connectionId: string | null; onConnected: (id: string) => void }) {
   const { openProviderPicker, openCalDAVCredentials } = useModal();
-  const { connections, refreshConnections } = useSync();
+  const { connections, error, refreshConnections } = useSync();
 
   // Any connection that appears while this step is open counts as "created here"
   // (covers the Google flow, which finishes in the system browser). Snapshot the
@@ -187,7 +187,7 @@ function StepConnect({ connectionId, onConnected }: { connectionId: string | nul
   }, [connections, connectionId, initialIds, onConnected]);
   useEffect(() => {
     if (connectionId) return;
-    const timer = window.setInterval(() => { refreshConnections().catch(() => { /* backend may be restarting */ }); }, 3000);
+    const timer = window.setInterval(() => { void refreshConnections(); }, 3000);
     return () => window.clearInterval(timer);
   }, [connectionId, refreshConnections]);
 
@@ -223,6 +223,12 @@ function StepConnect({ connectionId, onConnected }: { connectionId: string | nul
               <Icon d={Icons.chevronRight} size={14} className={styles.providerChevron} />
             </button>
           ))}
+        </div>
+      )}
+      {error && !connected && (
+        <div className={`${styles.alert} ${styles.alertInfo}`} role="status">
+          <Icon d={Icons.info} size={14} />
+          <span>Can't reach LoomAssist's local service. Retrying…</span>
         </div>
       )}
       <p className={styles.fine}>You can add or remove connections any time in Settings → Connections.</p>
