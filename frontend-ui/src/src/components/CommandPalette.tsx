@@ -12,7 +12,7 @@ import { pushEscapeHandler } from '../lib/escapeStack';
 import { loadKeybinds, formatKeyLabel } from '../lib/keybindConfig';
 import { modLabel } from '../lib/platform';
 import { lastFullWeekStart } from '../lib/time';
-import { applyTheme, readTheme } from '../lib/theme';
+import { applyTheme, readTheme, type Theme } from '../lib/theme';
 import type { Event, Task, Calendar } from '../types';
 
 type Group = 'Recent' | 'Navigate' | 'Create' | 'Calendar' | 'Tools' | 'Settings' | 'Events' | 'Tasks' | 'Timelines';
@@ -70,8 +70,10 @@ function score(query: string, target: string): number {
 }
 
 /** Light and dark swap; high contrast goes to light, its nearest neighbor. */
+const NEXT_THEME: Record<Theme, Theme> = { dark: 'light', light: 'dark', 'high-contrast': 'light' };
+
 function toggleTheme() {
-  applyTheme(readTheme() === 'light' ? 'dark' : 'light');
+  applyTheme(NEXT_THEME[readTheme()]);
 }
 
 const VIEWS: { view: CalendarView; action: 'view_month' | 'view_week' | 'view_day' | 'view_year' | 'view_agenda' }[] = [

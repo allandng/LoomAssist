@@ -99,7 +99,7 @@
   border-top: 1px solid var(--border);
   min-width: 0;
 }
-.calMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.calMain { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: var(--space-1); }
 .calName { font-size: var(--text-base); font-weight: 500; color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .calMeta { font-size: var(--text-xs); color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .calMeta strong { font-weight: 600; color: var(--text-muted); }
