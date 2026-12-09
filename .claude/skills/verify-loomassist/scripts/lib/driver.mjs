@@ -683,7 +683,10 @@ async function runCase(browser, plan, c, opts) {
       if (s.expect) {
         const r = await runExpect(page, s, ctx);
         entry.checks.push({ step: i, kind: s.expect, target: s.target ? describeLocator(s.target) : s.expect === 'request' ? s.url : '', status: r.ok ? 'pass' : 'fail', detail: r.detail, ids: s.ids ?? [], ...(s.label ? { label: s.label } : {}), ...(r.measured !== undefined ? { measured: r.measured } : {}) });
-        if (!r.ok && s.stop) break;
+        if (!r.ok && s.stop) {
+          entry.uncheckedIds = [...new Set(steps.slice(i + 1).filter((x) => x.expect && stepApplies(x, v)).flatMap((x) => x.ids ?? []))];
+          break;
+        }
       } else {
         try { await runAction(page, s, ctx); }
         catch (e) {

@@ -56,6 +56,12 @@ describe('actions', () => {
     assert.equal(c.checks.find((k) => k.label === 'never reached'), undefined);
     assert.deepEqual(c.uncheckedIds, ['P1-9']);
   });
+  it('a failed check with stop ends the case and names the ids it skipped', () => {
+    const c = byId('stop-early@dark@1280x820');
+    assert.equal(c.status, 'fail');
+    assert.equal(c.checks.find((k) => k.label === 'skipped after stop'), undefined);
+    assert.deepEqual(c.uncheckedIds, ['P1-8']);
+  });
 });
 
 describe('assertions that hold', () => {
@@ -118,11 +124,11 @@ describe('variants', () => {
 describe('evidence', () => {
   it('writes report.json, summary.txt and a screenshot per case', () => {
     const saved = JSON.parse(readFileSync(path.join(outDir, 'report.json'), 'utf8'));
-    assert.equal(saved.cases.length, 9);
+    assert.equal(saved.cases.length, 10);
     assert.equal(saved.result, 'FAIL');
     for (const c of saved.cases) assert.ok(existsSync(path.join(outDir, c.screenshots.at(-1))), `screenshot for ${c.id}`);
     const summary = readFileSync(path.join(outDir, 'summary.txt'), 'utf8');
-    assert.match(summary, /failing ids: P0-1\nunchecked ids \(their case stopped early\): P1-9\nRESULT: FAIL {2}cases 7\/9 passed \(1 failed, 1 errors\)/);
+    assert.match(summary, /failing ids: P0-1 P0-2\nunchecked ids \(their case stopped early\): P1-8 P1-9\nRESULT: FAIL {2}cases 7\/10 passed \(2 failed, 1 errors\)/);
   });
 });
 

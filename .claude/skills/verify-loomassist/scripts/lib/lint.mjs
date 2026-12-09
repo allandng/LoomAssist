@@ -74,10 +74,12 @@ export function lintFeatures(featuresDir, planIds, planCases) {
   const featureIds = new Map();
   if (!existsSync(featuresDir)) return { problems: [`missing ${featuresDir}`], featureIds };
   const files = readdirSync(featuresDir).filter((f) => f.endsWith('.md') && f !== 'README.md');
-  const readme = existsSync(path.join(featuresDir, 'README.md')) ? readFileSync(path.join(featuresDir, 'README.md'), 'utf8') : '';
+  // A Windows checkout may hold CRLF line ends (core.autocrlf), so read every file as LF.
+  const read = (p) => readFileSync(p, 'utf8').replace(/\r\n/g, '\n');
+  const readme = existsSync(path.join(featuresDir, 'README.md')) ? read(path.join(featuresDir, 'README.md')) : '';
   if (!readme) problems.push('features/README.md is missing');
   for (const f of files) {
-    const md = readFileSync(path.join(featuresDir, f), 'utf8');
+    const md = read(path.join(featuresDir, f));
     if (!/^# .+\n\n[^#\n].+/.test(md)) problems.push(`features/${f}: must open with an H1 and one paragraph`);
     const h2 = sections(md);
     if (JSON.stringify(h2) !== JSON.stringify(FEATURE_H2)) problems.push(`features/${f}: H2s must be exactly ${FEATURE_H2.join(' | ')}, got ${h2.join(' | ')}`);

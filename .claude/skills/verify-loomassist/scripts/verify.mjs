@@ -32,7 +32,7 @@ commands
 options
   --repo <dir>          checkout to verify (default: the one holding this skill)
   --python <exe>        backend interpreter (default: backend-api venv, or the main worktree's)
-  --seed-today <date>   YYYY-MM-DD for LOOM_SEED_TODAY and the browser clock (default: today)
+  --seed-today <date>   YYYY-MM-DD for LOOM_SEED_TODAY and the browser clock (default: today, or Saturday on a Sunday)
   --backend-only        "up" starts only the backend (for verify-loomassist-mcp)
   --run-dir <dir>       state and evidence folder (default: a new folder under the temp dir)
   --plans <a,b>         plan names under plans/ (default: every plan)

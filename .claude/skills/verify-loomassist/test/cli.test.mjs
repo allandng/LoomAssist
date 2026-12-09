@@ -81,6 +81,18 @@ describe('lint', () => {
       assert.doesNotMatch(text, /HO5/);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
+  it('read feature files with CRLF line ends the same as LF', () => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-lint-crlf-'));
+    try {
+      const features = path.join(dir, 'features');
+      mkdirSync(features);
+      const crlf = (s) => s.replace(/\n/g, '\r\n');
+      writeFileSync(path.join(features, 'README.md'), crlf('# Map\n\nIndex.\n\n- [Home](./home.md)\n'));
+      writeFileSync(path.join(features, 'home.md'), crlf('# Home\n\nThe landing page.\n\n## Sub-features\n\n- `HO5` label\n\n## How to get to it (user POV)\n\n- x\n\n## Driving it with verify-loomassist\n\n- case `home-screen`\n\n## Gotchas\n\n- y\n'));
+      const r = lintFeatures(features, new Map([['HO5', ['p/home-screen']]]), new Set(['home-screen']));
+      assert.deepEqual(r.problems, []);
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  });
 });
 
 describe('cli', () => {

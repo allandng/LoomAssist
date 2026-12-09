@@ -140,6 +140,14 @@
       ]
     },
     {
+      "name": "stop-early",
+      "path": "/",
+      "steps": [
+        { "expect": "visible", "target": { "role": "button", "name": "Missing" }, "timeout": 0, "stop": true, "ids": ["P0-2"], "label": "a failed check with stop" },
+        { "expect": "visible", "target": { "css": "body" }, "label": "skipped after stop", "ids": ["P1-8"] }
+      ]
+    },
+    {
       "name": "themes",
       "path": "/",
       "variants": "two",
