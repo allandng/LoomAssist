@@ -123,5 +123,6 @@ After a plan change, update the matching `features/<screen>.md` and run `lint`.
 - The backend advertises itself over mDNS (zeroconf) on the LAN and has no switch to turn that off. Run on a trusted network.
 - The app calls `http://localhost:8000`, and the API allows only `http://localhost:5173`. Keep plan bases on localhost.
 - Names with key hints include the hint ("New event N"). Times carry a narrow no-break space before AM and PM. Use regex names for both.
+- A plan must seed `"storage": { "loom:onboarded": "1" }`. Without it the app sends `/`, `/home` and `/calendar` to onboarding. The launch check in `up` reuses the screens plan's storage.
 - The page clock is moved to the seed day. The backend clock is not.
 - A `seed_demo.py` from before 40900b9 ignores `LOOM_SEED_TODAY`. Doctor flags it.
