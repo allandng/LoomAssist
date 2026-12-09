@@ -50,7 +50,6 @@ import { useCalendarNav } from '../contexts/CalendarNavContext';
 import { useUndo } from '../contexts/UndoContext';
 import { useModal } from '../contexts/ModalContext';
 import { pushEscapeHandler } from '../lib/escapeStack';
-import { announce } from '../lib/announce';
 import { useReminders } from '../hooks/useReminders';
 import { useEventKeyNav } from '../hooks/useEventKeyNav';
 import { useEventEndPrompts, type EndedOccurrence } from '../hooks/useEventEndPrompts';
@@ -672,25 +671,6 @@ export function CalendarPage() {
     return visibleOccurrences.some(o => o.start >= miniRange.start && o.start < miniRange.end);
   }, [visibleOccurrences, miniRange, nav.view, yearCursor]);
 
-  // Keyboard event navigation + move-mode. Roving focus over the mounted
-  // occurrences (fed by eventDidMount/eventWillUnmount below); selecting syncs
-  // the highlight, Enter opens the pinned keyboard peek.
-  const { registerEl, unregisterEl } = useEventKeyNav({
-    active: nav.view !== 'Year',
-    calRef,
-    // The hook reports the row id; the focused pill carries the date's own id.
-    onSelect: (id) => {
-      if (id == null) { setSelectedEventIds(new Set()); return; }
-      const fcId = (document.activeElement as HTMLElement | null)?.dataset.fcId;
-      const ofThisRow = fcId === String(id) || !!fcId?.startsWith(`${id}_`);
-      setSelectedEventIds(new Set([ofThisRow ? fcId! : String(id)]));
-    },
-    onOpenPeek: (ev, el) => {
-      const r = el.getBoundingClientRect();
-      setPeek({ event: ev, occ: findOccurrence(el.dataset.fcId), x: r.right, y: r.top, pinned: true, keyboard: true, anchorEl: el });
-    },
-  });
-
   // Selected dates still on the grid. A date that moved or was deleted drops out.
   const selectedOccurrences = useMemo(
     () => [...selectedEventIds].flatMap(id => occurrenceById.get(id) ?? []),
@@ -775,6 +755,47 @@ export function CalendarPage() {
     });
   }, [addNotification]);
 
+  // Drag, resize and keyboard move all change an event's times this one way:
+  // a repeating event asks which dates, then the plan runs as one undo step.
+  // Resolves false when nothing was written (cancelled, impossible or failed).
+  const changeOccurrence = useCallback(async (
+    action: 'Move' | 'Resize', ev: Event, instanceDate: string | undefined, change: OccurrenceChange,
+  ): Promise<boolean> => {
+    const scope = await pickScope(action === 'Move' ? 'Move' : 'Change', ev, instanceDate, change);
+    const ops = scope && planOccurrenceChange(ev, instanceDate, change, scope);
+    if (!ops) return false;
+    try {
+      await runOps(ops, `${action} "${ev.title}"`);
+      warnSleepWindow(change);
+      return true;
+    } catch {
+      addNotification({ type: 'error', title: `${action} failed`, message: 'Could not update event.' });
+      return false;
+    }
+  }, [runOps, pickScope, warnSleepWindow, addNotification]);
+
+  // Keyboard event navigation + move-mode. Roving focus over the mounted
+  // occurrences (fed by eventDidMount/eventWillUnmount below); selecting syncs
+  // the highlight, Enter opens the pinned keyboard peek, and a finished move
+  // runs like a drag. A keyboard move never changes all-day.
+  const { registerEl, unregisterEl } = useEventKeyNav({
+    active: nav.view !== 'Year',
+    calRef,
+    // The hook reports the row id; the focused pill carries the date's own id.
+    onSelect: (id) => {
+      if (id == null) { setSelectedEventIds(new Set()); return; }
+      const fcId = (document.activeElement as HTMLElement | null)?.dataset.fcId;
+      const ofThisRow = fcId === String(id) || !!fcId?.startsWith(`${id}_`);
+      setSelectedEventIds(new Set([ofThisRow ? fcId! : String(id)]));
+    },
+    onOpenPeek: (ev, el) => {
+      const r = el.getBoundingClientRect();
+      setPeek({ event: ev, occ: findOccurrence(el.dataset.fcId), x: r.right, y: r.top, pinned: true, keyboard: true, anchorEl: el });
+    },
+    onCommitMove: ({ ev, instanceDate, ...times }) =>
+      changeOccurrence('Move', ev, instanceDate, { ...times, wasAllDay: ev.is_all_day, allDay: ev.is_all_day }),
+  });
+
   // A drag moves one date. FullCalendar has already moved the pill; a cancel
   // or a failed write puts it back and records no undo.
   const handleEventDrop = useCallback(async (arg: EventDropArg) => {
@@ -794,17 +815,8 @@ export function CalendarPage() {
       return;
     }
 
-    const scope = await pickScope('Move', ev, instanceDate, change);
-    const ops = scope && planOccurrenceChange(ev, instanceDate, change, scope);
-    if (!ops) { arg.revert(); return; }
-    try {
-      await runOps(ops, `Move "${ev.title}"`);
-      warnSleepWindow(change);
-    } catch {
-      arg.revert();
-      addNotification({ type: 'error', title: 'Move failed', message: 'Could not update event.' });
-    }
-  }, [runOps, pickScope, warnSleepWindow, addNotification]);
+    if (!(await changeOccurrence('Move', ev, instanceDate, change))) arg.revert();
+  }, [runOps, changeOccurrence, addNotification]);
 
   // ---- Drag shader callbacks ----
   const handleEventDragStart = useCallback((arg: EventDragStartArg) => {
@@ -848,35 +860,8 @@ export function CalendarPage() {
     const ev: Event = arg.event.extendedProps.event;
     const instanceDate: string | undefined = arg.event.extendedProps.instanceDate;
     const change = changeFromFC(arg.oldEvent, arg.event);
-    const scope = await pickScope('Change', ev, instanceDate, change);
-    const ops = scope && planOccurrenceChange(ev, instanceDate, change, scope);
-    if (!ops) { arg.revert(); return; }
-    try {
-      await runOps(ops, `Resize "${ev.title}"`);
-      warnSleepWindow(change);
-    } catch {
-      arg.revert();
-      addNotification({ type: 'error', title: 'Resize failed', message: 'Could not update event.' });
-    }
-  }, [runOps, pickScope, warnSleepWindow, addNotification]);
-
-  // Keyboard move-mode (useEventKeyNav) writes a moved date's times into its
-  // row, which for a repeating event rewrites every date. Until the hook hands
-  // its commit to the page, a date of a series doesn't enter move-mode.
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => {
-      if (!(e.metaKey || e.ctrlKey) || !e.key.startsWith('Arrow')) return;
-      const target = e.target as HTMLElement | null;
-      if (target?.closest?.('input, textarea, select, [contenteditable="true"]')) return;
-      const focused = document.querySelector<HTMLElement>('.loom-event-kbfocus');
-      if (!focused?.dataset.recurring || document.getElementById('loom-kbmove-phantom')) return;
-      e.preventDefault();
-      e.stopImmediatePropagation();
-      announce('This event repeats. Drag it to move one date or every date, or press E to edit it.');
-    };
-    window.addEventListener('keydown', onKey, true);
-    return () => window.removeEventListener('keydown', onKey, true);
-  }, []);
+    if (!(await changeOccurrence('Resize', ev, instanceDate, change))) arg.revert();
+  }, [changeOccurrence]);
 
   // Hover-grace helpers: don't drop a passive peek the instant the cursor
   // leaves the pill — give ~500ms so the user can move onto the card.
@@ -1639,7 +1624,6 @@ export function CalendarPage() {
                 .querySelectorAll('[class*="pillTime"],[class*="pillChips"]')
                 .forEach(n => n.setAttribute('aria-hidden', 'true'));
               (info.el as HTMLElement).dataset.fcId = info.event.id;
-              if (info.event.extendedProps.instanceDate) (info.el as HTMLElement).dataset.recurring = 'true';
               if (!isPrep && start && end) {
                 registerEl(info.event.id, { el: info.el as HTMLElement, ev, instanceDate: info.event.extendedProps.instanceDate, start, end });
               }

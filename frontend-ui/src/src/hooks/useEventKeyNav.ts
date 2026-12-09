@@ -15,8 +15,9 @@
  *     `loom-delete-selected` path since the chip is already selected.
  *   • ⌘/Ctrl + arrows enter move-mode: up/down = ±15 min, left/right = ∓/±1 day.
  *     A translucent FC background event previews the target; each step is
- *     announced politely. Enter commits (optimistic PUT + undo), Esc reverts —
- *     both via the shared escape stack so move-cancel outranks clear-selection.
+ *     announced politely. Enter hands the move to the page (`onCommitMove`),
+ *     which writes it the way a drag does; Esc reverts through the shared
+ *     escape stack so move-cancel outranks clear-selection.
  *
  * The hook owns no React state (all bookkeeping lives in refs) so its window
  * listeners mount once and never churn; the DOM element map is fed by
@@ -26,9 +27,6 @@
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
 import type FullCalendar from '@fullcalendar/react';
 import type { Event } from '../types';
-import { updateEvent } from '../api';
-import { useUndo } from '../contexts/UndoContext';
-import { useCalendarNav } from '../contexts/CalendarNavContext';
 import { useModal } from '../contexts/ModalContext';
 import { pushEscapeHandler } from '../lib/escapeStack';
 import { announce } from '../lib/announce';
@@ -49,6 +47,18 @@ interface UseEventKeyNavOptions {
   onSelect: (eventId: number | null) => void;
   /** Open the pinned, keyboard-focused QuickPeek (WS5 mechanism). */
   onOpenPeek: (ev: Event, el: HTMLElement) => void;
+  /** Write a finished move. Resolves false when nothing was written. */
+  onCommitMove: (move: KeyMove) => Promise<boolean>;
+}
+
+/** One date moved by keyboard, from its old times to its new ones. */
+export interface KeyMove {
+  ev: Event;
+  instanceDate?: string;
+  oldStart: Date;
+  oldEnd: Date;
+  newStart: Date;
+  newEnd: Date;
 }
 
 const PHANTOM_ID = 'loom-kbmove-phantom';
@@ -65,8 +75,6 @@ const fmtTime = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute:
 const fmtWeekday = (d: Date) => d.toLocaleDateString([], { weekday: 'long' });
 
 export function useEventKeyNav(opts: UseEventKeyNavOptions) {
-  const { push: pushUndo } = useUndo();
-  const { reload } = useCalendarNav();
   const { openEventEditor } = useModal();
 
   // Latest opts kept in a ref so the once-mounted listeners never restale.
@@ -162,25 +170,14 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
     async function commitMove() {
       const m = moveRef.current;
       if (!m) return;
-      const startISO = m.start.toISOString();
-      const endISO = m.end.toISOString();
-      const revertStart = m.origStart.toISOString();
-      const revertEnd = m.origEnd.toISOString();
-      const target = m.start;
-      const title = m.ev.title;
       endMoveCleanup();
-      try {
-        await updateEvent(m.ev.id, { ...m.ev, start_time: startISO, end_time: endISO });
-        pushUndo({
-          label: `Move "${title}"`,
-          undo: async () => { await updateEvent(m.ev.id, { ...m.ev, start_time: revertStart, end_time: revertEnd }); reload(); },
-          redo: async () => { await updateEvent(m.ev.id, { ...m.ev, start_time: startISO, end_time: endISO }); reload(); },
-        });
-        announce(`Moved ${title} to ${fmtTime(target)}, ${fmtWeekday(target)}.`);
-        reload();
-      } catch {
-        announce(`Move failed. ${title} unchanged.`);
-      }
+      const moved = await optsRef.current.onCommitMove({
+        ev: m.ev, instanceDate: m.instanceDate,
+        oldStart: m.origStart, oldEnd: m.origEnd, newStart: m.start, newEnd: m.end,
+      });
+      announce(moved
+        ? `Moved ${m.ev.title} to ${fmtTime(m.start)}, ${fmtWeekday(m.start)}.`
+        : `Move cancelled. ${m.ev.title} unchanged.`);
     }
 
     function stepMove(key: string) {
@@ -252,7 +249,7 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
       window.removeEventListener('loom-event-edit', onEdit as EventListener);
       endMoveCleanup();
     };
-  }, [pushUndo, reload, openEventEditor]);
+  }, [openEventEditor]);
 
   // If the user leaves the FC views mid-move, abandon the pending move.
   useEffect(() => {
