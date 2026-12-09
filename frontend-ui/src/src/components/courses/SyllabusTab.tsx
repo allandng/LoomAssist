@@ -25,14 +25,14 @@ export function SyllabusTab({ course, timelines, events, eventsError, onReloadEv
   // Frozen at mount: the past/upcoming split does not need to tick.
   const [now] = useState(() => Date.now());
 
-  const linked = useMemo(() => {
-    if (!events || course.timeline_id == null) return [];
+  const { linked, total } = useMemo(() => {
+    if (!events || course.timeline_id == null) return { linked: [], total: 0 };
     const mine = events
       .filter(e => e.calendar_id === course.timeline_id)
       .map(e => ({ event: e, past: new Date(e.end_time).getTime() < now }));
     const upcoming = mine.filter(x => !x.past).sort((a, b) => a.event.start_time.localeCompare(b.event.start_time));
     const past = mine.filter(x => x.past).sort((a, b) => b.event.start_time.localeCompare(a.event.start_time));
-    return [...upcoming, ...past].slice(0, MAX_EVENTS);
+    return { linked: [...upcoming, ...past].slice(0, MAX_EVENTS), total: mine.length };
   }, [events, course.timeline_id, now]);
 
   return (
@@ -45,8 +45,10 @@ export function SyllabusTab({ course, timelines, events, eventsError, onReloadEv
           actions={<Button variant="primary" icon={Icons.upload} onClick={onScan}>Scan syllabus</Button>}
         />
         <CardBody className={styles.rows}>
-          <Row label="File" description={course.syllabus_path ? course.syllabus_path : 'No syllabus scanned yet.'} icon={Icons.file} divider={false}>
-            {course.syllabus_path ? <Badge tone="success" icon={Icons.check}>{fileBasename(course.syllabus_path)}</Badge> : <Badge tone="neutral" outline>None</Badge>}
+          <Row label="Scanned syllabus" description={course.syllabus_path ? undefined : 'No syllabus scanned yet.'} icon={Icons.file} divider={false}>
+            {course.syllabus_path
+              ? <Badge tone="success" icon={Icons.check} title={course.syllabus_path}>{fileBasename(course.syllabus_path)}</Badge>
+              : <Badge tone="neutral" outline>None</Badge>}
           </Row>
         </CardBody>
       </Card>
@@ -106,6 +108,9 @@ export function SyllabusTab({ course, timelines, events, eventsError, onReloadEv
               );
             })}
           </ul>
+        )}
+        {timeline && !eventsError && total > linked.length && (
+          <p className={styles.listCap}>Showing {linked.length} of {total} events</p>
         )}
       </Card>
     </div>

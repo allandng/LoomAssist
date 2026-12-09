@@ -186,3 +186,4 @@
 .eventPast { opacity: 0.6; }
 .eventTitle { flex: 1; min-width: 0; font-size: var(--text-base); color: var(--text-main); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .eventTime { font-size: var(--text-xs); color: var(--text-muted); white-space: nowrap; }
+.listCap { margin: 0; padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); font-size: var(--text-xs); color: var(--text-muted); }
