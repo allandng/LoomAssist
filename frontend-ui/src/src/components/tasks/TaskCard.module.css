@@ -131,15 +131,26 @@
 }
 
 /* ── Row (list view) ─────────────────────────────────────────────────────── */
+/* The row is the query container; its inner grid reflows when the row is narrow. */
 .row {
-  display: grid;
-  grid-template-columns: auto minmax(0, 1fr) auto auto;
-  align-items: center;
-  gap: var(--space-4);
+  container-type: inline-size;
   padding: var(--space-3) var(--space-3) var(--space-3) var(--space-4);
   border-bottom: 1px solid var(--border);
   transition: background var(--motion-fast) var(--ease-standard);
 }
+
+.rowGrid {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  grid-template-areas: "check text meta actions";
+  align-items: center;
+  gap: var(--space-4);
+}
+
+.rowGrid > .guard   { grid-area: check; }
+.rowGrid > .rowText { grid-area: text; }
+.rowGrid > .rowMeta { grid-area: meta; }
+.rowGrid > .actions { grid-area: actions; }
 
 .row:last-child { border-bottom: none; }
 .row:hover { background: var(--bg-hover); }
@@ -161,4 +172,19 @@
 .rowMeta {
   flex-wrap: nowrap;
   justify-content: flex-end;
+}
+
+/* Too narrow for title and meta side by side: the meta wraps under the title. */
+@container (max-width: 720px) {
+  .rowGrid {
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    grid-template-areas:
+      "check text actions"
+      ".     meta meta";
+    row-gap: var(--space-2);
+  }
+  .rowMeta {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
 }

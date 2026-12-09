@@ -116,15 +116,17 @@ export function TaskCard({
   if (variant === 'row') {
     return (
       <div className={classes}>
-        <span className={styles.guard}>{check}</span>
-        <div className={styles.rowText}>
-          {titleEl}
-          {event && <span className={styles.eventName}>{event.title}</span>}
-        </div>
-        <div className={styles.rowMeta}>{meta}</div>
-        <div className={styles.actions}>
-          {extra}
-          {menu}
+        <div className={styles.rowGrid}>
+          <span className={styles.guard}>{check}</span>
+          <div className={styles.rowText}>
+            {titleEl}
+            {event && <span className={styles.eventName}>{event.title}</span>}
+          </div>
+          <div className={styles.rowMeta}>{meta}</div>
+          <div className={styles.actions}>
+            {extra}
+            {menu}
+          </div>
         </div>
       </div>
     );
