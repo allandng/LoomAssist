@@ -1,5 +1,5 @@
 from datetime import datetime, timedelta
-from typing import Optional
+from typing import Literal, Optional
 
 from fastapi import APIRouter, Depends, HTTPException
 from pydantic import BaseModel
@@ -22,6 +22,7 @@ class InboxProposeResponse(BaseModel):
     proposed_start: Optional[str]
     proposed_duration: Optional[int]
     rationale: str
+    source: Literal["ai", "fallback"]
 
 
 class InboxScheduleRequest(BaseModel):

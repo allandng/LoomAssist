@@ -93,6 +93,40 @@ def test_propose_inbox_item_returns_slot():
     assert "rationale" in data
 
 
+def _propose(text: str) -> dict:
+    item_id = client.post("/inbox", json={"text": text}).json()["id"]
+    r = client.post(f"/inbox/{item_id}/propose")
+    assert r.status_code == 200
+    return r.json()
+
+
+def test_propose_says_the_model_chose_the_slot(monkeypatch):
+    answer = '{"proposed_start":"2030-05-10T09:00:00","proposed_duration":45,"rationale":"Morning focus"}'
+    monkeypatch.setattr(sys.modules["ollama"], "chat",
+                        MagicMock(return_value={"message": {"content": answer}}))
+    assert _propose("review pull requests") == {
+        "proposed_start": "2030-05-10T09:00:00",
+        "proposed_duration": 45,
+        "rationale": "Morning focus",
+        "source": "ai",
+    }
+
+
+@pytest.mark.parametrize("model", [
+    MagicMock(side_effect=ConnectionError("connection refused")),
+    MagicMock(return_value={"message": {"content": "Sure! Tuesday works."}}),
+], ids=["unreachable", "no-json"])
+def test_propose_says_when_it_fell_back_to_the_first_free_slot(monkeypatch, model):
+    from services.ai import ollama_client
+    monkeypatch.setattr(sys.modules["ollama"], "chat", model)
+    monkeypatch.setattr(ollama_client, "_unreachable_until", 0.0)
+    data = _propose("renew passport")
+    assert data["source"] == "fallback"
+    assert data["rationale"] == "First available slot"
+    assert data["proposed_start"] is not None
+    assert data["proposed_duration"] == 60
+
+
 def test_propose_nonexistent_item_returns_404():
     r = client.post("/inbox/9999/propose")
     assert r.status_code == 404

@@ -4,8 +4,8 @@ Given an inbox text and a candidate list of free slots (pre-computed by
 ``_find_free_slots_internal``), asks Llama to pick the best one and estimate
 duration. Falls back to the first candidate slot + 60 min on LLM failure.
 
-Returns a plain ``{proposed_start, proposed_duration, rationale}`` dict;
-the route handler writes proposed_start/proposed_duration back to the
+Returns a plain ``{proposed_start, proposed_duration, rationale, source}``
+dict; the route handler writes proposed_start/proposed_duration back to the
 InboxItem row and wraps in ``InboxProposeResponse``.
 
 Extracted from main.py in Stage 1 (substep 1A.7b).
@@ -42,7 +42,9 @@ def propose_inbox_slot(item_text: str, candidates: list[dict]) -> dict:
             ``_find_free_slots_internal``). May be empty.
 
     Returns:
-        ``{proposed_start: str | None, proposed_duration: int, rationale: str}``.
+        ``{proposed_start: str | None, proposed_duration: int, rationale: str,
+        source: "ai" | "fallback"}``. ``source`` is ``"fallback"`` when the
+        model was unreachable or gave no JSON and the first candidate was used.
         ``proposed_start`` is ``None`` only when no candidates were supplied
         *and* the LLM didn't echo back a valid start.
     """
@@ -61,14 +63,17 @@ def propose_inbox_slot(item_text: str, candidates: list[dict]) -> dict:
         proposed_start    = data.get("proposed_start") or (candidates[0]["start"] if candidates else None)
         proposed_duration = int(data.get("proposed_duration") or 60)
         rationale         = data.get("rationale", "Best available slot")
+        source            = "ai"
     except Exception as e:
         logger.warning(f"inbox propose LLM error: {e}")
         proposed_start    = candidates[0]["start"] if candidates else None
         proposed_duration = 60
         rationale         = "First available slot"
+        source            = "fallback"
 
     return {
         "proposed_start": proposed_start,
         "proposed_duration": proposed_duration,
         "rationale": rationale,
+        "source": source,
     }
