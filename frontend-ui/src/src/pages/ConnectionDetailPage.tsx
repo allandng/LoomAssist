@@ -25,7 +25,8 @@ import { ProviderGlyph } from '../components/settings/ProviderGlyph';
 import { providerMeta } from '../components/settings/providers';
 import { statusMeta, DIRECTION_LABEL } from '../components/settings/connectionStatus';
 import { DisconnectDialog, type DisconnectTimeline } from '../components/settings/DisconnectDialog';
-import { errMessage, openExternal, relativeTime } from '../components/settings/util';
+import { errMessage, openExternal } from '../components/settings/util';
+import { relativeTime } from '../lib/time';
 import styles from './ConnectionsPages.module.css';
 
 type Direction = 'both' | 'pull' | 'push';
@@ -315,7 +316,7 @@ export function ConnectionDetailPage() {
                         <span className={styles.calMeta}>
                           {tl ? <>Timeline <strong>{tl.name}</strong></> : 'Timeline not found'}
                           <span aria-hidden="true"> · </span>
-                          Synced {relativeTime(row.lastSynced, 'never')}
+                          {row.lastSynced ? `Synced ${relativeTime(row.lastSynced)}` : 'Not synced yet'}
                         </span>
                       </div>
                       <Select

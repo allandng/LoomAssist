@@ -131,7 +131,7 @@ export function DataSection() {
         />
         <CardBody>
           <Row label="Download backup" description="Saves a copy of the local database. Leave the passphrase empty for a plain .sqlite3 file.">
-            <Button variant="primary" icon={Icons.download} loading={downloading} onClick={handleDownload}>Download</Button>
+            <Button variant="secondary" icon={Icons.download} loading={downloading} onClick={handleDownload}>Download</Button>
           </Row>
           <Row
             top

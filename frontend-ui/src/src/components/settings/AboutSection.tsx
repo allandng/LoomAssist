@@ -4,7 +4,8 @@ import { reindexSearch } from '../../api';
 import { useNotifications } from '../../store/notifications';
 import { DurationStatsPanel } from '../shared/DurationStatsPanel';
 import { APP_VERSION, REPO_URL, ISSUES_URL, LICENSE } from '../../lib/version';
-import { errMessage, modKey, openExternal, platformLabel } from './util';
+import { errMessage, openExternal, platformLabel } from './util';
+import { modLabel } from '../../lib/platform';
 import styles from './settings.module.css';
 
 /** Settings → Advanced + About. */
@@ -33,7 +34,7 @@ export function AboutSection() {
             <Button variant="secondary" icon={Icons.refresh} loading={reindexing} onClick={handleReindex}>Re-index</Button>
           </Row>
           <Row label="Print current view" description="Prints the calendar as shown. App chrome is hidden automatically." divider={false}>
-            <Button variant="secondary" kbd={`${modKey()}P`} onClick={() => window.print()}>Print</Button>
+            <Button variant="secondary" kbd={modLabel({ key: 'p', meta: true })} onClick={() => window.print()}>Print</Button>
           </Row>
         </CardBody>
       </Card>

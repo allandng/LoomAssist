@@ -112,7 +112,7 @@ function LocalProfile() {
         <CardHeader
           title={<span id="acct-signin-title">Sign in</span>}
           description="Optional. An account carries your display name and preferences between devices. Calendar data always stays local."
-          actions={<Button variant="primary" icon={Icons.logOut} onClick={() => navigate('/auth/sign-in?next=/settings/account')}>Sign in</Button>}
+          actions={<Button variant="primary" onClick={() => navigate('/auth/sign-in?next=/settings/account')}>Sign in</Button>}
         />
       </Card>
     </>

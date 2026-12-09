@@ -5,7 +5,8 @@ import {
 } from '../../api';
 import { useNotifications } from '../../store/notifications';
 import { Badge, Button, Field, Input, Row, Skeleton } from '../ui';
-import { errMessage, relativeTime } from './util';
+import { errMessage } from './util';
+import { relativeTime } from '../../lib/time';
 import styles from './settings.module.css';
 
 /**
@@ -128,7 +129,7 @@ export function CloudSyncSection() {
           <span className={styles.value}>{relativeTime(status.last_synced_at, 'Not yet')}</span>
         </Row>
         <div className={styles.actions}>
-          <Button variant="primary" loading={syncing} onClick={handleSync}>Sync now</Button>
+          <Button variant="secondary" loading={syncing} onClick={handleSync}>Sync now</Button>
           <Button variant="ghost" disabled={busy} onClick={handleLock}>Lock</Button>
         </div>
       </>

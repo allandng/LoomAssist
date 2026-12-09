@@ -11,7 +11,8 @@ import {
 import type { Subscription, Calendar, Peer, DiscoveredPeer, PairStartResult } from '../../types';
 import { useNotifications } from '../../store/notifications';
 import { CloudSyncSection } from './CloudSyncSection';
-import { errMessage, relativeTime } from './util';
+import { errMessage } from './util';
+import { relativeTime } from '../../lib/time';
 import styles from './settings.module.css';
 
 /** Settings → Sync: nearby devices, the encrypted cloud vault and read-only iCal feeds. */
@@ -136,7 +137,7 @@ function LanSyncCard() {
               <div key={p.id} className={styles.listRow}>
                 <div className={styles.listMain}>
                   <span className={styles.listTitle}>{p.name}</span>
-                  <span className={styles.listSub}>Last seen {relativeTime(p.last_seen, 'never')}</span>
+                  <span className={styles.listSub}>{p.last_seen ? `Last synced ${relativeTime(p.last_seen)}` : 'Not synced yet'}</span>
                 </div>
                 <div className={styles.listCtl}>
                   <Button size="sm" variant="secondary" icon={Icons.sync} loading={syncingId === p.id} onClick={() => handleSync(p)}>Sync now</Button>
