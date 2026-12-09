@@ -37,6 +37,7 @@ import {
 import { applyOps } from '../components/calendar/eventOps';
 import { useScopeDialog } from '../components/calendar/useScopeDialog';
 import { deletePrompt, nextSelection } from '../components/calendar/selection';
+import { initialPanelOpen, PANEL_MIN_WIDTH } from '../components/calendar/panelState';
 import { useCalendarNav } from '../contexts/CalendarNavContext';
 import { useUndo } from '../contexts/UndoContext';
 import { useModal } from '../contexts/ModalContext';
@@ -286,7 +287,15 @@ export function CalendarPage() {
 
   // Context panel collapse — persisted under loom:panel:calendar; the shell can
   // toggle it through the `loom-panel-toggle` window event.
-  const [panelOpen, setPanelOpen] = useState<boolean>(() => localStorage.getItem(PANEL_KEY) !== 'closed');
+  const [panelOpen, setPanelOpen] = useState<boolean>(() => initialPanelOpen(localStorage.getItem(PANEL_KEY), window.innerWidth));
+  // Until the user picks, the panel follows the window across the 1200px line.
+  useEffect(() => {
+    if (typeof window.matchMedia !== 'function') return;
+    const mq = window.matchMedia(`(min-width: ${PANEL_MIN_WIDTH}px)`);
+    const onChange = () => { if (localStorage.getItem(PANEL_KEY) === null) setPanelOpen(mq.matches); };
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
   const togglePanel = useCallback(() => {
     setPanelOpen(prev => {
       const next = !prev;
