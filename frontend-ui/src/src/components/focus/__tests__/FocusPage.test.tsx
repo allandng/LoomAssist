@@ -127,6 +127,38 @@ describe('FocusPage panel key', () => {
   });
 });
 
+describe('FocusPage remembered task', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    window.innerWidth = 1600;
+    localStorage.setItem('loom:focus:activeTaskId', '4');
+    localStorage.setItem('loom:focus:activeTaskNote', JSON.stringify('Write the report'));
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it('keeps the task and its note when the task list fails to load', async () => {
+    vi.mocked(api.listTasks).mockRejectedValue(new TypeError('Failed to fetch'));
+    vi.mocked(api.listCalendars).mockResolvedValue([]);
+    vi.mocked(api.listEvents).mockResolvedValue([]);
+    render(<FocusPage />);
+    expect(await screen.findByText("Couldn't load tasks")).toBeInTheDocument();
+
+    expect(localStorage.getItem('loom:focus:activeTaskId')).toBe('4');
+    expect(localStorage.getItem('loom:focus:activeTaskNote')).toBe(JSON.stringify('Write the report'));
+  });
+
+  it('forgets the task when a loaded list no longer has it', async () => {
+    await renderLoaded([task({ id: 1 })]);
+
+    expect(localStorage.getItem('loom:focus:activeTaskId')).toBeNull();
+    expect(localStorage.getItem('loom:focus:activeTaskNote')).toBeNull();
+  });
+});
+
 describe('FocusPage filters', () => {
   beforeEach(() => {
     localStorage.clear();

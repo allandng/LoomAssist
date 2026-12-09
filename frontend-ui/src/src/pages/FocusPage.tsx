@@ -10,7 +10,7 @@ import { useShortcuts } from '../hooks/useShortcuts';
 import { pushEscapeHandler } from '../lib/escapeStack';
 import { listTasks, listCalendars, listEvents } from '../api';
 import type { Task, Calendar, Event } from '../types';
-import { useActiveTaskId, setActiveTaskId, useFocusVersion, doneTodayCount } from '../components/focus/focusStore';
+import { useActiveTaskId, getActiveTaskId, setActiveTaskId, useFocusVersion, doneTodayCount } from '../components/focus/focusStore';
 import { matchesSearch, taskEvent } from '../components/tasks/taskUtils';
 
 type FocusViewMode = 'kanban' | 'list';
@@ -95,6 +95,9 @@ export function FocusPage() {
         setEvents(e);
         setError(false);
         setLoading(false);
+        // Only a list that loaded can show that the focused task was deleted.
+        const active = getActiveTaskId();
+        if (active != null && !t.some(task => task.id === active)) setActiveTaskId(null);
       })
       .catch(() => {
         if (!alive) return;
@@ -103,11 +106,6 @@ export function FocusPage() {
       });
     return () => { alive = false; };
   }, [reloadKey]);
-
-  // A focused task that was deleted elsewhere should not linger in the timer.
-  useEffect(() => {
-    if (!loading && activeTaskId != null && !tasks.some(t => t.id === activeTaskId)) setActiveTaskId(null);
-  }, [loading, tasks, activeTaskId]);
 
   const togglePanel = useCallback(() => {
     setPanelCollapsed(c => {
