@@ -11,6 +11,7 @@ import styles from './App.module.css';
 import { Sidebar, type Destination } from './components/shell/Sidebar';
 import { SidebarAccount } from './components/shell/SidebarAccount';
 import { Toaster } from './components/shell/Toaster';
+import { ErrorBoundary } from './components/shell/ErrorBoundary';
 import { TopBar, type TopBarKind } from './components/shared/TopBar';
 import { CalendarPage } from './pages/CalendarPage';
 import { HomePage } from './pages/HomePage';
@@ -447,6 +448,7 @@ function Shell() {
         <ConfirmBar items={confirmItems} onResolve={resolveConfirm} />
         {inboxOpen && <InboxPanel onClose={() => setInboxOpen(false)} timelines={appTimelines} />}
         <div className={styles.content}>
+          <ErrorBoundary scope="page" resetKey={location.pathname}>
           <Routes>
             <Route path="/home"                        element={<HomePage />} />
             <Route path="/calendar"                   element={<CalendarPage />} />
@@ -462,6 +464,7 @@ function Shell() {
             <Route path="/settings/connections/:id"    element={<ConnectionDetailPage />} />
             <Route path="*"                            element={<Navigate to="/home" replace />} />
           </Routes>
+          </ErrorBoundary>
           <ModalRoot onSaved={reloadCalendar} />
           <CommandPalette
             open={paletteOpen}
@@ -480,6 +483,7 @@ function Shell() {
 
 export default function App() {
   return (
+    <ErrorBoundary scope="app">
     <BrowserRouter>
       <AccountProvider>
         <NotificationsProvider>
@@ -507,5 +511,6 @@ export default function App() {
         </NotificationsProvider>
       </AccountProvider>
     </BrowserRouter>
+    </ErrorBoundary>
   );
 }
