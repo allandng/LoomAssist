@@ -1,6 +1,6 @@
 {
   "order": 2,
-  "about": "User flows that change data: create, edit, drag and delete an event with undo, undo and redo, tasks, the focus timer, inbox capture, theme switch, journal voice, a template rename, and a recurring drag (last, because it moves the seeded standup). They write to the run's temp database, never the real one. Run down then up before a second full run.",
+  "about": "User flows that change data: create, edit, drag and delete an event with undo, a new event whose date is typed key by key, undo and redo, tasks, the focus timer, inbox capture, theme switch, journal voice, a template rename, and a recurring drag (last, because it moves the seeded standup). They write to the run's temp database, never the real one. Run down then up before a second full run.",
   "base": "http://localhost:5173",
   "themeKey": "loom-theme",
   "storage": { "loom:onboarded": "1" },
@@ -40,6 +40,32 @@
         { "click": { "role": "button", "name": "Delete event", "within": { "role": "dialog", "name": "Verify flow event edited" } } },
         { "click": { "role": "button", "name": "Delete", "within": { "role": "alertdialog" } } },
         { "expect": "hidden", "target": { "role": "button", "name": "/^Verify flow event edited,/" }, "label": "cleanup: the event is deleted again" }
+      ]
+    },
+    {
+      "name": "flow-new-event-typed-date",
+      "path": "/calendar",
+      "steps": [
+        { "press": "n" },
+        { "expect": "visible", "target": { "role": "dialog", "name": "New event" }, "stop": true, "label": "n opens the New event sheet" },
+        { "type": "Verify typed date event", "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "New event" } } },
+        { "click": { "label": "Date", "within": { "role": "dialog", "name": "New event" } } },
+        { "press": "ArrowLeft", "repeat": 2 },
+        { "type": "12112026" },
+        { "expect": "js", "expr": "(() => { const i = [...document.querySelectorAll('input')].find((e) => e.getAttribute('aria-label') === 'Date'); return !!i && i.value === '2026-12-11'; })()", "stop": true, "label": "the Date field reads 2026-12-11 after 12112026 is typed from its first part. Any other value means this browser orders the parts of a date other than month, day, year, and the rest of this case means nothing" },
+        { "expect": "js", "expr": "(() => { const i = [...document.querySelectorAll('input')].find((e) => e.getAttribute('aria-label') === 'End time'); return !!i && /^\\d\\d:\\d\\d$/.test(i.value); })()", "ids": ["MO22"], "label": "End time still shows a time after the date is typed key by key" },
+        { "click": { "label": "Start time", "within": { "role": "dialog", "name": "New event" } } },
+        { "press": "ArrowLeft", "repeat": 2 },
+        { "type": "0500PM" },
+        { "click": { "label": "End time", "within": { "role": "dialog", "name": "New event" } } },
+        { "press": "ArrowLeft", "repeat": 2 },
+        { "type": "0600PM" },
+        { "expect": "js", "expr": "(() => { const v = (l) => [...document.querySelectorAll('input')].find((e) => e.getAttribute('aria-label') === l)?.value; return v('Date') === '2026-12-11' && v('Start time') === '17:00' && v('End time') === '18:00'; })()", "ids": ["MO22"], "label": "the sheet shows 2026-12-11 from 5:00 PM to 6:00 PM" },
+        { "click": { "role": "button", "name": "/^Create event/" } },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "New event" }, "ids": ["MO22"], "label": "Create event saves and closes the sheet" },
+        { "expect": "request", "url": "localhost:8000/events/?$", "method": "POST", "count": 1, "label": "Create event sends one POST" },
+        { "expect": "js", "expr": "(async () => { const e = (await (await fetch('http://localhost:8000/events/?limit=1000')).json()).filter((x) => x.title === 'Verify typed date event'); return e.length === 1 && e[0].start_time === '2026-12-11T17:00:00' && e[0].end_time === '2026-12-11T18:00:00'; })()", "ids": ["MO22"], "label": "the API holds one event on 2026-12-11 from 17:00:00 to 18:00:00, naive local" },
+        { "expect": "js", "expr": "(async () => { const e = (await (await fetch('http://localhost:8000/events/?limit=1000')).json()).filter((x) => x.title === 'Verify typed date event'); for (const x of e) await fetch('http://localhost:8000/events/' + x.id, { method: 'DELETE' }); return 'deleted ' + e.length; })()", "label": "cleanup, report only: delete the event through the API, since 2026-12-11 may be outside the seeded week" }
       ]
     },
     {

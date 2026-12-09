@@ -121,6 +121,7 @@ P2: CA15 warnings dock cap and local date. CA16 panel footer actions. CA17 one t
 | MO2 | P0 | S | Time inputs clip AM/PM | Widen the input |
 | MO3 | P0 | S | Sync merge "Replace local" has no confirm | `confirm()` |
 | MO21 | P0 | S | Editor subtitle and date show the series start (editor half of CA2) | Show the occurrence date and "Repeats weekly, editing all events" |
+| MO22 | P0 | S | Typing a date into the editor's Date field empties End time, and Create event fails with "Save failed". Found after the audit, by two of three simulated users. | Write the year with four digits. Store a start and end only as `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm` |
 | MO4 | P1 | M | No way to see or edit per-day times. Edits skip override days with no hint. | "Same time every day" toggle with a row per day |
 | MO5 | P1 | S | Delete, Mark as missed, Skip and Add to task board fail with no message | Error toasts |
 | MO6 | P1 | M | Undo reports success but changes nothing for study blocks. Redo does nothing after a create. | Real undo and redo, or no entry |

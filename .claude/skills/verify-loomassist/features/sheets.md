@@ -16,6 +16,7 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 - A failed slot lookup is not reported as no free slot (`MO10`).
 - An empty draft week offers an action (`MO11`) and the draft lets you pick the timeline (`MO12`).
 - The editor reached from an occurrence shows that occurrence's date and says it edits the series (`MO21`).
+- A date typed into the editor key by key keeps End time, and Create event saves that date with the typed times (`MO22`).
 
 ## How to get to it (user POV)
 
@@ -36,6 +37,7 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 - case `modal-draft-week` and case `modal-draft-week-empty` (mocked empty autopilot).
 - case `sync-merge` mocks one review item and watches for a POST.
 - case `flow-undo-redo` for the undo and redo keys.
+- case `flow-new-event-typed-date` types the date, start and end with the keyboard, creates the event, reads it back from the API and deletes it there.
 
 ## Gotchas
 
@@ -45,3 +47,4 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 - Every dialog's accessible name is its title, from ModalShell.
 - The template manager has no Rename button. Edit template <name> opens an inline form with Name, Event title, Length and Timeline.
 - The availability dialog polls every 10 seconds. Its mock answers `pending`.
+- A click on a date or time field focuses the part under the pointer, which is the year or AM/PM in a narrow field. ArrowLeft twice reaches the first part. A date field reports a value on every key, so 12112026 passes through years 0002, 0020 and 0202.
