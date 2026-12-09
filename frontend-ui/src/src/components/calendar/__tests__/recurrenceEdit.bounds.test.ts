@@ -196,18 +196,30 @@ describe('planDelete', () => {
   });
 });
 
-describe('planSnooze on an all-day series', () => {
-  it('keeps a date drawn on the time grid all-day when it moves', () => {
+describe('planSnooze on a date of a series', () => {
+  /** A series date as the grid hands it over. */
+  const dateOf = (ev: Event, day: string) =>
+    occurrencesOf(toFCEvents(ev, [])).find(o => o.instanceDate === day)!;
+
+  it('moves a date of an all-day series as an all-day one-off', () => {
     const allDaySeries: Event = { ...standup, start_time: '2026-04-20T00:00:00', end_time: '2026-04-20T23:59:00', is_all_day: true };
-    const onGrid: Occurrence = {
-      id: '1_2026-12-09', event: allDaySeries, instanceDate: '2026-12-09',
-      start: at(2026, 12, 9), end: at(2026, 12, 9, 23, 59), allDay: false,
-    };
-    const ops = planSnooze([onGrid], 1);
+    const wed = dateOf(allDaySeries, '2026-12-09');
+    expect(wed.allDay).toBe(true);
+    const ops = planSnooze([wed], 1);
     expect(ops).toHaveLength(2);
     expect(ops[0]).toMatchObject({
       kind: 'create',
       payload: { start_time: '2026-12-10T00:00:00', end_time: '2026-12-10T23:59:00', is_all_day: true, is_recurring: false },
+    });
+    expect(ops[1]).toEqual({ kind: 'skip', id: 1, date: '2026-12-09' });
+  });
+
+  it('moves a date of a timed series as a timed one-off', () => {
+    const ops = planSnooze([dateOf(standup, '2026-12-09')], 1);
+    expect(ops).toHaveLength(2);
+    expect(ops[0]).toMatchObject({
+      kind: 'create',
+      payload: { start_time: '2026-12-10T09:00:00', end_time: '2026-12-10T09:30:00', is_all_day: false, is_recurring: false },
     });
     expect(ops[1]).toEqual({ kind: 'skip', id: 1, date: '2026-12-09' });
   });
