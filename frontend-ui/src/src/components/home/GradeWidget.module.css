@@ -7,9 +7,6 @@
   gap: var(--space-3);
 }
 
-/* At 1280px the card body is 274px wide. Ring 44 + two 8px gaps + a 45px
-   grade leave the meta line 169px, enough for "CS 301 · 3 graded · 2 remaining"
-   (164px at 12px). */
 .row {
   display: flex;
   align-items: center;
@@ -42,13 +39,14 @@
   white-space: nowrap;
 }
 
+/* At 1280px the text column is 165px and "MATH 401 · 6 graded · 3 remaining"
+   needs 185px, so the meta line wraps rather than cutting the count. */
 .meta {
   font-size: var(--text-xs);
+  line-height: var(--leading-snug);
   color: var(--text-muted);
   font-variant-numeric: tabular-nums lining-nums;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  text-wrap: pretty;
 }
 
 .grade {
