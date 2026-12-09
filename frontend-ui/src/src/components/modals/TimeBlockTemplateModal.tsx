@@ -59,13 +59,15 @@ export function TimeBlockTemplateModal({ prefillBlocks, timelines, onSaved }: Ti
     }
   }, [name, description, blocks, onSaved, close, addNotification]);
 
-  const canSave = name.trim().length > 0 && blocks.length > 0 && blocks.every(b => b.title.trim().length > 0);
+  const canSave = name.trim().length > 0 && blocks.length > 0
+    && blocks.every(b => b.title.trim().length > 0 && b.end_time > b.start_time);
   const dirty = name.trim().length > 0 || description.trim().length > 0 || blocks.some(b => b.title.trim().length > 0);
+  const fromWeek = prefillBlocks.length > 0;
 
   return (
     <ModalShell
-      title="Save week as template"
-      subtitle="Reusable set of weekly time blocks you can stamp onto any week"
+      title={fromWeek ? 'Save week as template' : 'New time-block template'}
+      subtitle="Weekly time blocks you can add to any week"
       size="lg"
       onClose={close}
       confirmOnClose={dirty}
