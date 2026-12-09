@@ -32,7 +32,7 @@ export function SettingsPage() {
   return (
     <SettingsLayout>
       <PageHeader
-        title="Settings"
+        title="App preferences"
         description="Preferences for this device. Your profile and calendar connections are under Account."
       />
       <div className={styles.sections}>

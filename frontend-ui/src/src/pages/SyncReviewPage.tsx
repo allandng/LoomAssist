@@ -164,7 +164,7 @@ export function SyncReviewPage() {
         <aside className={styles.list} aria-label="Items to review">
           <header className={styles.listHeader}>
             <div className={styles.listTitleRow}>
-              <h1 className={styles.listTitle}>Sync review</h1>
+              <h2 className={styles.listTitle}>Queue</h2>
               {!loading && <Badge tone={count > 0 ? 'warning' : 'neutral'}>{count === 1 ? '1 item' : `${count} items`}</Badge>}
             </div>
           </header>
