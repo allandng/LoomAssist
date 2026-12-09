@@ -101,7 +101,7 @@ export function SyllabusTab({ course, timelines, events, eventsError, onReloadEv
                   <TLDot color={timeline.color} size={8} />
                   <span className={styles.eventTitle}>{e.title}</span>
                   {e.is_recurring && <Icon d={Icons.repeat} size={12} className={styles.linkedIcon} aria-label="Repeats" />}
-                  <time className={[styles.eventTime, styles.mono].join(' ')} dateTime={e.start_time}>
+                  <time className={[styles.eventTime, styles.tabular].join(' ')} dateTime={e.start_time}>
                     {e.is_all_day ? formatShortDate(e.start_time) : `${formatShortDate(e.start_time)} · ${formatTimeRange(e.start_time, e.end_time)}`}
                   </time>
                 </li>

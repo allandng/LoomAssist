@@ -99,7 +99,7 @@ export function GradesTab({ course, assignments, grade, loading, error, onReload
                   <div className={styles.breakHead}>
                     <span className={styles.breakName}>{w.name}</span>
                     <Badge size="sm" tone="neutral" outline>{trimNumber(w.weight)}%</Badge>
-                    <span className={[styles.breakValue, styles.mono].join(' ')}>{avg != null ? `${trimNumber(avg)}%` : '—'}</span>
+                    <span className={[styles.breakValue, styles.tabular].join(' ')}>{avg != null ? `${trimNumber(avg)}%` : '—'}</span>
                   </div>
                   <ProgressBar value={avg != null ? avg / 100 : 0} color={avg != null ? gradeColor(avg) : undefined} aria-label={`${w.name} average`} />
                 </div>
@@ -116,7 +116,7 @@ export function GradesTab({ course, assignments, grade, loading, error, onReload
             <>
               <div className={styles.sliderRow}>
                 <label htmlFor={sliderId} className={styles.sliderLabel}>
-                  If remaining work scores <strong className={styles.mono}>{assumedPct}%</strong>
+                  If remaining work scores <strong className={styles.tabular}>{assumedPct}%</strong>
                 </label>
                 <input
                   id={sliderId}
@@ -132,7 +132,7 @@ export function GradesTab({ course, assignments, grade, loading, error, onReload
               </div>
               <div className={styles.projResult}>
                 <span className={styles.projLabel}>Projected final</span>
-                <span className={[styles.projValue, styles.mono].join(' ')} style={{ color: gradeColor(projection.projected) }}>
+                <span className={styles.projValue} style={{ color: gradeColor(projection.projected) }}>
                   {projection.projected != null ? `${trimNumber(projection.projected)}%` : '—'}
                 </span>
                 <span className={styles.dim}>{projection.remainingCount} remaining</span>

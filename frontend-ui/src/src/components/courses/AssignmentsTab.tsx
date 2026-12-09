@@ -134,7 +134,7 @@ export function AssignmentsTab({ course, assignments, loading, error, onReload, 
                       ? <Badge tone="neutral" size="sm">{a.weight_category}</Badge>
                       : <span className={styles.dim}>Unweighted</span>}
                   </span>
-                  <span role="cell" className={[styles.numeric, styles.mono, styles.cellScore].join(' ')}>
+                  <span role="cell" className={[styles.numeric, styles.tabular, styles.cellScore].join(' ')}>
                     {scoreLabel(a)}
                     {pct != null && <span className={styles.pct}>{pct}%</span>}
                   </span>
