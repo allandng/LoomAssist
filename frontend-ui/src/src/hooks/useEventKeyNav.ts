@@ -21,7 +21,9 @@
  *
  * The hook owns no React state (all bookkeeping lives in refs) so its window
  * listeners mount once and never churn; the DOM element map is fed by
- * CalendarPage's `eventDidMount` / `eventWillUnmount`.
+ * CalendarPage's `eventDidMount` / `eventWillUnmount`. It holds elements only:
+ * FullCalendar keeps an element while its event moves or reloads, so the row
+ * and times are read from FullCalendar's event each time they are used.
  */
 
 import { useCallback, useEffect, useRef, type RefObject } from 'react';
@@ -31,7 +33,8 @@ import { useModal } from '../contexts/ModalContext';
 import { pushEscapeHandler } from '../lib/escapeStack';
 import { announce } from '../lib/announce';
 
-export interface EventNavEntry {
+/** A mounted event as FullCalendar holds it now. */
+interface EventNavEntry {
   el: HTMLElement;
   ev: Event;
   instanceDate?: string;
@@ -81,7 +84,7 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
   const optsRef = useRef(opts);
   useEffect(() => { optsRef.current = opts; });
 
-  const mapRef = useRef<Map<string, EventNavEntry>>(new Map());
+  const mapRef = useRef<Map<string, HTMLElement>>(new Map());
   const focusedIdRef = useRef<string | null>(null);
   const moveRef = useRef<
     | null
@@ -90,8 +93,8 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
   const escPopRef = useRef<null | (() => void)>(null);
   const cancelMoveRef = useRef<() => void>(() => {});
 
-  const registerEl = useCallback((fcId: string, entry: EventNavEntry) => {
-    mapRef.current.set(fcId, entry);
+  const registerEl = useCallback((fcId: string, el: HTMLElement) => {
+    mapRef.current.set(fcId, el);
   }, []);
   const unregisterEl = useCallback((fcId: string) => {
     mapRef.current.delete(fcId);
@@ -99,14 +102,23 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
   }, []);
 
   useEffect(() => {
+    function entryOf(fcId: string | null): EventNavEntry | null {
+      if (!fcId) return null;
+      const el = mapRef.current.get(fcId);
+      const event = optsRef.current.calRef.current?.getApi().getEventById(fcId);
+      const ev = event?.extendedProps.event as Event | undefined;
+      if (!el || !event || !ev || !event.start || !event.end) return null;
+      return { el, ev, instanceDate: event.extendedProps.instanceDate, start: event.start, end: event.end };
+    }
+
     // ---- roving focus ----
     function focusEntry(id: string, entry: EventNavEntry) {
       const prevId = focusedIdRef.current;
       if (prevId && prevId !== id) {
         const prev = mapRef.current.get(prevId);
-        if (prev && document.contains(prev.el)) {
-          prev.el.setAttribute('tabindex', '-1');
-          prev.el.classList.remove('loom-event-kbfocus');
+        if (prev && document.contains(prev)) {
+          prev.setAttribute('tabindex', '-1');
+          prev.classList.remove('loom-event-kbfocus');
         }
       }
       focusedIdRef.current = id;
@@ -119,9 +131,9 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
     }
 
     function navigate(delta: number) {
-      const ordered = [...mapRef.current.entries()].sort(
-        (a, b) => a[1].start.getTime() - b[1].start.getTime(),
-      );
+      const ordered = [...mapRef.current.keys()]
+        .flatMap((id): [string, EventNavEntry][] => { const e = entryOf(id); return e ? [[id, e]] : []; })
+        .sort((a, b) => a[1].start.getTime() - b[1].start.getTime());
       if (ordered.length === 0) return;
       const curIdx = ordered.findIndex(([id]) => id === focusedIdRef.current);
       let targetIdx: number;
@@ -184,7 +196,7 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
       let m = moveRef.current;
       if (!m) {
         const id = focusedIdRef.current;
-        const f = id ? mapRef.current.get(id) : null;
+        const f = entryOf(id);
         if (!id || !f) return;
         m = {
           fcId: id, ev: f.ev, instanceDate: f.instanceDate,
@@ -215,8 +227,7 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
       const isArrow = e.key.startsWith('Arrow');
 
       if (cmd && isArrow) {
-        const focused = focusedIdRef.current ? mapRef.current.get(focusedIdRef.current) : null;
-        if (!focused && !moveRef.current) return;
+        if (!entryOf(focusedIdRef.current) && !moveRef.current) return;
         e.preventDefault();
         stepMove(e.key);
         return;
@@ -225,7 +236,7 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
         if (!e.repeat) enterCommitted = false;
         else if (enterCommitted) { e.preventDefault(); return; }
         if (moveRef.current) { e.preventDefault(); enterCommitted = true; void commitMove(); return; }
-        const focused = focusedIdRef.current ? mapRef.current.get(focusedIdRef.current) : null;
+        const focused = entryOf(focusedIdRef.current);
         if (focused && document.activeElement === focused.el) {
           e.preventDefault();
           optsRef.current.onOpenPeek(focused.ev, focused.el);
@@ -240,8 +251,7 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
     }
     function onEdit() {
       if (!optsRef.current.active || moveRef.current) return;
-      const id = focusedIdRef.current;
-      const f = id ? mapRef.current.get(id) : null;
+      const f = entryOf(focusedIdRef.current);
       if (f) openEventEditor(f.ev, undefined, f.instanceDate);
     }
 

@@ -44,7 +44,7 @@ import * as api from '../../api';
 import { CalendarPage } from '../CalendarPage';
 import { CalendarNavProvider, useCalendarNav } from '../../contexts/CalendarNavContext';
 import { UndoProvider } from '../../contexts/UndoContext';
-import { ModalProvider } from '../../contexts/ModalContext';
+import { ModalProvider, useModal } from '../../contexts/ModalContext';
 
 // jsdom has no layout. FullCalendar places time-grid background events and
 // the select mirror only after it measures the slots, so give every element a size.
@@ -81,8 +81,15 @@ const daily: Event = {
   recurrence_end: `${twoWeeksOut.getFullYear()}-${pad(twoWeeksOut.getMonth() + 1)}-${pad(twoWeeksOut.getDate())}`,
 };
 
+// What the page's surroundings see: the nav (its reload is what a save in the
+// editor sheet calls) and the open modal.
+const ctx = { nav: null as ReturnType<typeof useCalendarNav> | null, modal: null as ReturnType<typeof useModal>['modal'] | null };
+
 function WeekView() {
-  const { setView } = useCalendarNav();
+  const nav = useCalendarNav();
+  const { modal } = useModal();
+  useEffect(() => { ctx.nav = nav; ctx.modal = modal; });
+  const { setView } = nav;
   useEffect(() => { setView('Week'); }, [setView]);
   return null;
 }
@@ -433,5 +440,69 @@ describe('mouse drag', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// FullCalendar keeps an event's element when the event moves in place or the
+// page reloads (it reuses the element for the same id), and calls eventDidMount
+// once per element. What the element is called, and what a keyboard move or
+// edit starts from, must follow the event, not the moment it mounted.
+describe('an event that changes while its element stays', () => {
+  const home: Calendar = { id: 2, name: 'Home', description: '', color: '#10b981' } as Calendar;
+  const clock = (d: Date) => d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  const pill = () => document.querySelector<HTMLElement>('[data-fc-id="7"]')!;
+  const focusNext = () => act(() => { window.dispatchEvent(new CustomEvent('loom-event-nav', { detail: { dir: 'next' } })); });
+
+  async function reloadWith(events: Event[], timelines: Calendar[]) {
+    vi.mocked(api.listEvents).mockResolvedValue(events);
+    vi.mocked(api.listCalendars).mockResolvedValue(timelines);
+    await act(async () => { ctx.nav!.reload(); });
+    await settle();
+  }
+
+  it('after a drag, reads the new time and a keyboard move starts from it', async () => {
+    await openWeek([review]);
+    const el = pill();
+    // FullCalendar moves the event in place, then reports the drop; the page writes and reloads.
+    const event = fc.api!.getEventById('7')!;
+    const oldEvent = { start: event.start, end: event.end, allDay: event.allDay, extendedProps: event.extendedProps };
+    act(() => { event.setDates(at(11), at(12)); });
+    vi.mocked(api.listEvents).mockResolvedValue([{ ...review, start_time: `${day}T11:00:00`, end_time: `${day}T12:00:00` }]);
+    call('eventDrop', { event, oldEvent, revert: vi.fn(), jsEvent: new MouseEvent('mouseup'), view: fc.api!.view });
+    await settle();
+
+    expect(pill()).toBe(el);
+    expect(el).toHaveAccessibleName(`Design review, ${clock(at(11))} to ${clock(at(12))}, Work`);
+
+    focusNext();
+    key('ArrowDown', { ctrlKey: true });
+    key('Enter');
+    await settle();
+    expect(api.updateEvent).toHaveBeenLastCalledWith(7, expect.objectContaining({
+      start_time: `${day}T11:15:00`, end_time: `${day}T12:15:00`,
+    }));
+  });
+
+  it('after an edit saved in the editor, reads the new title, time and timeline and edits the new row', async () => {
+    await openWeek([review], [work, home]);
+    const el = pill();
+    const edited = { ...review, title: 'Design review edited', start_time: `${day}T13:00:00`, end_time: `${day}T14:00:00`, calendar_id: 2 };
+    await reloadWith([edited], [work, home]);
+
+    expect(pill()).toBe(el);
+    expect(el).toHaveAccessibleName(`Design review edited, ${clock(at(13))} to ${clock(at(14))}, Home`);
+
+    focusNext();
+    act(() => { window.dispatchEvent(new CustomEvent('loom-event-edit')); });
+    expect(ctx.modal).toMatchObject({ name: 'event-editor', props: { event: edited } });
+  });
+
+  it('after its timeline is renamed, reads the new name', async () => {
+    await openWeek([review]);
+    const el = pill();
+    await reloadWith([review], [{ ...work, name: 'Office' }]);
+
+    expect(pill()).toBe(el);
+    expect(el).toHaveAccessibleName(`Design review, ${clock(at(9))} to ${clock(at(10))}, Office`);
   });
 });

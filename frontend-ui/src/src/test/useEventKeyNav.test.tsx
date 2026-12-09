@@ -15,7 +15,15 @@ import { useEventKeyNav, type KeyMove } from '../hooks/useEventKeyNav';
 import { subscribeAnnounce } from '../lib/announce';
 import { at, standup } from '../components/calendar/__tests__/fixtures';
 
-const fakeApi = { getEventById: () => null, addEvent: () => ({}), gotoDate: () => {} };
+// The date as FullCalendar holds it: the hook reads the row and times from here.
+const monday = {
+  start: at(2026, 12, 7, 9), end: at(2026, 12, 7, 9, 30),
+  extendedProps: { event: standup, instanceDate: '2026-12-07' },
+};
+const fakeApi = {
+  getEventById: (id: string) => (id === '1_2026-12-07' ? monday : null),
+  addEvent: () => ({}), gotoDate: () => {},
+};
 const calRef = { current: { getApi: () => fakeApi } as unknown as FullCalendar };
 
 let onCommitMove: ReturnType<typeof vi.fn<(m: KeyMove) => Promise<boolean>>>;
@@ -27,7 +35,7 @@ function Harness() {
   const pill = document.createElement('div');
   pill.scrollIntoView = () => {};
   document.body.appendChild(pill);
-  registerEl('1_2026-12-07', { el: pill, ev: standup, instanceDate: '2026-12-07', start: at(2026, 12, 7, 9), end: at(2026, 12, 7, 9, 30) });
+  registerEl('1_2026-12-07', pill);
   return null;
 }
 

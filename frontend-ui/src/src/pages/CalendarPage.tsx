@@ -122,6 +122,15 @@ const slugify = (s: string) => s.toLowerCase().replace(/[^a-z0-9]+/g, '-').repla
 // and the keyboard-move preview. Every hook reads the row through here.
 const rowOf = (event: EventApi): Event | undefined => event.extendedProps.event;
 
+const clockTime = (d: Date | null) => (d ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '');
+
+/** An event's accessible name, from what FullCalendar holds for it now. */
+function eventLabel(event: EventApi, ev: Event): string {
+  const { isPrepBlock, timelineName } = event.extendedProps;
+  return `${isPrepBlock ? 'Prep, ' : ''}${ev.title}, ${clockTime(event.start)} to ${clockTime(event.end)}`
+    + `${timelineName ? `, ${timelineName}` : ''}${ev.is_recurring ? ', recurring' : ''}`;
+}
+
 // ---- FullCalendar options ----
 // FullCalendar resets its options whenever a prop changes identity, and a reset
 // during a drag makes it read the drop as a move to another calendar: it fires
@@ -1178,17 +1187,7 @@ export function CalendarPage() {
   const handleEventDidMount = useStableHandler((info: EventMountArg) => {
     const ev = rowOf(info.event);
     if (!ev || info.isMirror) return;
-    const isPrep = !!info.event.extendedProps.isPrepBlock;
-    const start = info.event.start;
-    const end = info.event.end;
-    const tlName = timelines.find(t => t.id === ev.calendar_id)?.name ?? '';
-    const startStr = start ? start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    const endStr = end ? end.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
-    const recur = ev.is_recurring ? ', recurring' : '';
-    info.el.setAttribute(
-      'aria-label',
-      `${isPrep ? 'Prep, ' : ''}${ev.title}, ${startStr} to ${endStr}${tlName ? `, ${tlName}` : ''}${recur}`,
-    );
+    info.el.setAttribute('aria-label', eventLabel(info.event, ev));
     info.el.setAttribute('role', 'button');
     info.el.setAttribute('tabindex', '-1');
     // Decorative chips inside the pill are already covered by aria-label.
@@ -1196,13 +1195,22 @@ export function CalendarPage() {
       .querySelectorAll('[class*="pillTime"],[class*="pillChips"]')
       .forEach(n => n.setAttribute('aria-hidden', 'true'));
     info.el.dataset.fcId = info.event.id;
-    if (!isPrep && start && end) {
-      registerEl(info.event.id, { el: info.el, ev, instanceDate: info.event.extendedProps.instanceDate, start, end });
-    }
+    if (!info.event.extendedProps.isPrepBlock) registerEl(info.event.id, info.el);
   });
 
   const handleEventWillUnmount = useStableHandler((info: EventMountArg) => {
     if (rowOf(info.event) && !info.isMirror) unregisterEl(info.event.id);
+  });
+
+  // FullCalendar keeps an event's element through an in-place move and a
+  // reload, and mounts it once, so every change to its events relabels them.
+  const handleEventsSet = useStableHandler((fcEvents: EventApi[]) => {
+    const byId = new Map(fcEvents.map(e => [e.id, e]));
+    mainRef.current?.querySelectorAll<HTMLElement>('[data-fc-id]').forEach(el => {
+      const event = byId.get(el.dataset.fcId!);
+      const ev = event && rowOf(event);
+      if (ev) el.setAttribute('aria-label', eventLabel(event, ev));
+    });
   });
 
   const handleDatesSet = useStableHandler((info: DatesSetArg) => {
@@ -1704,6 +1712,7 @@ export function CalendarPage() {
             closeHint="Close"
             eventDidMount={handleEventDidMount}
             eventWillUnmount={handleEventWillUnmount}
+            eventsSet={handleEventsSet}
             dayCellDidMount={labelDayCell}
             eventDrop={handleEventDrop}
             eventResize={handleEventResize}

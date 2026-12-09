@@ -54,12 +54,14 @@ function toDateStr(d: Date): string {
  */
 export function toFCEvents(event: Event, timelines: Calendar[]): EventInput[] {
   const color = timelineColor(timelines, event.calendar_id);
+  const timelineName = timelines.find(t => t.id === event.calendar_id)?.name ?? '';
+  const props = { event, timelineColor: color, timelineName };
 
   // The pill (CalendarPage EventPill) owns every color via `--tl`; FC's own
   // event box stays transparent so no literal hue leaks past the theme tokens.
   const base: Partial<EventInput> = {
     title: event.title,
-    extendedProps: { event, timelineColor: color },
+    extendedProps: props,
     backgroundColor: 'transparent',
     borderColor: 'transparent',
     classNames: ['loom-event'],
@@ -90,7 +92,7 @@ export function toFCEvents(event: Event, timelines: Calendar[]): EventInput[] {
         start: prepStart.toISOString(),
         end: occStart.toISOString(),
         classNames: ['loom-event', 'loom-prep-block'],
-        extendedProps: { event, timelineColor: color, isPrepBlock: true },
+        extendedProps: { ...props, isPrepBlock: true },
         editable: false,
       });
     }
@@ -133,7 +135,7 @@ export function toFCEvents(event: Event, timelines: Calendar[]): EventInput[] {
           id: `${event.id}_${dateStr}`,
           start: dateStr,
           allDay: true,
-          extendedProps: { event, timelineColor: color, instanceDate: dateStr },
+          extendedProps: { ...props, instanceDate: dateStr },
         });
       } else if (!skipped.has(dateStr)) {
         const dayTimes = perDay[dow];
@@ -157,7 +159,7 @@ export function toFCEvents(event: Event, timelines: Calendar[]): EventInput[] {
           id: `${event.id}_${dateStr}`,
           start: occStart.toISOString(),
           end: occEnd.toISOString(),
-          extendedProps: { event, timelineColor: color, instanceDate: dateStr },
+          extendedProps: { ...props, instanceDate: dateStr },
         });
 
         if (event.event_type === 'lecture' && event.prep_minutes && event.prep_minutes > 0) {
@@ -168,7 +170,7 @@ export function toFCEvents(event: Event, timelines: Calendar[]): EventInput[] {
             start: prepStart.toISOString(),
             end: occStart.toISOString(),
             classNames: ['loom-event', 'loom-prep-block'],
-            extendedProps: { event, timelineColor: color, instanceDate: dateStr, isPrepBlock: true },
+            extendedProps: { ...props, instanceDate: dateStr, isPrepBlock: true },
             editable: false,
           });
         }
