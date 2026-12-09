@@ -28,7 +28,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.countWarn { color: var(--warning); }
+.countOverdue { color: var(--error); }
 
 /* ── Main column ─────────────────────────────────────────────────────────── */
 .main {

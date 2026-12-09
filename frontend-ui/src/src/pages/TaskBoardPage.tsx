@@ -1,5 +1,4 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
-import { useNavigate } from 'react-router-dom';
 import styles from './TaskBoardPage.module.css';
 import {
   listTasks, listCalendars, listEvents, updateTask, deleteTask, createTask, createEvent, runAutopilot,
@@ -10,7 +9,6 @@ import {
   TLDot, Icons, confirm, prompt, type MenuEntry,
 } from '../components/ui';
 import { ContextSidebar } from '../components/sidebar/ContextSidebar';
-import { DensityHeatmap } from '../components/shared/DensityHeatmap';
 import { HabitsPanel } from '../components/tasks/HabitsPanel';
 import { TaskTemplatesPanel } from '../components/tasks/TaskTemplatesPanel';
 import { TaskCard } from '../components/tasks/TaskCard';
@@ -72,7 +70,6 @@ function scaffoldEvent(title: string, calendarId: number, date: string) {
 }
 
 export function TaskBoardPage() {
-  const navigate = useNavigate();
   const { openAutopilotReview, openEventEditor } = useModal();
   const { addNotification } = useNotifications();
   const activeTaskId = useActiveTaskId();
@@ -362,20 +359,13 @@ export function TaskBoardPage() {
             <div className={styles.counts}>
               <span>{counts.incomplete} open</span>
               <span>{counts.completed} done</span>
-              <span className={counts.overdue ? styles.countWarn : undefined}>{counts.overdue} overdue</span>
+              <span className={counts.overdue ? styles.countOverdue : undefined}>{counts.overdue} overdue</span>
             </div>
           </Section>
 
           <HabitsPanel />
 
           <TaskTemplatesPanel onCreated={reload} />
-
-          <Section small title="Activity">
-            <DensityHeatmap
-              events={events}
-              onDayClick={d => navigate('/calendar', { state: { date: d.toISOString(), view: 'Day' } })}
-            />
-          </Section>
         </div>
       </ContextSidebar>
 
@@ -447,7 +437,7 @@ export function TaskBoardPage() {
                     {groupHead(g, headId)}
                     <div className={styles.cards}>
                       {g.tasks.length === 0
-                        ? <p className={styles.columnEmpty}>No tasks</p>
+                        ? <p className={styles.columnEmpty}>No tasks. Press + to add one.</p>
                         : g.tasks.map(t => renderCard(t, 'card'))}
                     </div>
                   </section>
