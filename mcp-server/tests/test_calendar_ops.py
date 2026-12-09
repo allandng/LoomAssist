@@ -158,6 +158,29 @@ class TestMergeUpdate:
         assert moved.end == dt("2026-12-08T08:45:00")
 
 
+SPRING = pytest.mark.skipif(datetime(2027, 3, 14, 2, 30).astimezone().astimezone().replace(tzinfo=None)
+                            == datetime(2027, 3, 14, 2, 30),
+                            reason="this computer's clock does not skip 02:00 to 03:00 on 2027-03-14 (US zones do)")
+
+
+@SPRING
+class TestSkippedHourSlots:
+    @pytest.mark.parametrize("busy_until", ["2027-03-14T02:00:00", "2027-03-14T01:30:00"])
+    def test_no_slot_starts_ends_or_runs_in_the_skipped_hour(self, busy_until):
+        """Before the fix 02:00 to 03:00 (or 01:30 to 02:30) was offered, a time that does not exist."""
+        night = ev("9", "2027-03-14T00:00:00", busy_until)
+        slots = ops.free_slots([night], dt("2027-03-14T00:00:00"), dt("2027-03-15T00:00:00"),
+                               duration=timedelta(hours=1), day_start_hour=0, day_end_hour=6, max_slots=5,
+                               now=dt("2027-03-01T00:00:00"))
+        assert slots == [(dt("2027-03-14T03:00:00"), dt("2027-03-14T04:00:00"))]
+
+    def test_a_slot_that_spans_the_skipped_hour_is_not_offered(self):
+        slots = ops.free_slots([], dt("2027-03-14T00:00:00"), dt("2027-03-15T00:00:00"),
+                               duration=timedelta(hours=3), day_start_hour=1, day_end_hour=8, max_slots=5,
+                               now=dt("2027-03-01T00:00:00"))
+        assert slots == [(dt("2027-03-14T03:00:00"), dt("2027-03-14T06:00:00"))]
+
+
 class TestFreeSlots:
     NOW = dt("2026-12-01T08:00:00")
 

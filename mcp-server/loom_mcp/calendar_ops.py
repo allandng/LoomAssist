@@ -8,7 +8,7 @@ from typing import Any, Literal
 
 from loom_mcp.models import Event, EventDraft, Occurrence, Task
 from loom_mcp.recurrence import Span, occurrences
-from loom_mcp.timeutil import format_local
+from loom_mcp.timeutil import format_local, runs_straight
 
 DESCRIPTION_LIMIT = 500
 SLOT_STEP = timedelta(minutes=15)
@@ -150,7 +150,7 @@ def free_slots(events: Iterable[Event], start: datetime, end: datetime, *, durat
     """The earliest free slot in each free gap, inside the daily hours, never before `now`.
 
     Timed occurrences are busy, plus their travel and lecture prep time.
-    All-day events are not busy.
+    All-day events are not busy. A slot never starts, ends or runs across a change of the clocks.
     """
     busy = _busy(events, start, end)
     start = max(start, now)
@@ -161,6 +161,8 @@ def free_slots(events: Iterable[Event], start: datetime, end: datetime, *, durat
         hi = min(datetime.combine(day, time()) + timedelta(hours=day_end_hour), end)
         for gap_start, gap_end in _gaps(lo, hi, busy):
             slot_start = _ceil_to_step(gap_start)
+            while slot_start + duration <= gap_end and not runs_straight(slot_start, slot_start + duration):
+                slot_start += SLOT_STEP  # never offer a time the clock skips, or a slot shorter than it looks
             if slot_start + duration <= gap_end:
                 slots.append((slot_start, slot_start + duration))
                 if len(slots) == max_slots:

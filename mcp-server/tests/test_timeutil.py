@@ -49,6 +49,25 @@ class TestParseInput:
         assert "2026-12-11T13:00:00" in message
 
 
+SPRING = pytest.mark.skipif(datetime(2027, 3, 14, 2, 30).astimezone().astimezone().replace(tzinfo=None)
+                            == datetime(2027, 3, 14, 2, 30),
+                            reason="this computer's clock does not skip 02:00 to 03:00 on 2027-03-14 (US zones do)")
+
+
+@SPRING
+class TestSkippedHour:
+    @pytest.mark.parametrize("text", ["2027-03-14T02:00:00", "2027-03-14T02:30:00"])
+    def test_a_time_the_clock_skips_is_refused(self, text):
+        with pytest.raises(TimeInputError) as caught:
+            timeutil.timed(text, "start")
+        message = str(caught.value)
+        assert message.startswith("start ") and "02:00 to 03:00" in message
+
+    @pytest.mark.parametrize("text", ["2027-03-14T01:59:00", "2027-03-14T03:00:00", "2027-11-07T01:30:00"])
+    def test_times_the_clock_shows_are_kept(self, text):
+        assert timeutil.timed(text, "start") == datetime.fromisoformat(text)
+
+
 class TestHelpers:
     def test_window_start_of_a_date_is_midnight(self):
         assert timeutil.window_start("2026-12-11", "start") == datetime(2026, 12, 11, 0, 0)

@@ -63,7 +63,9 @@ LoomAssist calls calendars "timelines". All times are local wall-clock time on t
 computer, `YYYY-MM-DDTHH:MM:SS`, with no offset. A time sent with an offset or `Z` is
 converted to local time before it is stored. An argument that names a day (a due date,
 the date to cancel, an all-day event's days) keeps the date as written, and any time
-after it is ignored. Dates from 1970-01-02 to 2999-12-31 are
+after it is ignored. A time the computer's clock skips when it springs forward (02:30 on
+a US spring-forward night) is refused, and `find_free_time` never offers a slot that
+starts, ends or runs across a change of the clocks. Dates from 1970-01-02 to 2999-12-31 are
 accepted; the app itself stores events only from 1970 to 2100.
 
 | Tool | Changes | API call |

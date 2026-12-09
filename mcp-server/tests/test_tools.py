@@ -640,6 +640,28 @@ class AnswerLost(FakeBackend):
         raise Applied(f"LoomAssist cancelled the {day} occurrence of event {event_id}, but it could not be read back")
 
 
+SPRING = pytest.mark.skipif(datetime(2027, 3, 14, 2, 30).astimezone().astimezone().replace(tzinfo=None)
+                            == datetime(2027, 3, 14, 2, 30),
+                            reason="this computer's clock does not skip 02:00 to 03:00 on 2027-03-14 (US zones do)")
+
+
+@SPRING
+class TestSkippedHour:
+    async def test_find_free_time_does_not_offer_it(self, client):
+        result = await ok(client, "find_free_time", {"start": "2027-03-14", "end": "2027-03-14", "day_start_hour": 2,
+                                                     "day_end_hour": 5})
+        assert result["slots"][0] == {"start": "2027-03-14T03:00:00", "end": "2027-03-14T04:00:00"}
+
+    @pytest.mark.parametrize("name, args", [
+        ("create_event", {**LUNCH_FRIDAY, "start": "2027-03-14T02:30:00", "end": "2027-03-14T03:30:00"}),
+        ("update_event", {"event_id": "3", "start": "2027-03-14T02:00:00"}),
+    ])
+    async def test_writes_refuse_it(self, client, store, name, args):
+        before = dict(store.events)
+        message = await err(client, name, args)
+        assert message.startswith("start ") and "02:00 to 03:00" in message and store.events == before
+
+
 class TestDatesWithATime:
     """A date argument sent as a timestamp keeps the date written, wherever the computer is."""
 

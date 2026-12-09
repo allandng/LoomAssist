@@ -69,12 +69,46 @@ def window_end(value: str, field: str) -> datetime:
     return parsed if isinstance(parsed, datetime) else datetime.combine(parsed + timedelta(days=1), time())
 
 
+def on_the_clock(moment: datetime) -> bool:
+    """Whether this computer's clock shows the local time `moment`. It skips an hour when clocks spring forward."""
+    return moment.astimezone().astimezone().replace(tzinfo=None) == moment
+
+
+def runs_straight(start: datetime, end: datetime) -> bool:
+    """Whether the clock shows `start` and `end` and skips or repeats no time between them, so the span lasts as
+    long as its times say."""
+    return on_the_clock(start) and on_the_clock(end) and end.astimezone() - start.astimezone() == end - start
+
+
+_MINUTE = timedelta(minutes=1)
+_DAY_MINUTES = 24 * 60
+
+
+def _skipped_around(moment: datetime) -> tuple[datetime, datetime]:
+    """The local times the clock skips around `moment`, as [first, last)."""
+    first = last = moment.replace(second=0, microsecond=0)
+    for _ in range(_DAY_MINUTES):
+        if on_the_clock(first - _MINUTE):
+            break
+        first -= _MINUTE
+    for _ in range(_DAY_MINUTES):
+        last += _MINUTE
+        if on_the_clock(last):
+            break
+    return first, last
+
+
 def timed(value: str, field: str, other: str = "") -> datetime:
-    """`other` is the tool's way to an all-day event, if it has one, added to the error."""
+    """A local time the clock shows. `other` is the tool's way to an all-day event, if it has one, for the error."""
     parsed = parse_input(value, field)
     if not isinstance(parsed, datetime):
         raise TimeInputError(f"{field} needs a time of day for a timed event. Got {value!r}. "
                              f"Use 2026-12-11T13:00:00{other}.")
+    if not on_the_clock(parsed):
+        first, last = _skipped_around(parsed)
+        raise TimeInputError(f"{field} is not a time this computer's clock shows. Got {value!r}: on {first.date()} "
+                             f"the clock skips from {first:%H:%M} to {last:%H:%M}. Use a time outside that gap, "
+                             f"such as {format_local(last)}.")
     return parsed
 
 
