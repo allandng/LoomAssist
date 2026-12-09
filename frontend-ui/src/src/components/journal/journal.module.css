@@ -71,24 +71,22 @@
 .recordStatus { font-size: var(--text-md); font-weight: 600; color: var(--text-main); font-variant-numeric: tabular-nums; }
 .recordHint { font-size: var(--text-sm); color: var(--text-muted); }
 
-.preview {
-  display: flex;
-  flex-direction: column;
-  gap: var(--space-3);
-  padding: var(--space-4) var(--space-5);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--bg-inset);
+.errorRow { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
+.errorText {
+  display: inline-flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  margin: 0;
+  font-size: var(--text-sm);
+  line-height: var(--leading-snug);
+  color: var(--error);
 }
-.previewHead { display: flex; align-items: center; gap: var(--space-2); }
-.previewText { margin: 0; font-size: var(--text-base); line-height: var(--leading-body); color: var(--text-main); }
-.previewEmpty { color: var(--text-muted); font-style: italic; }
-.previewActions { display: flex; justify-content: flex-end; gap: var(--space-2); }
-
-.errorRow { display: flex; }
+.errorText svg { flex-shrink: 0; margin-top: 2px; }
 
 .recorderFooter { justify-content: space-between; }
+.footerActions { display: flex; gap: var(--space-2); }
 .footerHint { font-size: var(--text-xs); color: var(--text-dim); font-variant-numeric: tabular-nums; }
+.footerHintOver { color: var(--error); }
 
 /* ── Mood timeline ───────────────────────────────────────────────────────── */
 .timeline { margin: 0; display: flex; flex-direction: column; gap: var(--space-2); }

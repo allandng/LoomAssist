@@ -62,34 +62,27 @@ export function JournalPage() {
 
   const handleSaved = useCallback((entry: JournalEntry) => {
     setEntries(prev => [entry, ...prev.filter(e => e.id !== entry.id)]);
-    addNotification({ type: 'success', title: 'Entry saved', message: entry.transcript ? undefined : 'No speech was detected.', autoRemoveMs: 3500 });
+    addNotification({ type: 'success', title: 'Entry saved', autoRemoveMs: 3500 });
   }, [addNotification]);
 
-  const removeEntry = useCallback(async (entry: JournalEntry, ask: boolean): Promise<boolean> => {
-    if (ask) {
-      const ok = await confirm({
-        title: 'Delete this entry?',
-        description: `The transcript${entry.audio_path ? ' and its audio file' : ''} will be removed. This cannot be undone.`,
-        destructive: true,
-        confirmLabel: 'Delete',
-      });
-      if (!ok) return false;
-    }
+  const handleDelete = useCallback(async (entry: JournalEntry) => {
+    const ok = await confirm({
+      title: 'Delete this entry?',
+      description: `The transcript${entry.audio_path ? ' and its audio file' : ''} will be removed. This cannot be undone.`,
+      destructive: true,
+      confirmLabel: 'Delete',
+    });
+    if (!ok) return;
     setDeletingId(entry.id);
     try {
       await deleteJournalEntry(entry.id);
       setEntries(prev => prev.filter(e => e.id !== entry.id));
-      return true;
     } catch {
       addNotification({ type: 'error', title: 'Could not delete the entry', autoRemoveMs: 5000 });
-      return false;
     } finally {
       setDeletingId(null);
     }
   }, [addNotification]);
-
-  const handleDiscard = useCallback((entry: JournalEntry) => removeEntry(entry, true), [removeEntry]);
-  const handleDelete = useCallback((entry: JournalEntry) => { removeEntry(entry, true); }, [removeEntry]);
 
   const groups = useMemo(() => {
     const sorted = [...entries].sort((a, b) => (b.date.localeCompare(a.date)) || b.created_at.localeCompare(a.created_at));
@@ -111,7 +104,7 @@ export function JournalPage() {
       />
 
       <div className={styles.stack}>
-        <JournalRecorder saveAudio={saveAudio} onSaved={handleSaved} onDiscard={handleDiscard} />
+        <JournalRecorder saveAudio={saveAudio} onSaved={handleSaved} />
 
         {!loading && entries.length > 0 && (
           <Section title="Mood" description="Last 30 days" small>

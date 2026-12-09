@@ -1,36 +1,53 @@
-import { useCallback, useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import styles from './journal.module.css';
-import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Field, Icon, Icons, ProgressRing, Spinner, Textarea } from '../ui';
-import { createJournalEntry, createJournalText } from '../../api';
+import { Button, Card, CardBody, CardFooter, CardHeader, Field, Icon, Icons, ProgressRing, Spinner, Textarea } from '../ui';
+import { createJournalEntry, createJournalText, updateJournalEntry } from '../../api';
 import type { JournalEntry } from '../../types';
+import { serviceError } from '../inbox/serviceError';
 import { MoodPicker } from './MoodPicker';
-import type { Mood } from './moods';
+import { journalDraft, type Take } from './journalDraft';
 
 interface Props {
   onSaved: (entry: JournalEntry) => void;
-  /** Called when the user discards the entry they just recorded. Return true once it is gone. */
-  onDiscard: (entry: JournalEntry) => Promise<boolean>;
   saveAudio?: boolean;
 }
 
 export const RECORD_BUTTON_ID = 'journal-record-button';
 const MAX_SECONDS = 60;
+/** The backend keeps the first 600 characters of a text entry. */
+const MAX_CHARS = 600;
 
-type Phase = 'idle' | 'recording' | 'transcribing' | 'preview';
+function statusLine(recording: boolean, secondsLeft: number, take: Take | null): string {
+  if (recording) return `Recording · ${secondsLeft}s left`;
+  switch (take?.status) {
+    case 'transcribing': return 'Transcribing on this device';
+    case 'transcribed': return take.heardNothing ? 'No speech was detected' : 'Transcript added below';
+    case 'failed': return 'Recording kept';
+    default: return 'Record up to 60 seconds';
+  }
+}
+
+function hintLine(recording: boolean, take: Take | null, saveAudio: boolean): string {
+  if (recording) return 'Tap the button again to stop early.';
+  switch (take?.status) {
+    case 'transcribing': return 'The words appear in the text box when it is done.';
+    case 'transcribed': return take.heardNothing ? 'Record again, or write it down below.' : 'Review and edit the text, then save.';
+    case 'failed': return 'It stays here until you save or discard the entry.';
+    default: return saveAudio ? 'The audio file is kept with the entry.' : 'Only the text is kept; audio is discarded.';
+  }
+}
 
 /**
- * Voice + text capture. Recording stops at 60 s (or on tap), the backend
- * transcribes and stores the entry in one call, and the transcript is shown
- * as a preview with a Discard escape hatch. Typing is always available.
+ * Voice + text capture. A recording (up to 60 s) is transcribed on this
+ * device and its words land in the text box, so nothing is saved until the
+ * user reviews the text and presses Save. A failed transcription keeps the
+ * recording for Retry.
  */
-export function JournalRecorder({ onSaved, onDiscard, saveAudio = false }: Props) {
-  const [phase, setPhase] = useState<Phase>('idle');
+export function JournalRecorder({ onSaved, saveAudio = false }: Props) {
+  const { text, mood, take } = useSyncExternalStore(journalDraft.subscribe, journalDraft.get);
+  const [recording, setRecording] = useState(false);
   const [secondsLeft, setSecondsLeft] = useState(MAX_SECONDS);
-  const [mood, setMood] = useState<Mood | null>(null);
-  const [preview, setPreview] = useState<JournalEntry | null>(null);
-  const [text, setText] = useState('');
-  const [savingText, setSavingText] = useState(false);
-  const [discarding, setDiscarding] = useState(false);
+  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const recorderRef = useRef<MediaRecorder | null>(null);
@@ -52,30 +69,12 @@ export function JournalRecorder({ onSaved, onDiscard, saveAudio = false }: Props
     };
   }, []);
 
-  const submitAudio = useCallback(async (blob: Blob) => {
-    setPhase('transcribing');
-    setError(null);
-    try {
-      const entry = await createJournalEntry(blob, undefined, mood, saveAudio);
-      if (!alive.current) return;
-      setPreview(entry);
-      setPhase('preview');
-      onSaved(entry);
-    } catch {
-      if (!alive.current) return;
-      setError('Transcription failed. Is the backend running?');
-      setPhase('idle');
-    }
-  }, [mood, saveAudio, onSaved]);
-
   async function toggleRecording() {
-    if (phase === 'recording') {
+    if (recording) {
       recorderRef.current?.stop();
       return;
     }
-    if (phase !== 'idle' && phase !== 'preview') return;
     setError(null);
-    setPreview(null);
     try {
       const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
       const recorder = new MediaRecorder(stream);
@@ -86,15 +85,17 @@ export function JournalRecorder({ onSaved, onDiscard, saveAudio = false }: Props
         if (timerRef.current) window.clearInterval(timerRef.current);
         timerRef.current = null;
         if (!alive.current) return;
+        setRecording(false);
         setSecondsLeft(MAX_SECONDS);
         const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
-        if (blob.size === 0) { setPhase('idle'); setError('Nothing was recorded.'); return; }
-        submitAudio(blob);
+        if (blob.size === 0) { setError('Nothing was recorded.'); return; }
+        journalDraft.transcribe(blob);
       };
       recorder.start();
       recorderRef.current = recorder;
-      setPhase('recording');
+      setRecording(true);
       setSecondsLeft(MAX_SECONDS);
+      // An active timer: it keeps counting while the window is hidden.
       timerRef.current = window.setInterval(() => {
         setSecondsLeft(prev => {
           if (prev <= 1) { recorder.stop(); return 0; }
@@ -106,44 +107,44 @@ export function JournalRecorder({ onSaved, onDiscard, saveAudio = false }: Props
     }
   }
 
-  async function saveText() {
-    const value = text.trim();
-    if (!value || savingText) return;
-    setSavingText(true);
+  const value = text.trim();
+  const tooLong = value.length > MAX_CHARS;
+  const transcribing = take?.status === 'transcribing';
+  const canSave = !!value && !tooLong && !recording && !transcribing && !saving;
+
+  async function save() {
+    if (!canSave) return;
+    setSaving(true);
     setError(null);
     try {
-      const entry = await createJournalText(value, { mood });
-      if (!alive.current) return;
-      setText('');
-      setPreview(null);
-      setPhase('idle');
-      onSaved(entry);
-    } catch {
-      if (alive.current) setError('Could not save the entry. Is the backend running?');
+      if (take && saveAudio) {
+        const created = await createJournalEntry(take.blob, undefined, mood, true);
+        let saved = created;
+        if (created.transcript.trim() !== value) {
+          try {
+            saved = await updateJournalEntry(created.id, { transcript: value });
+          } catch (err) {
+            journalDraft.dropTake();
+            onSaved(created);
+            setError(serviceError('Saved the recording with its first transcript, but not your edited text.', err));
+            return;
+          }
+        }
+        journalDraft.clear();
+        onSaved(saved);
+      } else {
+        const saved = await createJournalText(value, { mood });
+        journalDraft.clear();
+        onSaved(saved);
+      }
+    } catch (err) {
+      setError(serviceError('Could not save the entry.', err));
     } finally {
-      if (alive.current) setSavingText(false);
+      if (alive.current) setSaving(false);
     }
   }
 
-  async function discardPreview() {
-    if (!preview) return;
-    setDiscarding(true);
-    try {
-      const gone = await onDiscard(preview);
-      if (gone && alive.current) { setPreview(null); setPhase('idle'); }
-    } finally {
-      if (alive.current) setDiscarding(false);
-    }
-  }
-
-  const recording = phase === 'recording';
-  const transcribing = phase === 'transcribing';
   const elapsed = recording ? (MAX_SECONDS - secondsLeft) / MAX_SECONDS : 0;
-  const status = recording
-    ? `Recording · ${secondsLeft}s left`
-    : transcribing
-      ? 'Transcribing on this device'
-      : 'Record up to 60 seconds';
 
   return (
     <Card as="section" aria-label="New reflection">
@@ -152,7 +153,7 @@ export function JournalRecorder({ onSaved, onDiscard, saveAudio = false }: Props
         description="Pick a mood, then talk it through or write it down."
       />
       <CardBody className={styles.recorderBody}>
-        <MoodPicker value={mood} onChange={setMood} disabled={recording || transcribing} />
+        <MoodPicker value={mood} onChange={journalDraft.setMood} disabled={recording || transcribing} />
 
         <div className={styles.recordRow}>
           <ProgressRing
@@ -167,7 +168,7 @@ export function JournalRecorder({ onSaved, onDiscard, saveAudio = false }: Props
               type="button"
               className={[styles.recordBtn, recording ? styles.recordBtnActive : ''].join(' ')}
               onClick={toggleRecording}
-              disabled={transcribing || savingText}
+              disabled={transcribing || saving}
               aria-label={recording ? 'Stop recording' : 'Start recording'}
               aria-pressed={recording}
             >
@@ -175,53 +176,47 @@ export function JournalRecorder({ onSaved, onDiscard, saveAudio = false }: Props
             </button>
           </ProgressRing>
           <div className={styles.recordText}>
-            <div className={styles.recordStatus} aria-live="polite">{status}</div>
-            <div className={styles.recordHint}>
-              {recording ? 'Tap the button again to stop early.' : saveAudio ? 'The audio file is kept with the transcript.' : 'Only the transcript is kept; audio is discarded.'}
-            </div>
+            <div className={styles.recordStatus} aria-live="polite">{statusLine(recording, secondsLeft, take)}</div>
+            <div className={styles.recordHint}>{hintLine(recording, take, saveAudio)}</div>
           </div>
         </div>
 
-        {phase === 'preview' && preview && (
-          <div className={styles.preview} role="status">
-            <div className={styles.previewHead}>
-              <Badge tone="success" icon={Icons.checkCircle}>Saved</Badge>
-              {preview.audio_path && <Badge tone="neutral" icon={Icons.mic}>Audio saved</Badge>}
-            </div>
-            <p className={styles.previewText}>
-              {preview.transcript || <span className={styles.previewEmpty}>No speech was detected.</span>}
-            </p>
-            <div className={styles.previewActions}>
-              <Button size="sm" variant="subtle" onClick={() => { setPreview(null); setPhase('idle'); }}>Done</Button>
-              <Button size="sm" variant="danger" icon={Icons.trash} loading={discarding} onClick={discardPreview}>Discard</Button>
-            </div>
+        {take?.status === 'failed' && (
+          <div className={styles.errorRow}>
+            <p className={styles.errorText} role="alert"><Icon d={Icons.alertCircle} size={14} />{take.error}</p>
+            <Button size="sm" variant="subtle" icon={Icons.refresh} onClick={() => journalDraft.transcribe(take.blob)}>Retry</Button>
           </div>
         )}
 
-        <Field label="Or write it down" htmlFor="journal-text">
+        <Field label="Reflection" htmlFor="journal-text" error={tooLong ? `Shorten it to ${MAX_CHARS} characters to save.` : undefined}>
           <Textarea
             id="journal-text"
             rows={3}
-            maxLength={600}
             placeholder="What went well? What got in the way?"
             value={text}
-            onChange={e => setText(e.target.value)}
+            invalid={tooLong}
+            onChange={e => journalDraft.setText(e.target.value)}
             disabled={recording || transcribing}
-            onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); saveText(); } }}
+            onKeyDown={e => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) { e.preventDefault(); save(); } }}
           />
         </Field>
 
         {error && (
-          <div className={styles.errorRow} role="alert">
-            <Badge tone="error" dot>{error}</Badge>
-          </div>
+          <p className={styles.errorText} role="alert"><Icon d={Icons.alertCircle} size={14} />{error}</p>
         )}
       </CardBody>
       <CardFooter className={styles.recorderFooter}>
-        <span className={styles.footerHint}>{text.length}/600</span>
-        <Button variant="primary" icon={Icons.check} loading={savingText} disabled={!text.trim() || recording || transcribing} onClick={saveText}>
-          Save entry
-        </Button>
+        <span className={[styles.footerHint, tooLong ? styles.footerHintOver : ''].join(' ')}>{value.length}/{MAX_CHARS}</span>
+        <div className={styles.footerActions}>
+          {(take || text) && (
+            <Button variant="ghost" onClick={() => { journalDraft.clear(); setError(null); }} disabled={recording || saving}>
+              Discard
+            </Button>
+          )}
+          <Button variant="primary" icon={Icons.check} loading={saving} disabled={!canSave && !saving} onClick={save}>
+            Save entry
+          </Button>
+        </div>
       </CardFooter>
     </Card>
   );
