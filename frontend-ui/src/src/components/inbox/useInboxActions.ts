@@ -1,6 +1,6 @@
 import { useModal } from '../../contexts/ModalContext';
 import { toNaiveLocalISO } from '../../lib/time';
-import { useNotifications } from '../../store/notifications';
+import { buildMutationToast, useNotifications } from '../../store/notifications';
 import type { Calendar, InboxItem } from '../../types';
 import { effectiveProposal, findScheduledEvent, type useInbox } from './useInbox';
 import { useInboxTimeline } from './inboxTimeline';
@@ -81,7 +81,19 @@ export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines,
       await inbox.archive(item.id);
     } catch {
       addNotification({ type: 'error', title: 'Could not archive', autoRemoveMs: 5000 });
+      return;
     }
+    addNotification(buildMutationToast({
+      verb: 'Archived',
+      object: item.text,
+      undo: async () => {
+        try {
+          await inbox.restore(item.id);
+        } catch {
+          addNotification({ type: 'error', title: 'Could not restore', autoRemoveMs: 5000 });
+        }
+      },
+    }));
   }
 
   async function restore(item: InboxItem) {
