@@ -77,6 +77,30 @@ function occurrenceRange(ev: Event, day: string): Range {
 
 type Scope = 'series' | 'occurrence';
 
+type DayTimes = Record<number, { start: string; end: string }>;
+
+/** Stored per-day times as `{dow: {start, end}}`; tolerates the legacy `[start, end]` value. */
+function readPerDay(raw: string | null | undefined): DayTimes {
+  const parsed: unknown = parsePerDayTimes(raw ?? '');
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) return {};
+  const out: DayTimes = {};
+  for (const [k, v] of Object.entries(parsed as Record<string, unknown>)) {
+    const dow = Number(k);
+    if (!Number.isInteger(dow) || dow < 0 || dow > 6) continue;
+    if (Array.isArray(v) && typeof v[0] === 'string' && typeof v[1] === 'string') out[dow] = { start: v[0], end: v[1] };
+    else if (v && typeof v === 'object' && 'start' in v && 'end' in v) {
+      const t = v as { start: unknown; end: unknown };
+      if (typeof t.start === 'string' && typeof t.end === 'string') out[dow] = { start: t.start, end: t.end };
+    }
+  }
+  return out;
+}
+
+/** True when a repeating day's own time ends at or before it starts. */
+function hasInvalidDay(days: number[], perDay: DayTimes, start: string, end: string): boolean {
+  return days.some(d => { const t = perDay[d] ?? { start, end }; return t.end <= t.start; });
+}
+
 function formatDuration(ms: number): string {
   if (!isFinite(ms) || ms <= 0) return '';
   const mins = Math.round(ms / 60_000);
@@ -243,6 +267,9 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     return src ? src.split(',').map(Number).filter(n => !isNaN(n)) : [];
   });
   const [recurEnd, setRecurEnd]     = useState(event?.recurrence_end ? toLocalDate(event.recurrence_end) : '');
+  // Per-day times: a day without an entry uses the series time.
+  const [perDay, setPerDay]         = useState<DayTimes>(() => readPerDay(event?.per_day_times));
+  const [sameTime, setSameTime]     = useState(() => Object.keys(readPerDay(event?.per_day_times)).length === 0);
   const [skipDates, setSkipDates]   = useState(event?.skipped_dates ?? '');
   const [skipDraft, setSkipDraft]   = useState('');
 
@@ -359,6 +386,24 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
   const [showEndDate, setShowEndDate] = useState(() => !allDay && startDate !== endDate);
   const durationMs = new Date(endVal).getTime() - new Date(startVal).getTime();
 
+  // ---- Per-day times ----
+  const repeatDays = [...recurDays].sort((a, b) => a - b);
+  const usesPerDay = recurring && !allDay && !sameTime;
+  const dayTimes = (d: number) => perDay[d] ?? { start: startTime, end: endTime };
+  const perDayInvalid = usesPerDay && hasInvalidDay(recurDays, perDay, startTime, endTime);
+  const setDayTime = (d: number, key: 'start' | 'end', v: string) => {
+    if (!v) return;
+    setPerDay(prev => ({ ...prev, [d]: { ...(prev[d] ?? { start: startTime, end: endTime }), [key]: v } }));
+  };
+  const toggleSameTime = (next: boolean) => {
+    setSameTime(next);
+    setPerDay(next ? {} : Object.fromEntries(repeatDays.map(d => [d, dayTimes(d)])));
+  };
+  const copyDayToAll = (d: number) => {
+    const t = dayTimes(d);
+    setPerDay(Object.fromEntries(repeatDays.map(x => [x, { ...t }])));
+  };
+
   const shiftBoth = useCallback((newStartLocal: string) => {
     // Preserve duration: move end by the same delta as start.
     const dur = new Date(endVal).getTime() - new Date(startVal).getTime();
@@ -450,13 +495,17 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
       unique_description: event?.unique_description ?? '',
       external_uid: event?.external_uid ?? '',
       timezone: event?.timezone ?? 'local',
-      per_day_times: event?.per_day_times ?? '',
+      per_day_times: recurring && !allDay && !sameTime
+        ? JSON.stringify(Object.fromEntries([...recurDays].sort((a, b) => a - b).map(d => [
+            d, perDay[d] ?? { start: startVal.slice(11, 16), end: endVal.slice(11, 16) },
+          ])))
+        : '',
       missed_at: opts?.missedAt ?? null,
       course_id: courseId,
     };
   }, [title, allDay, startVal, endVal, calendarId, reminder, reminderSource, location, travelTime,
       eventType, prepMinutes, description, checklist, recurring, recurDays, recurEnd, skipDates,
-      dependsOnId, dependsOffset, event, courseId]);
+      perDay, sameTime, dependsOnId, dependsOffset, event, courseId]);
 
   // Client-side validation: end must be after start. Blocks the save.
   const endInvalid = allDay
@@ -571,8 +620,8 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     }
   }, [isEdit, event, editingOccurrence, occurrenceDay, buildPayload, pushUndo, onSaved, onEventSaved, close, openStudyBlock, addNotification, syncCourseLink]);
 
-  const handleSubmit = useCallback(async () => {
-    if (!title.trim() || endInvalid || saving) return;
+  const handleSubmit = async () => {
+    if (!title.trim() || endInvalid || perDayInvalid || saving) return;
     setSaving(true);
     try {
       // First click (not yet confirmed): dry-run the conflict check and, if it
@@ -614,7 +663,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     } finally {
       setSaving(false);
     }
-  }, [title, endInvalid, saving, needsConfirm, event, buildPayload, performWrite, addNotification]);
+  };
 
   // A dirty editor must not be lost to a stray scrim click. Snapshot the
   // initial field values on first render and compare each render.
@@ -623,6 +672,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     location, travelTime, eventType, prepMinutes, description,
     checklist: JSON.stringify(checklist), recurring, recurDays: recurDays.join(','),
     recurEnd, skipDates, dependsOnId, dependsOffset, missedAt, scope,
+    perDay: usesPerDay ? repeatDays.map(d => dayTimes(d)) : null,
   });
   const [initialSnapshot] = useState(() => currentSnapshot);
   const dirty = currentSnapshot !== initialSnapshot || courseId !== initialCourseId;
@@ -928,6 +978,30 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
                   );
                 })}
               </div>
+              {repeatDays.length > 0 && (
+                <div className={styles.perDay}>
+                  <Switch size="sm" checked={sameTime} onChange={toggleSameTime} label="Same time every day" />
+                  {!sameTime && (
+                    <div className={styles.dayTimes} role="group" aria-label="Time for each day">
+                      {repeatDays.map(d => {
+                        const t = dayTimes(d);
+                        return (
+                          <div key={d} className={styles.dayTime}>
+                            <span className={styles.dayName}>{DOW_FULL[d]}</span>
+                            <div className={styles.timeRange}>
+                              <div className={styles.timeInput}><Input type="time" step={300} value={t.start} aria-label={`${DOW_FULL[d]} start`} onChange={e => setDayTime(d, 'start', e.target.value)} /></div>
+                              <span className={styles.dash} aria-hidden="true">–</span>
+                              <div className={styles.timeInput}><Input type="time" step={300} value={t.end} aria-label={`${DOW_FULL[d]} end`} onChange={e => setDayTime(d, 'end', e.target.value)} invalid={t.end <= t.start} /></div>
+                            </div>
+                            <IconButton icon={Icons.copy} label={`Copy ${DOW_FULL[d]} to every day`} variant="ghost" size="sm" onClick={() => copyDayToAll(d)} />
+                          </div>
+                        );
+                      })}
+                      {perDayInvalid && <div className={styles.validation} role="alert">Each day must end after it starts.</div>}
+                    </div>
+                  )}
+                </div>
+              )}
               <div className={styles.grid2}>
                 <Field label="Ends" htmlFor={`${ids}-recur-end`}>
                   <Input id={`${ids}-recur-end`} type="date" value={recurEnd} onChange={e => setRecurEnd(e.target.value)} />
@@ -1170,7 +1244,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
         <Button
           variant="primary"
           onClick={() => { void handleSubmit(); }}
-          disabled={!title.trim() || endInvalid}
+          disabled={!title.trim() || endInvalid || perDayInvalid}
           loading={saving}
           kbd={modLabel({ key: 'Enter', meta: true })}
           title={endInvalid ? 'End must be after start' : undefined}
