@@ -72,8 +72,14 @@ class FakeApi:
         if key == ("GET", "/tasks/"):
             return httpx.Response(200, json=self.tasks)
         if key == ("POST", "/tasks/"):
-            created = {"id": 50, "event_id": body["event_id"], "note": body["note"], "is_complete": False,
-                       "status": "backlog", "priority": body.get("priority") or "low", "due_date": None,
+            # As fixed in 52b5c11: event_id <= 0 always creates; due_date is stored.
+            event_id = body.get("event_id") or 0
+            pinned = next((t for t in self.tasks if event_id > 0 and t["event_id"] == event_id), None)
+            if pinned:
+                return httpx.Response(200, json=pinned)
+            created = {"id": 50 + len(self.tasks), "event_id": event_id, "note": body["note"], "is_complete": False,
+                       "status": "backlog", "priority": body.get("priority") or "low",
+                       "due_date": body.get("due_date") or None,
                        "estimated_minutes": body.get("estimated_minutes"), "deadline": None}
             self.tasks.append(created)
             return httpx.Response(200, json=created)
@@ -221,11 +227,20 @@ class TestTasks:
         assert task.event_id is None and task.title == "Buy milk"
         assert api.bodies("PUT", "/tasks/50") == []
 
-    def test_create_with_a_due_date_sets_it_when_the_api_ignored_it(self):
+    def test_create_sends_the_due_date_in_one_request(self):
         api = FakeApi()
         task = backend_for(api).create_task(TaskDraft(title="Essay", event_id="7", due_date=date(2026, 12, 20)))
-        assert api.bodies("PUT", "/tasks/50") == [{"due_date": "2026-12-20"}]
+        [body] = api.bodies("POST", "/tasks/")
+        assert (body["event_id"], body["due_date"]) == (7, "2026-12-20")
+        assert [r.method for r in api.requests] == ["POST"]
         assert task.due_date == date(2026, 12, 20) and task.event_id == "7"
+
+    def test_two_tasks_without_an_event_are_two_tasks(self):
+        api = FakeApi()
+        backend = backend_for(api)
+        first = backend.create_task(TaskDraft(title="Buy milk"))
+        second = backend.create_task(TaskDraft(title="Buy milk"))
+        assert first.id != second.id and len(api.tasks) == 2
 
     @pytest.mark.parametrize("completed, sent", [
         (True, {"is_complete": True, "status": "done"}), (False, {"is_complete": False, "status": "backlog"})])

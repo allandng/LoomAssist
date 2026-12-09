@@ -276,13 +276,11 @@ class HttpBackend:
         return [_task(raw) for raw in self._call("GET", "/tasks/")]
 
     def create_task(self, draft: TaskDraft) -> Task:
-        due = draft.due_date.isoformat() if draft.due_date else None
+        """event_id 0 always creates a task. A real event_id returns the task already pinned to it, if any."""
         body = {"event_id": _id(draft.event_id) if draft.event_id else 0, "note": draft.title,
-                "priority": draft.priority, "estimated_minutes": draft.estimated_minutes, "due_date": due}
-        task = _task(self._call("POST", "/tasks/", body))
-        if draft.due_date and task.due_date != draft.due_date:
-            task = _task(self._call("PUT", f"/tasks/{task.id}", {"due_date": due}))
-        return task
+                "priority": draft.priority, "estimated_minutes": draft.estimated_minutes,
+                "due_date": draft.due_date.isoformat() if draft.due_date else None}
+        return _task(self._call("POST", "/tasks/", body))
 
     def set_task_completed(self, task_id: str, completed: bool) -> Task:
         if _id(task_id) is None:
