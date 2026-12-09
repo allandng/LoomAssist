@@ -116,6 +116,18 @@ describe('cli', () => {
       assert.match(d.stdout, /DOWN: done/);
     } finally { rmSync(dir, { recursive: true, force: true }); }
   });
+  it('rejects a malformed --storage pair before looking for a running stack', () => {
+    for (const bad of ['loom_font_dyslexic', '=true', 'a=1,,b=2']) {
+      const r = run('run', '--storage', bad, '--run-dir', path.join(os.tmpdir(), 'verify-never-created'));
+      assert.equal(r.status, 2, bad);
+      assert.match(r.stderr, /--storage takes key=value pairs/, bad);
+    }
+  });
+  it('refuses --storage that sets a plan theme key and points to --variants', () => {
+    const r = run('all', '--storage', 'loom_font_dyslexic=true,loom-theme=light', '--run-dir', path.join(os.tmpdir(), 'verify-never-created'));
+    assert.equal(r.status, 2);
+    assert.match(r.stderr, /--storage cannot set loom-theme.*--variants/);
+  });
   it('rejects a malformed seed day before touching anything', () => {
     const r = run('up', '--seed-today', '2026-13-40', '--run-dir', path.join(os.tmpdir(), 'verify-never-created'));
     assert.equal(r.status, 2);

@@ -695,7 +695,7 @@ async function runCase(browser, plan, c, opts) {
     await page.send('Emulation.setFocusEmulationEnabled', { enabled: true });
     await page.send('Emulation.setLocaleOverride', { locale: plan.locale ?? 'en-US' });
     if (plan.reducedMotion) await page.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] });
-    const local = { ...(plan.storage ?? {}), ...(plan.themeKey ? { [plan.themeKey]: v.theme } : {}), ...(c.storage ?? {}) };
+    const local = { ...(plan.storage ?? {}), ...(plan.themeKey ? { [plan.themeKey]: v.theme } : {}), ...(c.storage ?? {}), ...opts.storage };
     await page.send('Page.addScriptToEvaluateOnNewDocument', { source: storageSeed(local, c.session ?? {}) });
     const shift = clockShiftMs(opts.clockDate);
     if (shift) await page.send('Page.addScriptToEvaluateOnNewDocument', { source: clockShift(shift) });
@@ -756,17 +756,17 @@ export function formatCase(e) {
   return lines.join('\n');
 }
 
-export async function runPlans(plans, { outDir, base, chromePath, headless = true, only, variants, profileDir, clockDate, log = (s) => console.log(s) }) {
+export async function runPlans(plans, { outDir, base, chromePath, headless = true, only, variants, profileDir, clockDate, storage = {}, log = (s) => console.log(s) }) {
   const shotsDir = path.join(outDir, 'shots');
   mkdirSync(shotsDir, { recursive: true });
   const browser = await launchChrome({ chromePath, headless, profileDir: profileDir ?? path.join(os.tmpdir(), `verify-chrome-${process.pid}-${Date.now()}`) });
-  const report = { startedAt: new Date().toISOString(), base, clockDate: clockDate ?? null, chrome: browser.version, node: process.version, platform: process.platform, plans: [], cases: [] };
+  const report = { startedAt: new Date().toISOString(), base, clockDate: clockDate ?? null, storage, chrome: browser.version, node: process.version, platform: process.platform, plans: [], cases: [] };
   try {
     for (const { file, plan } of plans) {
       report.plans.push(file);
       const caseBase = base ?? plan.base;
       for (const c of expandPlan(plan, { only, variants })) {
-        const e = await runCase(browser, plan, c, { base: caseBase, outDir, shotsDir, clockDate });
+        const e = await runCase(browser, plan, c, { base: caseBase, outDir, shotsDir, clockDate, storage });
         e.plan = path.basename(file);
         report.cases.push(e);
         log(formatCase(e));
@@ -791,7 +791,7 @@ export async function runPlans(plans, { outDir, base, chromePath, headless = tru
   const s = report.summary;
   const line = `RESULT: ${report.result}  cases ${s.passed}/${s.cases} passed (${s.failed} failed, ${s.errors} errors)  checks ${s.checks - s.checksFailed}/${s.checks} passed`;
   writeFileSync(path.join(outDir, 'report.json'), JSON.stringify(report, null, 2));
-  const idLines = [`failing ids: ${s.failingIds.join(' ') || 'none'}`, `unchecked ids (their case stopped early): ${s.uncheckedIds.join(' ') || 'none'}`];
+  const idLines = [`extra storage: ${Object.entries(storage).map(([k, v]) => `${k}=${v}`).join(',') || 'none'}`, `failing ids: ${s.failingIds.join(' ') || 'none'}`, `unchecked ids (their case stopped early): ${s.uncheckedIds.join(' ') || 'none'}`];
   writeFileSync(path.join(outDir, 'summary.txt'), [...report.cases.map(formatCase), '', ...idLines, line, ''].join('\n'));
   for (const l of idLines) if (!l.endsWith('none')) log(l);
   log(line);

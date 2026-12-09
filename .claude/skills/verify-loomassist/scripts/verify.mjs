@@ -35,12 +35,13 @@ options
   --plans <a,b>         plan names under plans/ (default: every plan)
   --only <text>         run only cases whose id contains this text
   --variants <list>     override variants, for example dark@1280x820,light@960x640
+  --storage <k=v,k=v>   extra localStorage for every case in this run, applied last
   --headed              show the browser
 `;
 
 const OPTIONS = {
   repo: { type: 'string' }, python: { type: 'string' }, 'seed-today': { type: 'string' }, 'backend-only': { type: 'boolean' },
-  'run-dir': { type: 'string' }, plans: { type: 'string' }, only: { type: 'string' }, variants: { type: 'string' },
+  'run-dir': { type: 'string' }, plans: { type: 'string' }, only: { type: 'string' }, variants: { type: 'string' }, storage: { type: 'string' },
   headed: { type: 'boolean' }, help: { type: 'boolean', short: 'h' },
 };
 let opt = {};
@@ -85,6 +86,21 @@ function checkSeedToday(v) {
   const [y, m, d] = String(v).split('-').map(Number);
   if (!/^\d{4}-\d{2}-\d{2}$/.test(v) || localDate(new Date(y, m - 1, d)) !== v) throw new Error(`--seed-today must be YYYY-MM-DD, got ${v}`);
   return v;
+}
+
+function runStorage() {
+  if (opt.storage === undefined) return {};
+  const storage = {};
+  for (const pair of opt.storage.split(',')) {
+    const at = pair.indexOf('=');
+    const key = pair.slice(0, at).trim();
+    if (at < 0 || !key) throw new Error(`--storage takes key=value pairs separated by commas, got "${pair}"`);
+    storage[key] = pair.slice(at + 1).trim();
+  }
+  for (const { plan } of loadPlans(opt.plans)) {
+    if (plan.themeKey && Object.hasOwn(storage, plan.themeKey)) throw new Error(`--storage cannot set ${plan.themeKey}, the plan's theme key. Pick themes with --variants`);
+  }
+  return storage;
 }
 
 async function cmdDoctor() {
@@ -161,13 +177,14 @@ function liveState() {
 }
 
 async function cmdRun() {
+  const storage = runStorage();
   const state = liveState();
   const plans = loadPlans(opt.plans).map(({ file, plan }) => ({ file, plan: fillVars(plan, weekVars(state.seedToday)) }));
   const outDir = path.join(state.evidence, `run-${stamp()}`);
   mkdirSync(outDir, { recursive: true });
   const report = await runPlans(plans, {
     outDir, base: BASE, clockDate: state.seedToday, headless: !opt.headed, only: opt.only,
-    variants: opt.variants?.split(',').map((s) => s.trim()), profileDir: path.join(state.runDir, 'chrome-profile'),
+    variants: opt.variants?.split(',').map((s) => s.trim()), profileDir: path.join(state.runDir, 'chrome-profile'), storage,
   });
   return report.result === 'PASS' ? 0 : 1;
 }
@@ -185,6 +202,7 @@ async function cmdDown() {
 
 async function cmdAll() {
   let code = 0;
+  runStorage();
   await cmdUp();
   try {
     code = Math.max(code, await cmdDoctor());

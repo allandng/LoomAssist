@@ -158,6 +158,47 @@ describe('clock date', () => {
   });
 });
 
+describe('run storage', () => {
+  const plan = { settle: 100, expectTimeout: 800, themeKey: 'fixture-theme', storage: { loom_font_dyslexic: 'plan' }, cases: [
+    { name: 'case-storage', path: '/page2.html', storage: { loom_font_dyslexic: 'case' }, steps: [
+      { expect: 'js', expr: "String(localStorage.getItem('loom_font_dyslexic'))", label: 'report only: the font key' },
+      { expect: 'js', expr: "String(localStorage.getItem('fixture-theme'))", label: 'report only: the theme key' },
+    ] },
+    { name: 'plan-storage', path: '/page2.html', steps: [
+      { expect: 'js', expr: "String(localStorage.getItem('loom_font_dyslexic'))", label: 'report only: the font key' },
+    ] },
+  ] };
+  const runWith = async (storage) => {
+    const dir = mkdtempSync(path.join(os.tmpdir(), 'verify-storage-test-'));
+    try {
+      const r = await runPlans([{ file: 'storage', plan }], { outDir: dir, base, storage, log: () => {} });
+      return { r, cases: Object.fromEntries(r.cases.map((c) => [c.name, c])), summary: readFileSync(path.join(dir, 'summary.txt'), 'utf8') };
+    } finally { rmSync(dir, { recursive: true, force: true }); }
+  };
+  const font = (c) => checkOf(c, 'report only: the font key').measured;
+  let withIt, without;
+  before(async () => {
+    withIt = await runWith({ loom_font_dyslexic: 'true' });
+    without = await runWith(undefined);
+  }, { timeout: 120000 });
+
+  it('reaches every case and wins over plan and case storage', () => {
+    assert.equal(font(withIt.cases['case-storage']), 'true');
+    assert.equal(font(withIt.cases['plan-storage']), 'true');
+    assert.equal(checkOf(withIt.cases['case-storage'], 'report only: the theme key').measured, 'dark', 'the theme key is untouched');
+  });
+  it('leaves plan and case storage alone in a run without it', () => {
+    assert.equal(font(without.cases['case-storage']), 'case');
+    assert.equal(font(without.cases['plan-storage']), 'plan');
+  });
+  it('is recorded in report.json and summary.txt', () => {
+    assert.deepEqual(withIt.r.storage, { loom_font_dyslexic: 'true' });
+    assert.match(withIt.summary, /^extra storage: loom_font_dyslexic=true$/m);
+    assert.deepEqual(without.r.storage, {});
+    assert.match(without.summary, /^extra storage: none$/m);
+  });
+});
+
 describe('typing', () => {
   const PRINTABLE_ASCII = Array.from({ length: 95 }, (_, i) => String.fromCharCode(32 + i)).join('');
   const TEXT = `${PRINTABLE_ASCII} café 😀`;

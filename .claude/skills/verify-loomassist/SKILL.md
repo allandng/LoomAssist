@@ -46,10 +46,12 @@ Before `up` it checks Node 22 or later, Chrome, the backend Python, frontend `no
 node .claude/skills/verify-loomassist/scripts/verify.mjs run
 node .claude/skills/verify-loomassist/scripts/verify.mjs run --plans screens --only calendar-week
 node .claude/skills/verify-loomassist/scripts/verify.mjs run --plans flows --variants dark@1280x820 --headed
+node .claude/skills/verify-loomassist/scripts/verify.mjs run --plans screens --storage loom_font_dyslexic=true
 ```
 
 - With no `--plans`, every plan under `plans/` runs in its `order`: `screens` (read-only) then `flows` (writes to the temp database).
 - `--only` keeps cases whose id contains the text. A case id is `name@theme@WxH`.
+- `--storage k=v,k=v` (on `run` and `all`) adds localStorage to every case, applied after the plan's storage, its theme key and the case's storage. The last line above runs every screen in OpenDyslexic. It refuses to set a plan's `themeKey` (use `--variants`), and a pair with no `=` or an empty key exits 2. `report.json` (`storage`) and `summary.txt` (`extra storage:`) record it.
 - Each case gets a fresh browser context, its own storage seed, and the page clock moved to the seed day.
 - Each line prints PASS, FAIL or ERROR with the failing checks under it. FAIL is a product problem. ERROR is a plan or locator problem (a step could not run). The last lines are:
 
