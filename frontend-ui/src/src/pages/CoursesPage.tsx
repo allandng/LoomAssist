@@ -293,6 +293,18 @@ export function CoursesPage() {
             </div>
           )}
 
+          {!loadingCourses && coursesError && collapsed && (
+            <div className={styles.railState}>
+              <IconButton icon={Icons.alertCircle} label="Could not load courses. Retry" size="sm" className={styles.railError} onClick={loadCourses} />
+            </div>
+          )}
+
+          {!loadingCourses && !coursesError && list.length === 0 && collapsed && (
+            <div className={styles.railState}>
+              <IconButton icon={Icons.plus} label="Add course" size="sm" onClick={() => setMode({ kind: 'create' })} />
+            </div>
+          )}
+
           {!loadingCourses && !coursesError && list.length === 0 && !collapsed && (
             <EmptyState
               compact
@@ -317,9 +329,13 @@ export function CoursesPage() {
                       className={[styles.courseRow, active ? styles.courseRowActive : ''].join(' ')}
                       onClick={() => selectCourse(c.id)}
                       aria-current={active ? 'true' : undefined}
+                      aria-label={collapsed && pastDue > 0 ? `${c.name}, ${pastDue} past due` : collapsed ? c.name : undefined}
                       title={collapsed ? c.name : undefined}
                     >
-                      <TLDot color={c.color} size={collapsed ? 12 : 8} />
+                      <span className={styles.courseDot}>
+                        <TLDot color={c.color} size={collapsed ? 12 : 8} />
+                        {collapsed && pastDue > 0 && <span className={styles.railCount} aria-hidden="true" />}
+                      </span>
                       {!collapsed && (
                         <>
                           <span className={styles.courseText}>
