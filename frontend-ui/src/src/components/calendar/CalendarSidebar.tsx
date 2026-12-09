@@ -47,6 +47,8 @@ export interface CalendarSidebarProps {
   onApplyTemplate: (t: EventTemplate) => void;
   onDeleteTemplate: (id: number) => void;
   onNewTimeBlockTemplate: () => void;
+  /** Builds a time-block template from the timed events of the week in view. */
+  onSaveWeekAsTemplate: () => void;
   /** Opens the event-template manager (apply / delete saved event templates). */
   onManageTemplates?: () => void;
   onApplyTimeBlockTemplate: (tplId: number) => void;
@@ -81,7 +83,7 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
     timelines, templates, timeBlockTemplates, occurrences,
     hiddenTimelineIds, activeFilters, eventCountByTimeline, filterCounts,
     onToggleTimeline, onToggleFilter, onNewTimeline, onEditTimeline, onRenameTimeline, onDeleteTimeline, onExportTimeline,
-    onApplyTemplate, onDeleteTemplate, onNewTimeBlockTemplate, onManageTemplates, onApplyTimeBlockTemplate, onDeleteTimeBlockTemplate,
+    onApplyTemplate, onDeleteTemplate, onNewTimeBlockTemplate, onSaveWeekAsTemplate, onManageTemplates, onApplyTimeBlockTemplate, onDeleteTimeBlockTemplate,
     onFindFreeSlots, onScheduleSlot, missedCount, onOpenMissed,
     onImportICS, onScanSyllabus, onAvailability,
     miniAnchor, miniSelected, miniRangeStart, miniRangeEnd, onMiniPick, onMiniPickDay,
@@ -278,7 +280,17 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
                     {onManageTemplates && (
                       <IconButton icon={Icons.copy} label="Manage event templates" size="sm" onClick={onManageTemplates} />
                     )}
-                    <IconButton icon={Icons.plus} label="New time-block template" size="sm" onClick={onNewTimeBlockTemplate} />
+                    <Menu
+                      align="end"
+                      width={240}
+                      trigger={({ open: menuOpen, toggle, ref, ...a }) => (
+                        <IconButton ref={ref} onClick={toggle} icon={Icons.plus} label="New template" size="sm" active={menuOpen} {...a} />
+                      )}
+                      items={[
+                        { id: 'new-block', label: 'New time-block template', icon: Icons.plus, onSelect: onNewTimeBlockTemplate },
+                        { id: 'save-week', label: 'Save this week as a template', icon: Icons.bookmark, onSelect: onSaveWeekAsTemplate },
+                      ]}
+                    />
                   </>
                 }
               >

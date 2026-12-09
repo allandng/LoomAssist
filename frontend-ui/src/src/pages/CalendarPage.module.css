@@ -36,14 +36,6 @@
   box-shadow: var(--shadow-sm);
 }
 
-/* Floating "Save week as template" pill — absolute so it never shifts the grid. */
-.floatLeft {
-  position: absolute;
-  left: var(--space-5);
-  bottom: var(--space-6);
-  z-index: var(--z-sticky);
-}
-
 /* Bottom-center dock: contextual warnings stack + selection bar. Kept off the
    bottom-right corner so it never overlaps the app Toaster. */
 .dock {

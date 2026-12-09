@@ -10,7 +10,7 @@ import type {
 } from '@fullcalendar/core';
 import type { EventResizeDoneArg, EventDragStartArg, EventResizeStartArg } from '@fullcalendar/interaction';
 import styles from './CalendarPage.module.css';
-import { Page, Button, IconButton, EmptyState, Icons, confirm } from '../components/ui';
+import { Page, IconButton, EmptyState, Icons, confirm } from '../components/ui';
 import { CalendarSidebar } from '../components/calendar/CalendarSidebar';
 import { QuickPeek } from '../components/calendar/QuickPeek';
 import { WellnessToast } from '../components/calendar/WellnessToast';
@@ -28,6 +28,7 @@ import { QuickCreatePopover, type QuickCreateAnchor } from '../components/calend
 import { SelectionBar } from '../components/calendar/SelectionBar';
 import { DayHeader } from '../components/calendar/DayHeader';
 import { deadlineChip } from '../components/calendar/deadlineChip';
+import { templateWeek, weekTemplateBlocks } from '../components/calendar/weekTemplate';
 import { TodayLineFreshness } from '../components/calendar/TodayLineFreshness';
 import {
   filterCounts as countFilters, keepThisWeek, localDay, occurrencesOf, occurrenceWithRow, type Occurrence,
@@ -1392,24 +1393,9 @@ export function CalendarPage() {
   const handleSaveWeekAsTemplate = useCallback(() => {
     const api = calRef.current?.getApi();
     if (!api) return;
-    const viewStart = api.view.currentStart;
-    const monday = new Date(viewStart);
-    monday.setDate(viewStart.getDate() - ((viewStart.getDay() + 6) % 7));
-    const sunday = new Date(monday);
-    sunday.setDate(monday.getDate() + 7);
-
     // Each visible date in the week, so a weekly class lands in the template too.
-    const prefillBlocks: TimeBlockDef[] = visibleOccurrences
-      .filter(o => o.start >= monday && o.start < sunday && !o.allDay && !o.event.is_all_day)
-      .map(({ event: e, start, end }) => ({
-        title:      e.title,
-        day_of_week: ((start.getDay() + 6) % 7) + 1, // 1=Mon…7=Sun
-        start_time: `${pad2(start.getHours())}:${pad2(start.getMinutes())}`,
-        end_time:   `${pad2(end.getHours())}:${pad2(end.getMinutes())}`,
-        calendar_id: e.calendar_id,
-      }));
-
-    openTimeBlockTemplate(prefillBlocks);
+    const week = templateWeek(api.view, api.getDate());
+    openTimeBlockTemplate(weekTemplateBlocks(visibleOccurrences, week));
   }, [visibleOccurrences, openTimeBlockTemplate]);
 
   // Apply stamps the template onto the week currently shown in the calendar
@@ -1558,6 +1544,7 @@ export function CalendarPage() {
         onApplyTemplate={handleApplyTemplate}
         onDeleteTemplate={handleDeleteTemplate}
         onNewTimeBlockTemplate={handleNewTimeBlockTemplate}
+        onSaveWeekAsTemplate={handleSaveWeekAsTemplate}
         onManageTemplates={openTemplateManager}
         onApplyTimeBlockTemplate={handleApplyTimeBlockTemplate}
         onDeleteTimeBlockTemplate={handleDeleteTimeBlockTemplate}
@@ -1703,13 +1690,6 @@ export function CalendarPage() {
           )}
           <TodayLineFreshness view={nav.view} />
 
-          {nav.view === 'Week' && (
-            <div className={styles.floatLeft}>
-              <Button size="sm" variant="secondary" icon={Icons.bookmark} onClick={handleSaveWeekAsTemplate}>
-                Save week as template
-              </Button>
-            </div>
-          )}
         </div>
 
         {showLoadError && (
