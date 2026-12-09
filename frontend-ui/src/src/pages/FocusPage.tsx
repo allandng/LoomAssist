@@ -1,4 +1,4 @@
-import { useState, useEffect, useCallback, useMemo } from 'react';
+import { useState, useEffect, useCallback, useMemo, useRef, type RefObject } from 'react';
 import styles from './FocusPage.module.css';
 import { FocusSidebar } from '../components/focus/FocusSidebar';
 import { KanbanBoard } from '../components/focus/KanbanBoard';
@@ -17,17 +17,39 @@ const VIEW_KEY  = 'loom:focus:view';
 const PANEL_KEY = 'loom:panel:focus';
 const VIEWS: FocusViewMode[] = ['kanban', 'list'];
 
-function readView(): FocusViewMode {
+/** Three column floors plus gaps and padding, from KanbanBoard.module.css. */
+const BOARD_MIN_WIDTH = 3 * 240 + 2 * 16 + 2 * 16;
+/** Below this window width the panel starts collapsed so the board keeps its room. */
+const PANEL_OPEN_MIN_WINDOW = 1200;
+
+/** The layout the user picked, or null to follow the available width. */
+function readView(): FocusViewMode | null {
   try {
     const v = localStorage.getItem(VIEW_KEY);
-    return v === 'list' || v === 'kanban' ? v : 'kanban';
+    return v === 'list' || v === 'kanban' ? v : null;
   } catch {
-    return 'kanban';
+    return null;
   }
 }
 
-function readFlag(key: string): boolean {
-  try { return localStorage.getItem(key) === '1'; } catch { return false; }
+function readPanelCollapsed(): boolean {
+  try {
+    const v = localStorage.getItem(PANEL_KEY);
+    if (v != null) return v === '1';
+  } catch { /* fall back to the window width */ }
+  return window.innerWidth < PANEL_OPEN_MIN_WINDOW;
+}
+
+function useWidth(ref: RefObject<HTMLElement | null>): number | null {
+  const [width, setWidth] = useState<number | null>(null);
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(([entry]) => setWidth(entry.contentRect.width));
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [ref]);
+  return width;
 }
 
 function persist(key: string, value: string) {
@@ -40,9 +62,12 @@ function persist(key: string, value: string) {
  * switch layout, B toggle panel, Space start/pause the timer.
  */
 export function FocusPage() {
-  const [viewMode, setViewMode] = useState<FocusViewMode>(readView);
+  const [viewChoice, setViewChoice] = useState<FocusViewMode | null>(readView);
   const [fullscreen, setFullscreen] = useState(false);
-  const [panelCollapsed, setPanelCollapsed] = useState(() => readFlag(PANEL_KEY));
+  const [panelCollapsed, setPanelCollapsed] = useState(readPanelCollapsed);
+  const boardAreaRef = useRef<HTMLDivElement>(null);
+  const boardWidth = useWidth(boardAreaRef);
+  const viewMode: FocusViewMode = viewChoice ?? (boardWidth == null || boardWidth >= BOARD_MIN_WIDTH ? 'kanban' : 'list');
   const [onlyIncomplete, setOnlyIncomplete] = useState(false);
   const activeTaskId = useActiveTaskId();
   const focusVersion = useFocusVersion();
@@ -94,7 +119,7 @@ export function FocusPage() {
   }, [togglePanel]);
 
   const changeView = useCallback((v: FocusViewMode) => {
-    setViewMode(v);
+    setViewChoice(v);
     persist(VIEW_KEY, v);
   }, []);
 
@@ -165,7 +190,7 @@ export function FocusPage() {
         </Toolbar>
 
         <div className={styles.content}>
-          <div className={styles.boardArea}>
+          <div className={styles.boardArea} ref={boardAreaRef}>
             {error ? (
               <div className={styles.errorRow} role="alert">
                 <Badge tone="error" icon={Icons.alertCircle}>Couldn't load tasks</Badge>

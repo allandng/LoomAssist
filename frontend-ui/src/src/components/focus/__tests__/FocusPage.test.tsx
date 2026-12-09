@@ -1,0 +1,91 @@
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, act, waitFor } from '@testing-library/react';
+
+vi.mock('../../../api', () => ({
+  listTasks: vi.fn(),
+  listCalendars: vi.fn(),
+  listEvents: vi.fn(),
+  recordPomodoroSession: vi.fn(() => Promise.resolve({})),
+  createTask: vi.fn(),
+  updateTask: vi.fn(),
+  deleteTask: vi.fn(),
+}));
+vi.mock('../../../contexts/ModalContext', () => ({ useModal: () => ({ openEventEditor: vi.fn() }) }));
+vi.mock('../../../store/notifications', () => ({ useNotifications: () => ({ addNotification: vi.fn() }) }));
+
+import * as api from '../../../api';
+import { FocusPage } from '../../../pages/FocusPage';
+import type { Task } from '../../../types';
+
+function task(over: Partial<Task>): Task {
+  return {
+    id: 1, event_id: 0, is_complete: false, note: 'Write the report', added_at: '2026-12-01T00:00:00',
+    status: 'backlog', priority: 'med', due_date: '', ...over,
+  };
+}
+
+/** jsdom has no layout: report a width for the board area by hand. */
+const observers: Array<(entries: Array<{ contentRect: { width: number } }>) => void> = [];
+class FakeResizeObserver {
+  constructor(cb: (entries: Array<{ contentRect: { width: number } }>) => void) { observers.push(cb); }
+  observe() {}
+  disconnect() {}
+}
+function reportBoardWidth(width: number) {
+  act(() => { observers.forEach(cb => cb([{ contentRect: { width } }])); });
+}
+
+async function renderLoaded(tasks: Task[] = [task({})]) {
+  vi.mocked(api.listTasks).mockResolvedValue(tasks);
+  vi.mocked(api.listCalendars).mockResolvedValue([]);
+  vi.mocked(api.listEvents).mockResolvedValue([]);
+  render(<FocusPage />);
+  await waitFor(() => expect(screen.queryByText(/tasks? ·/)).toBeInTheDocument());
+}
+
+describe('FocusPage layout', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    observers.length = 0;
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    window.innerWidth = 1600;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it('shows the list when three board columns do not fit and no layout was picked', async () => {
+    await renderLoaded();
+    reportBoardWidth(500);
+    expect(screen.getByRole('textbox', { name: 'New task' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Add task to Backlog' })).not.toBeInTheDocument();
+    expect(screen.getByRole('radio', { name: 'List' })).toBeChecked();
+  });
+
+  it('shows the board when the columns fit', async () => {
+    await renderLoaded();
+    reportBoardWidth(1000);
+    expect(screen.getByRole('button', { name: 'Add task to Backlog' })).toBeInTheDocument();
+  });
+
+  it('keeps the board the user picked, even when narrow', async () => {
+    localStorage.setItem('loom:focus:view', 'kanban');
+    await renderLoaded();
+    reportBoardWidth(500);
+    expect(screen.getByRole('button', { name: 'Add task to Backlog' })).toBeInTheDocument();
+  });
+
+  it('starts with the panel collapsed in a narrow window', async () => {
+    window.innerWidth = 960;
+    await renderLoaded();
+    expect(screen.getByRole('button', { name: 'Expand panel' })).toBeInTheDocument();
+  });
+
+  it('keeps the panel state the user picked', async () => {
+    window.innerWidth = 960;
+    localStorage.setItem('loom:panel:focus', '0');
+    await renderLoaded();
+    expect(screen.getByRole('button', { name: 'Collapse panel' })).toBeInTheDocument();
+  });
+});

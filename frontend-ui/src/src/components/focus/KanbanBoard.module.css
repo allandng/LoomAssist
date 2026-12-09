@@ -1,11 +1,13 @@
+/* Columns keep a 240px floor (FocusPage's BOARD_MIN_WIDTH) and scroll sideways below it. */
 .board {
   flex: 1;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
+  grid-template-columns: repeat(3, minmax(calc(var(--space-8) * 5), 1fr));
   gap: var(--space-4);
   padding: var(--space-4);
   min-height: 0;
-  overflow: hidden;
+  overflow-x: auto;
+  overflow-y: hidden;
 }
 
 .col {
