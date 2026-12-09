@@ -203,7 +203,9 @@ class StubApi:
                                                                                                     "inferred"):
                     body["reminder_source"] = "user"
                 event.update({k: body.get(k) for k in WRITABLE})
-                return 200, {"event": event, "conflicts": [], "dependents": []}
+                dependents = [{"id": e["id"], "title": e["title"], "start_time": e["start_time"],
+                               "end_time": e["end_time"]} for e in events if e.get("depends_on_event_id") == event["id"]]
+                return 200, {"event": event, "conflicts": [], "dependents": dependents}
         if (method, path) == ("GET", "/tasks/"):
             return 200, tasks
         if (method, path) == ("POST", "/tasks/"):

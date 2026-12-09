@@ -25,6 +25,7 @@ from loom_mcp.models import (
     EventDraft,
     EventRows,
     Recurrence,
+    SavedEvent,
     Task,
     TaskDraft,
 )
@@ -91,7 +92,7 @@ class Backend(Protocol):
     def list_events(self) -> EventRows: ...
     def get_event(self, event_id: str) -> Event | None: ...
     def create_event(self, draft: EventDraft) -> Event: ...
-    def replace_event(self, event: Event) -> Event: ...
+    def replace_event(self, event: Event) -> SavedEvent: ...
     def delete_event(self, event_id: str) -> bool: ...
     def skip_occurrence(self, event_id: str, day: date) -> Event: ...
     def check_conflicts(self, start: datetime, end: datetime, calendar_id: str,
@@ -341,7 +342,7 @@ class HttpBackend:
         return self._change("LoomAssist created the event", "POST", "/events/", _event_fields(draft),
                             lambda answer: _event(answer["event"]))
 
-    def replace_event(self, event: Event) -> Event:
+    def replace_event(self, event: Event) -> SavedEvent:
         stored = self._find_raw(event.id) if _id(event.id) is not None else None
         if stored is None:
             raise NotFound(f"Event {event.id} no longer exists.")
@@ -351,7 +352,8 @@ class HttpBackend:
             # The PUT infers a reminder for null minutes unless the source is "user", which keeps them null.
             body["reminder_source"] = "user"
         return self._change(f"LoomAssist saved event {event.id}", "PUT", f"/events/{event.id}", body,
-                            lambda answer: _event(answer["event"]))
+                            lambda answer: SavedEvent(event=_event(answer["event"]), dependents=tuple(
+                                str(row["id"]) for row in answer.get("dependents") or ())))
 
     def delete_event(self, event_id: str) -> bool:
         if _id(event_id) is None:

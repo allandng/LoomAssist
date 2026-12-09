@@ -234,7 +234,7 @@ def _unreadable(ids: tuple[str, ...], effect: str = "") -> str:
             f"{'it' if one else 'them'}.")
 
 
-def _event_write(status: str, summary: str, event: Event, rows: EventRows) -> Outcome:
+def _event_write(status: str, summary: str, event: Event, rows: EventRows, left: list[str] | None = None) -> Outcome:
     nearby = [row for row in ops.expand(rows.events, event.start, event.end) if row.event_id != event.id]
     shown, omitted = _capped(nearby, SLOT_ROWS)
     if omitted:
@@ -242,7 +242,8 @@ def _event_write(status: str, summary: str, event: Event, rows: EventRows) -> Ou
                     f"listed. list_events over the slot shows them all.")
     summary += _unreadable(rows.unreadable)
     return summary, EventWrite(status=status, summary=summary, event=event, also_in_this_slot=shown,
-                               also_in_this_slot_omitted=omitted, unreadable_event_ids=list(rows.unreadable))
+                               also_in_this_slot_omitted=omitted, dependents_not_moved=left or [],
+                               unreadable_event_ids=list(rows.unreadable))
 
 
 def _capped(rows: list, limit: int) -> tuple[list, int]:
@@ -403,9 +404,19 @@ def update_event(d: Deps, a: UpdateEventArgs) -> Outcome:
         _guard_conflicts(d, stored.events, updated.start, updated.end, updated.calendar_id, event.id,
                          a.allow_conflicts, "Not updated")
     saved = d.backend.replace_event(updated)
-    with _after(f"Updated event {saved.id}"):
-        return _event_write("updated", f"Updated event {saved.id}: now {_span(saved)} in calendar "
-                                       f"{saved.calendar_id}. Changed: {', '.join(changed)}.", saved, stored)
+    with _after(f"Updated event {event.id}"):
+        moved = (saved.event.start, saved.event.end) != (event.start, event.end)
+        listed = {row.id for row in stored.events} | set(stored.unreadable)  # the app also names tombstoned rows
+        left = [dependent for dependent in saved.dependents if moved and dependent in listed]
+        summary = (f"Updated event {event.id}: now {_span(saved.event)} in calendar {saved.event.calendar_id}. "
+                   f"Changed: {', '.join(changed)}.")
+        if left:
+            one = len(left) == 1
+            summary += (f" {'Event' if one else 'Events'} {', '.join(f'id {i}' for i in left)} "
+                        f"{'is' if one else 'are'} set to follow this event's times and {'was' if one else 'were'} "
+                        f"not moved. Move {'it' if one else 'them'} with update_event if {'it' if one else 'they'} "
+                        f"should follow.")
+        return _event_write("updated", summary, saved.event, stored, left)
 
 
 def delete_event(d: Deps, a: DeleteEventArgs) -> Outcome:
@@ -565,7 +576,8 @@ SPECS: tuple[Spec, ...] = (
          "change applies to every occurrence: start and end are the series' stored start and end, start must stay "
          "on its date, and end must leave each occurrence shorter than 24 hours. A series whose weekdays have their "
          "own times takes no new start or end. An all-day event takes dates, not times. A move runs the same "
-         "conflict check as create_event. Like a save in the app, it clears a missed mark. Changed lists the "
+         "conflict check as create_event. Events set to follow its times are not moved; dependents_not_moved names "
+         "them. Like a save in the app, it clears a missed mark. Changed lists the "
          "fields whose value changed; if none would, nothing is "
          "written and status is unchanged. The old values are not kept, so it cannot be undone.",
          UpdateEventArgs, EventWrite, _write(destructive=True, idempotent=True), update_event,

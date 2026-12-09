@@ -567,6 +567,24 @@ class TestUnreadableRows:
         assert "11" not in broken.unreadable
 
 
+class TestDependents:
+    """Before the fix moving a parent left its dependents where they were, and the result did not say so."""
+
+    @pytest.fixture
+    def follower(self, store):
+        store.add_event("9", "Write up notes", "2026-12-10T15:30:00", "2026-12-10T16:00:00")
+        store.dependents["3"] = ["9", "404"]  # 404 is tombstoned: the app lists it, list_events does not
+
+    async def test_a_move_names_the_dependents_it_left(self, client, follower):
+        result = await ok(client, "update_event", {"event_id": "3", "start": "2026-12-10T16:00:00"})
+        assert result["dependents_not_moved"] == ["9"]
+        assert "id 9" in result["summary"] and "not moved" in result["summary"] and "404" not in result["summary"]
+
+    async def test_a_rename_moves_nothing_so_names_nothing(self, client, follower):
+        result = await ok(client, "update_event", {"event_id": "3", "title": "Dentist (moved)"})
+        assert result["dependents_not_moved"] == [] and "depend" not in result["summary"]
+
+
 class TestOneStory:
     """Before the fix find_free_time offered a slot on an all-day event's day, create_event refused it because of
     that event and sent the model back to find_free_time, which offered the same slot again."""

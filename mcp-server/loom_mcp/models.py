@@ -83,6 +83,13 @@ class Occurrence(Frozen):
     description: str | None = None
 
 
+class SavedEvent(Frozen):
+    """An event as saved, and the ids of events the app lists as depending on its times."""
+
+    event: Event
+    dependents: tuple[str, ...] = ()
+
+
 class EventRows(Frozen):
     """Every stored event, and the ids of stored rows whose times could not be read."""
 
@@ -260,6 +267,8 @@ class EventWrite(Frozen):
     also_in_this_slot: list[Occurrence]
     also_in_this_slot_omitted: int = Field(default=0, description=(
         "Other events in the slot past the 20 that also_in_this_slot shows."))
+    dependents_not_moved: list[str] = Field(default_factory=list, description=(
+        "Events set to follow this one's times. A move leaves them where they were."))
     unreadable_event_ids: list[str] = Field(default_factory=list, description=(
         "Stored events whose times could not be read. They are left out of this result; get_event says why."))
 

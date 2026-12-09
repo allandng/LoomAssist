@@ -195,7 +195,7 @@ class TestWriteEvents:
         backend = backend_for(api)
         event = backend.get_event("5").model_copy(update={"title": "Renamed", "start": datetime(2026, 12, 12, 9),
                                                           "end": datetime(2026, 12, 12, 10)})
-        updated = backend.replace_event(event)
+        updated = backend.replace_event(event).event
         [body] = api.bodies("PUT", "/events/5")
         assert "id" not in body
         assert body["checklist"] == '[{"text":"a","done":false}]'
@@ -213,6 +213,16 @@ class TestWriteEvents:
         backend.replace_event(backend.get_event("5").model_copy(update={"location": "Room 4"}))
         [body] = api.bodies("PUT", "/events/5")
         assert (body["reminder_minutes"], body["reminder_source"]) == (None, "user")
+
+    def test_replace_returns_the_dependents_the_app_lists(self):
+        api = FakeApi(events=[raw_event(5)])
+        api.override[("PUT", "/events/5")] = httpx.Response(200, json={
+            "event": raw_event(5, title="Moved"), "conflicts": [],
+            "dependents": [{"id": 9, "title": "Notes", "start_time": "2026-12-11T14:00:00",
+                            "end_time": "2026-12-11T15:00:00"}]})
+        backend = backend_for(api)
+        saved = backend.replace_event(backend.get_event("5").model_copy(update={"title": "Moved"}))
+        assert saved.event.title == "Moved" and saved.dependents == ("9",)
 
     def test_replace_clears_a_missed_mark_as_the_editor_s_save_does(self):
         """Before the fix a moved event stayed on the app's missed list."""

@@ -5,7 +5,7 @@ from __future__ import annotations
 from datetime import date, datetime, timedelta
 
 from loom_mcp.backend import BackendError, NotFound, Rejected, UnreadableEvent
-from loom_mcp.models import Calendar, Conflict, Event, EventDraft, EventRows, Recurrence, Task, TaskDraft
+from loom_mcp.models import Calendar, Conflict, Event, EventDraft, EventRows, Recurrence, SavedEvent, Task, TaskDraft
 
 
 class FakeBackend:
@@ -16,6 +16,8 @@ class FakeBackend:
         self.fail_with: Exception | None = None
         self.unreadable: dict[str, bool] = {}
         """Stored rows whose times cannot be read: id to whether the row repeats."""
+        self.dependents: dict[str, list[str]] = {}
+        """Event id to the ids the app lists as depending on it, as its PUT answers."""
         self._next = 100
 
     def _new_id(self) -> str:
@@ -70,13 +72,13 @@ class FakeBackend:
         self.events[event.id] = event
         return event
 
-    def replace_event(self, event: Event) -> Event:
+    def replace_event(self, event: Event) -> SavedEvent:
         self._check()
         if event.id not in self.events:
             raise NotFound(f"Event {event.id} no longer exists.")
         self._validate(event.start, event.end, event.calendar_id)
         self.events[event.id] = event
-        return event
+        return SavedEvent(event=event, dependents=tuple(self.dependents.get(event.id, ())))
 
     def delete_event(self, event_id: str) -> bool:
         self._check()

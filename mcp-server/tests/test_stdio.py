@@ -411,6 +411,15 @@ class TestReminderKept:
         assert stored["location"] == "Room 4" and stored["reminder_minutes"] is None
 
 
+class TestDependentsNamed:
+    async def test_moving_a_parent_names_the_dependent_left_behind(self, client, stub):
+        with stub.lock:
+            stub.state["events"][1] |= {"depends_on_event_id": 3, "depends_offset_minutes": 30}
+        result = await ok(client, "update_event", {"event_id": "3", "start": "2026-12-10T10:00:00"})
+        assert result["dependents_not_moved"] == ["5"] and "id 5" in result["summary"]
+        assert events(stub)[5]["start_time"] == "2026-12-11T12:00:00"
+
+
 class TestMissedMark:
     async def test_moving_a_missed_event_clears_the_mark(self, client, stub):
         with stub.lock:
