@@ -143,6 +143,38 @@ scenario('ta2-bar-hidden', { ...board({ css: '.scroll { scrollbar-width: none }'
 scenario('ta2-webkit-bar-hidden', { ...board({ css: '.scroll { scrollbar-width: auto } .scroll::-webkit-scrollbar { display: none }' }), steps: ta2(), fails: [ta2()[0].label] });
 scenario('ta3-dim-counts', { ...board({ dim: '#5c5c66' }), steps: ta3(), fails: ta3().map((s) => s.label) });
 
+// ---- FO3: in both Focus layouts a card is not a button that holds buttons or links
+const goodCard = `<div class="card"><label for="c1"><input id="c1" type="checkbox"><span></span></label>
+  <button type="button" aria-pressed="false" aria-label="Read chapter 4. Focus on this task">Read chapter 4</button>
+  <button type="button" aria-label="Pin Read chapter 4">pin</button><button type="button" aria-label="Options for Read chapter 4" aria-haspopup="menu">more</button></div>`;
+const buttonCard = `<div class="card" role="button" tabindex="0"><input type="checkbox" aria-label="Done"><span>Read chapter 4</span>
+  <button type="button" aria-label="Pin Read chapter 4">pin</button></div>`;
+const linkInTitle = `<div class="card"><button type="button">Read chapter 4 <a href="#ev">Lecture</a></button></div>`;
+const focusPage = ({ board = goodCard, list = goodCard } = {}) => ({
+  body: `<div role="radiogroup" aria-label="Layout"><button role="radio" aria-checked="false" data-v="board"><span>Board</span></button>
+    <button role="radio" aria-checked="true" data-v="list"><span>List</span></button></div><main id="m"></main>`,
+  script: `const views = {
+      board: ['backlog', 'doing', 'done'].map((s) => '<section aria-labelledby="focus-col-' + s + '"><h2 id="focus-col-' + s + '">' + s + '</h2><div draggable="true">' + ${JSON.stringify(board)} + '</div></section>').join(''),
+      list: ['backlog', 'doing'].map((s) => '<section aria-labelledby="focus-list-' + s + '"><h2 id="focus-list-' + s + '">' + s + '</h2>' + ${JSON.stringify(list)} + '</section>').join(''),
+    };
+    const show = (v) => { document.getElementById('m').innerHTML = views[v]; document.querySelectorAll('[role=radio]').forEach((r) => r.setAttribute('aria-checked', String(r.dataset.v === v))); };
+    document.querySelectorAll('[role=radio]').forEach((r) => { r.onclick = () => show(r.dataset.v); });
+    show('list');`,
+});
+// The layout clicks carry no label, so the six FO3 steps are read by position from the Board click.
+const FO3_STEPS = (() => {
+  const c = plans.screens.cases.find((x) => x.name === 'focus-board');
+  const at = c.steps.findIndex((x) => x.click?.name === 'Board');
+  assert.ok(at >= 0, 'focus-board has no Board click');
+  return c.steps.slice(at, at + 6);
+})();
+const fo3Labels = () => FO3_STEPS.filter((x) => x.ids?.includes('FO3')).map((x) => x.label);
+const fo3 = (opts, fails) => ({ ...focusPage(opts), steps: FO3_STEPS, fails });
+scenario('fo3-fixed', fo3({}));
+scenario('fo3-board-card-is-button', fo3({ board: buttonCard }, [fo3Labels()[0]]));
+scenario('fo3-list-row-is-button', fo3({ list: buttonCard }, [fo3Labels()[1]]));
+scenario('fo3-link-inside-title', fo3({ board: linkInTitle, list: linkInTitle }, fo3Labels()));
+
 // ---------------------------------------------------------------- run
 let server, outDir, report;
 
