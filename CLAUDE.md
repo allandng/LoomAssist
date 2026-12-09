@@ -113,7 +113,7 @@ cd ios-app && xcodebuild -project LoomAssist.xcodeproj -scheme LoomAssist \
   -destination 'platform=iOS Simulator,name=iPhone 17' build
 ```
 
-**Important:** Never run `pytest tests/` together — each test file patches the DB engine before importing `main`, and cross-file ordering causes conflicts. Always run one file at a time with `-v` (a shell loop over `tests/test_*.py` is the full-suite equivalent; 38 files / 392 tests as of the v3 redesign branch). Frontend baseline on that branch: `npm run lint` 0 errors (1 warning, `components/ui/Menu.tsx`), `npx tsc -b` clean, Vitest 129 files / 855 tests. MCP server: `uv run pytest` 605 tests.
+**Important:** Never run `pytest tests/` together — each test file patches the DB engine before importing `main`, and cross-file ordering causes conflicts. Always run one file at a time with `-v` (a shell loop over `tests/test_*.py` is the full-suite equivalent; 38 files / 392 tests as of the v3 redesign branch). Frontend baseline on that branch: `npm run lint` 0 errors (1 warning, `components/ui/Menu.tsx`), `npx tsc -b` clean, Vitest 130 files / 859 tests. MCP server: `uv run pytest` 605 tests.
 
 ## Verification Skills (drive the real app)
 
@@ -827,6 +827,8 @@ Current modal names: `event-editor` (sheet), `timeline-editor` (sheet), `subscri
 **Event elements outlive their data** — FullCalendar keeps an event's element mounted through an in-place move and a data reload, so `eventDidMount` runs once per element. Read anything that depends on an event's current title, times or timeline from FullCalendar when it is used, not at mount: `eventLabel()` in `pages/CalendarPage.tsx` writes the `aria-label` at mount and again from the stable `eventsSet` handler, and `hooks/useEventKeyNav.ts` keeps only elements in its registry and reads the row and times through `getEventById`.
 
 **Event fields can be null** — `GET /events/` sends `null` for a string field that was never set (`skipped_dates`, `per_day_times`, `recurrence_days`, `checklist`, …), and `types.ts` declares those fields `string | null` on `Event` and `EventTemplate`. Handle null at each reader. Tests that plan a change to an event use the wire-shaped rows in `components/calendar/__tests__/fixtures.ts` (`wireStandup`, `wireSprintPlanning`).
+
+**Date and time fields report every key** — a date field reports a value on each key press, so a typed year passes through `0002`, `0020` and `0202`, and a narrow field can report a five-digit year. In `components/modals/EventEditorModal.tsx` every field handler writes the start and end through `changeRange`, which stores both or neither and refuses a value that is not `YYYY-MM-DD` or `YYYY-MM-DDTHH:mm`. A `Date` written back into a field needs a four-digit year (`toLocalDT`). A handler for a new date or time field must hold the same shape for every value the field can report, not only the finished one. `components/modals/__tests__/editorTypedDate.test.tsx` replays the values Chrome reports, and the skill case `flow-new-event-typed-date` types them in the real app.
 
 **Render errors** — `components/shell/ErrorBoundary.tsx` is mounted twice in `App.tsx`: around the shell's routes (`scope="page"`, reset on a path change, so the sidebar and top bar stay usable) and around the whole app (`scope="app"`). It logs through `lib/logger` and offers Reload. An error inside a modal reaches the app-level boundary.
 
