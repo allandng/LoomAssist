@@ -1,5 +1,3 @@
-// When you are already signed in, the one action names where it goes.
-
 import { describe, it, expect, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';

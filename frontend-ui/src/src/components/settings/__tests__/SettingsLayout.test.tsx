@@ -1,6 +1,3 @@
-// Below 1200px the settings rail starts as icons, so two full nav columns do
-// not squeeze the page. A choice the user made wins over the window width.
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { useMemo } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -47,7 +44,6 @@ describe('SettingsLayout rail', () => {
   });
 });
 
-/** The shell's B binding (App.tsx): it tells the open page to toggle its panel. */
 function ShellPanelKey() {
   useShortcuts(useMemo(() => [{
     key: 'b',

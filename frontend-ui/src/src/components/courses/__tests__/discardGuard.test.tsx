@@ -33,7 +33,6 @@ async function editCourseName(value: string) {
 
 const discardDialog = () => screen.queryByRole('alertdialog', { name: 'Discard unsaved changes?' });
 
-// The dialog queue is module state, so a test must answer its dialog before it ends.
 async function keepEditing() {
   await act(async () => { fireEvent.click(within(discardDialog()!).getByRole('button', { name: 'Keep editing' })); });
 }

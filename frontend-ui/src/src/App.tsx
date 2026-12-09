@@ -94,7 +94,6 @@ function Shell() {
 
   // First-launch redirect: route to /onboarding once.
   useEffect(() => {
-    // '/' is where the desktop window actually opens; it falls through to /home below.
     if (!localStorage.getItem('loom:onboarded') && ['/', '/home', '/calendar'].includes(location.pathname)) {
       navigate('/onboarding', { replace: true });
     }
@@ -292,8 +291,6 @@ function Shell() {
 
   const { openEventEditor, openWeeklyReview } = useModal();
   const newEvent = useCallback(() => openEventEditor(), [openEventEditor]);
-  // The palette opens over the page only. An open sheet, dialog or confirm owns
-  // the keyboard, and a command run from the palette could replace it.
   const openPalette = useCallback(() => {
     if (!document.querySelector('[aria-modal="true"]')) setPaletteOpen(true);
   }, []);
@@ -335,8 +332,7 @@ function Shell() {
   }, []);
 
   // Sunday ≥ 21:00 auto-trigger: ensure a cached weekly review exists for the
-  // week ending tonight, then fire one notification per week. From Monday,
-  // Home's "Last week" (lastFullWeekStart) reads this same week.
+  // just-ending week, then fire one notification per week.
   useEffect(() => {
     const now = new Date();
     if (now.getDay() !== 0 || now.getHours() < 21) return; // only Sun 9pm onward

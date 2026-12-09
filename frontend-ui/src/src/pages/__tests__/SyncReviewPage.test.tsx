@@ -1,8 +1,3 @@
-// Sync review: "Replace local" overwrites the local event and "Reject &
-// remember" hides future matches, so both confirm first, on the button and on
-// the key. Approve and plain Reject stay one step. A failed load never claims
-// the queue is empty.
-
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, fireEvent, act, waitFor } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -55,8 +50,6 @@ beforeEach(() => {
   vi.mocked(api.approveReview).mockReset().mockResolvedValue({ event_id: 8 });
 });
 
-// The dialog queue is module state; a test that leaves a confirm open must not
-// hand it to the next test.
 afterEach(() => {
   for (let d = getPendingDialog(); d; d = getPendingDialog()) {
     if (d.kind === 'confirm') d.resolve(false); else d.resolve(null);

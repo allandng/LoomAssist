@@ -1,9 +1,3 @@
-// A shortcut acts on the page. While a modal surface is open (a sheet or a
-// dialog, a confirm or a prompt, the "this date or every date" question) the
-// page sits behind it, so a shortcut not marked `force` does not run. The open
-// surface keeps every key it handles itself. A focused control keeps the keys
-// it acts on, and every other key still reaches the page.
-
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMemo, useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
@@ -29,10 +23,8 @@ function Shortcuts() {
   return null;
 }
 
-/** Presses a key where the keyboard sends it: the focused element. */
 const press = (key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key, ...init });
 
-/** Clicks a control the way a pointer does, which also focuses it. */
 function clickInto(el: HTMLElement) {
   act(() => { el.focus(); });
   fireEvent.click(el);

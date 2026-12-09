@@ -6,7 +6,6 @@ import {
   scorePercent, serializeWeights, sortByDue, trimNumber, weightsTotal,
 } from '../courseUtils';
 
-/** Wednesday 9 December 2026, mid-afternoon: "today" for every status case. */
 const NOW = new Date(2026, 11, 9, 15, 30);
 
 function assignment(overrides: Partial<Assignment> = {}): Assignment {
@@ -16,7 +15,6 @@ function assignment(overrides: Partial<Assignment> = {}): Assignment {
   };
 }
 
-/** The date as the user's locale writes it, the way the status labels show it. */
 function shortDate(y: number, m: number, d: number, withYear = false): string {
   return new Date(y, m - 1, d).toLocaleDateString([], withYear
     ? { month: 'short', day: 'numeric', year: 'numeric' }
@@ -230,7 +228,6 @@ describe('sortByDue', () => {
 
 describe('PALETTE_NAMES', () => {
   it('names every timeline palette colour, in palette order', async () => {
-    // A fresh load, so the list is built in this test rather than once per file.
     vi.resetModules();
     const { PALETTE_NAMES } = await import('../courseUtils');
     expect(PALETTE_NAMES).toEqual(['Indigo', 'Green', 'Amber', 'Pink', 'Cyan', 'Violet', 'Red']);

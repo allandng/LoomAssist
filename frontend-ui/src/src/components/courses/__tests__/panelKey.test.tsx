@@ -1,7 +1,3 @@
-// The shell's B toggles the open page's panel through `loom-panel-toggle`.
-// Courses answers it the way Tasks and Focus do: one press collapses the
-// course list, the next expands it, and the choice is kept.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { useMemo } from 'react';
 import { fireEvent, render, screen } from '@testing-library/react';
@@ -20,7 +16,6 @@ vi.mock('../../../api', () => ({
 }));
 import { listCourses } from '../../../api';
 
-/** The shell's B binding (App.tsx): it tells the open page to toggle its panel. */
 function ShellPanelKey() {
   useShortcuts(useMemo(() => [{
     key: 'b',

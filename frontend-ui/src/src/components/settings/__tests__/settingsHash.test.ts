@@ -1,7 +1,3 @@
-// A settings deep link (/settings#data) scrolls the page's own scroll
-// container. scrollIntoView also scrolled the window, which pushed the top bar
-// out of view.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { scrollToSettingsHash, settingsSectionId } from '../settingsHash';
 

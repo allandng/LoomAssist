@@ -1,6 +1,3 @@
-// Grades are averaged per category name, so two categories with one name
-// would share one average. The form refuses a name another row already has.
-
 import { describe, it, expect, vi } from 'vitest';
 import { fireEvent, render, screen } from '@testing-library/react';
 import { CourseForm } from '../CourseForm';

@@ -1,6 +1,3 @@
-// The palette's "Weekly review" opens the same week as Home's "Last week":
-// the last week that has fully ended, on any weekday.
-
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -50,7 +47,7 @@ describe('CommandPalette weekly review', () => {
 // palette element that declares it.
 describe('CommandPalette no-match message', () => {
   const css = readSource('../../CommandPalette.module.css', import.meta.url).replace(/\/\*[\s\S]*?\*\//g, '');
-  // Single-class rules only: `.name { ... }`. The module's class map is a proxy, so look classes up by name.
+  // The module's class map is a proxy, so look classes up by name.
   const rules = [...css.matchAll(/^\.(\w+)\s*\{([^}]*)\}/gm)].map(([, key, body]) => ({ cls: styles[key], body }));
 
   function inherited(el: Element, prop: string): string | undefined {

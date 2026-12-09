@@ -5,7 +5,6 @@ type ShortcutHandler = (e: KeyboardEvent) => void;
 const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
 const PRESS: ReadonlySet<string> = new Set(['Enter', ' ']);
 
-/** The keys a focused input acts on by itself. A type not listed takes text, so it takes every key. */
 const INPUT_KEYS = new Map<string, ReadonlySet<string>>([
   ['checkbox', new Set([' '])],
   ['radio', new Set([' ', ...ARROWS])],
@@ -13,13 +12,8 @@ const INPUT_KEYS = new Map<string, ReadonlySet<string>>([
   ['button', PRESS], ['submit', PRESS], ['reset', PRESS], ['image', PRESS], ['color', PRESS], ['file', PRESS],
 ]);
 
-/**
- * Keydowns a shortcut ran for. Its preventDefault must not hide the key from
- * another hook's binding of the same key: the shell and Focus both bind F.
- */
 const ranShortcut = new WeakSet<KeyboardEvent>();
 
-/** True when the focused control uses this key: its own handler cancelled it, or it acts on it natively. */
 function focusUsesKey(e: KeyboardEvent): boolean {
   if (e.defaultPrevented && !ranShortcut.has(e)) return true;
   const { key } = e;
@@ -32,18 +26,12 @@ function focusUsesKey(e: KeyboardEvent): boolean {
   return false;
 }
 
-/** A sheet, dialog, confirm or prompt is open: the page behind it takes no keys. */
 function modalOpen(): boolean {
   return document.querySelector('[aria-modal="true"]') !== null;
 }
 
 /**
  * Register global keyboard shortcuts. Handlers receive the KeyboardEvent.
- * A shortcut is skipped when the focused control uses its key (every key in
- * a text field, Space on a checkbox, Enter and Space on a button, the arrows
- * the view switcher's own handler cancels) or a modal surface is open; the
- * surface handles its own keys.
- * Pass `force: true` per entry to bypass both guards (used for Ctrl+Z etc.).
  *
  * WS4 shell audit #5/#10 — negative-modifier matching. A binding declared
  * without meta/ctrl/shift/alt must REJECT events where those modifiers are

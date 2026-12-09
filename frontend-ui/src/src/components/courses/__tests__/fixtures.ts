@@ -29,7 +29,6 @@ export function makeAssignment(overrides: Partial<Assignment> = {}): Assignment 
   };
 }
 
-/** Local YYYY-MM-DD `n` days from today (negative = past). */
 export function daysFromToday(n: number): string {
   const now = new Date();
   return todayYMD(new Date(now.getFullYear(), now.getMonth(), now.getDate() + n));

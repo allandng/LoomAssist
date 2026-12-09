@@ -50,7 +50,6 @@ export function CoursesPage() {
   // it stays valid without an effect that writes state.
   const [selectedPref, setSelectedPref] = useState<number | null>(readNumber(SELECTED_KEY));
   const [tab, setTab] = useState<Tab>('assignments');
-  // Set by the Grades empty state so Assignments mounts with its form open.
   const [addOnOpen, setAddOnOpen] = useState(false);
   const [mode, setMode] = useState<Mode>({ kind: 'view' });
   const [collapsed, setCollapsed] = useState(() => readBool(PANEL_KEY));
@@ -144,7 +143,6 @@ export function CoursesPage() {
     });
   }, []);
 
-  // The shell's B toggles the open page's panel.
   useEffect(() => {
     window.addEventListener('loom-panel-toggle', toggleCollapsed);
     return () => window.removeEventListener('loom-panel-toggle', toggleCollapsed);
@@ -164,7 +162,6 @@ export function CoursesPage() {
     setTab(next);
   }
 
-  /** Switch the detail to the course form, asking first if another form has unsaved edits. */
   async function openCourseForm(kind: 'create' | 'edit') {
     if (mode.kind === kind || !(await confirmDiscard())) return;
     setMode({ kind });
@@ -302,7 +299,6 @@ export function CoursesPage() {
             </div>
           )}
 
-          {/* With no list to show, the main pane carries the error. */}
           {!loadingCourses && coursesError && !collapsed && list.length > 0 && (
             <div className={styles.panelError}>
               <Badge tone="error" dot>{coursesError}</Badge>

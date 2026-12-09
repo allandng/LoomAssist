@@ -15,13 +15,11 @@
  *     `loom-delete-selected` path since the chip is already selected.
  *   • ⌘/Ctrl + arrows enter move-mode: up/down = ±15 min, left/right = ∓/±1 day.
  *     A translucent FC background event previews the target; each step is
- *     announced politely. Enter hands the move to the page (`onCommitMove`),
- *     which writes it the way a drag does; Esc reverts through the shared
- *     escape stack so move-cancel outranks clear-selection.
+ *     announced politely.
  *
  * The hook owns no React state (all bookkeeping lives in refs) so its window
  * listeners mount once and never churn; the DOM element map is fed by
- * CalendarPage's `eventDidMount` / `eventWillUnmount`. It holds elements only:
+ * CalendarPage's `eventDidMount` / `eventWillUnmount`.
  * FullCalendar keeps an element while its event moves or reloads, so the row
  * and times are read from FullCalendar's event each time they are used.
  */
@@ -33,7 +31,6 @@ import { useModal } from '../contexts/ModalContext';
 import { pushEscapeHandler } from '../lib/escapeStack';
 import { announce } from '../lib/announce';
 
-/** A mounted event as FullCalendar holds it now. */
 interface EventNavEntry {
   el: HTMLElement;
   ev: Event;
@@ -50,11 +47,9 @@ interface UseEventKeyNavOptions {
   onSelect: (eventId: number | null) => void;
   /** Open the pinned, keyboard-focused QuickPeek (WS5 mechanism). */
   onOpenPeek: (ev: Event, el: HTMLElement) => void;
-  /** Write a finished move. Resolves false when nothing was written. */
   onCommitMove: (move: KeyMove) => Promise<boolean>;
 }
 
-/** One date moved by keyboard, from its old times to its new ones. */
 export interface KeyMove {
   ev: Event;
   instanceDate?: string;
@@ -218,8 +213,6 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
     }
 
     // ---- key + event listeners ----
-    // A held Enter repeats its keydown. The repeats of the press that commits a
-    // move land on the scope dialog's focused button and would answer it.
     let enterCommitted = false;
     function onKey(e: KeyboardEvent) {
       if (!optsRef.current.active || isTyping()) return;
@@ -227,8 +220,6 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
       const isArrow = e.key.startsWith('Arrow');
 
       if (cmd && isArrow) {
-        // The focused view switcher cancels the arrows it uses. Enter is not
-        // asked: FullCalendar cancels Enter on the chip this hook drives.
         if (e.defaultPrevented) return;
         if (!entryOf(focusedIdRef.current) && !moveRef.current) return;
         e.preventDefault();

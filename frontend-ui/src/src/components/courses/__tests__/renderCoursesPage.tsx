@@ -5,7 +5,6 @@ import { ModalProvider } from '../../../contexts/ModalContext';
 import { NotificationsProvider } from '../../../store/notifications';
 import { DialogHost } from '../../ui';
 
-/** CoursesPage inside the providers it reads. The test file mocks `api`. */
 export function renderCoursesPage() {
   return render(
     <MemoryRouter>

@@ -1,7 +1,3 @@
-// The calendar page with the real FullCalendar: events without a row, the
-// keyboard move, the options FullCalendar is handed, and the mouse drag.
-// Each describe below says what it pins.
-
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
@@ -28,9 +24,6 @@ vi.mock('../../store/notifications', () => ({
   useNotifications: () => ({ addNotification: notify }),
   buildMutationToast: vi.fn(),
 }));
-// The page keeps its calendar ref to itself; keep a handle on the API so a
-// test can select a slot the way a click does, and record the props of every
-// render so a test can call the page's callbacks the way FullCalendar does.
 const fc = vi.hoisted(() => ({ api: null as CalendarApi | null, props: [] as Record<string, unknown>[] }));
 vi.mock('@fullcalendar/react', async (importOriginal) => {
   const Real = (await importOriginal<typeof import('@fullcalendar/react')>()).default;
@@ -81,14 +74,11 @@ const review: Event = {
   skipped_dates: '', per_day_times: '', checklist: '',
 };
 const twoWeeksOut = new Date(today.getTime() + 14 * 86_400_000);
-/** The same review, every day for two weeks. */
 const daily: Event = {
   ...review, id: 8, is_recurring: true, recurrence_days: '0,1,2,3,4,5,6',
   recurrence_end: `${twoWeeksOut.getFullYear()}-${pad(twoWeeksOut.getMonth() + 1)}-${pad(twoWeeksOut.getDate())}`,
 };
 
-// What the page's surroundings see: the nav (its reload is what a save in the
-// editor sheet calls) and the open modal.
 const ctx = { nav: null as ReturnType<typeof useCalendarNav> | null, modal: null as ReturnType<typeof useModal>['modal'] | null };
 
 function WeekView() {
@@ -100,7 +90,6 @@ function WeekView() {
   return null;
 }
 
-/** The top bar's view switcher, wired to the nav the way App.tsx wires it. */
 function CalendarTopBar() {
   const nav = useCalendarNav();
   return <TopBar kind="calendar" view={nav.view} onView={nav.setView} dateLabel={nav.dateLabel} />;
@@ -123,7 +112,6 @@ async function openWeek(events: Event[], timelines: Calendar[] = [work], around?
   else await act(async () => {});
 }
 
-/** Presses a key on the focused element. False when a handler cancelled the keydown. */
 function key(k: string, init: KeyboardEventInit = {}) {
   let notCancelled = true;
   act(() => {
@@ -134,9 +122,7 @@ function key(k: string, init: KeyboardEventInit = {}) {
 }
 const settle = () => act(async () => {});
 
-/** What api.ts throws when the local service answers with an error status. */
 const answered = (status: number) => Object.assign(new Error(`→ ${status}`), { name: 'ApiError', status });
-/** What fetch throws when nothing answers on the port. */
 const noAnswer = () => new TypeError('Failed to fetch');
 
 function startKeyboardMove() {
@@ -147,8 +133,6 @@ function startKeyboardMove() {
   return phantom!;
 }
 
-// Calls a callback the page handed FullCalendar, from its latest render, the
-// way FullCalendar calls it. Returns what the callback returned.
 type Handler = (...args: unknown[]) => unknown;
 const latest = () => fc.props[fc.props.length - 1];
 function call(name: string, ...args: unknown[]) {
@@ -157,16 +141,11 @@ function call(name: string, ...args: unknown[]) {
   return result;
 }
 
-// QuickPeek is the only element with "peek" in its class; a hover peek has no role.
 const peekShown = () => document.querySelector('[class*="peek"]') !== null;
 const calendarShown = () => screen.getAllByRole('button', { name: /^Design review,/ }).length > 0;
 
 beforeEach(() => { document.body.innerHTML = ''; vi.clearAllMocks(); fc.props = []; });
 
-// FullCalendar draws events that carry no LoomAssist row: the keyboard-move
-// preview (a background event the page adds) and the select mirror (the
-// placeholder a slot click or drag-to-create draws). They go through the same
-// hooks as every event, so each hook must accept an event without a row.
 describe('events without a row', () => {
   it('draws the keyboard-move preview as a plain block', async () => {
     await openWeek([review]);
@@ -201,7 +180,6 @@ describe('events without a row', () => {
     await act(async () => { fc.api!.select(at(20), at(20.5)); });
 
     expect(screen.getByRole('dialog', { name: 'Quick create event' })).toBeInTheDocument();
-    // "8pm - 8:30pm", or "20:00 - 20:30" in a 24-hour locale.
     expect(document.querySelector('.fc-event-mirror')?.textContent).toMatch(/\b(8|20)\D.*\b(8|20):30/);
     expect(calendarShown()).toBe(true);
   });
@@ -213,8 +191,6 @@ describe('events without a row', () => {
   });
 });
 
-// A finished keyboard move writes the way a drag does: Enter commits, a
-// repeating event asks which dates, Escape cancels.
 describe('keyboard move', () => {
   const writes = () => [api.updateEvent, api.createEvent, api.skipEventDate].flatMap(f => vi.mocked(f).mock.calls as unknown[]);
 
@@ -288,7 +264,7 @@ describe('FullCalendar options', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
     try {
       call('eventMouseEnter', { el, event, jsEvent, view });
-      act(() => { vi.advanceTimersByTime(400); }); // the hover peek opens
+      act(() => { vi.advanceTimersByTime(400); });
       call('eventDragStart', { el, event, jsEvent, view });
       call('eventMouseLeave', { el, event, jsEvent, view });
       call('eventAllow', span(11), event);
@@ -317,7 +293,6 @@ describe('FullCalendar options', () => {
 describe('mouse drag', () => {
   const writes = () => [api.updateEvent, api.createEvent, api.skipEventDate].flatMap(f => vi.mocked(f).mock.calls as unknown[]);
 
-  /** What FullCalendar passes after the date `fcId` was dragged to start at `h` o'clock. */
   function dropped(fcId: string, h: number, { altKey = false } = {}) {
     const oldEvent = fc.api!.getEventById(fcId)!;
     const start = at(h);
@@ -326,7 +301,6 @@ describe('mouse drag', () => {
     return { event, oldEvent, revert: vi.fn(), jsEvent: new MouseEvent('mouseup', { altKey }), view: fc.api!.view };
   }
 
-  /** What FullCalendar passes for a hover, a drag start or a drag stop on the date `fcId`. */
   function on(fcId: string) {
     const event = fc.api!.getEventById(fcId)!;
     const el = document.querySelector<HTMLElement>(`[data-fc-id="${fcId}"]`)!;
@@ -365,7 +339,6 @@ describe('mouse drag', () => {
     await settle();
     screen.getByRole('alertdialog', { name: 'Move "Design review"?' });
 
-    // The click that ends the drag lands on the grid after the dialog opens.
     const grid = document.querySelector('.fc-timegrid-col-frame')!;
     fireEvent.mouseUp(grid);
     fireEvent.click(grid);
@@ -415,7 +388,7 @@ describe('mouse drag', () => {
   });
 
   // FullCalendar mounts a mirror of the dragged event, with the same id and
-  // row, and unmounts it when the drag ends. The real pill must stay reachable.
+  // row, and unmounts it when the drag ends.
   it('keeps the dragged event in keyboard navigation after its drag mirror goes', async () => {
     await openWeek([review]);
     const pill = document.querySelector<HTMLElement>('[data-fc-id="7"]')!;
@@ -427,8 +400,6 @@ describe('mouse drag', () => {
     expect(document.activeElement).toBe(pill);
   });
 
-  // A peek shows the times the page last loaded. Over a drag, or a dropped
-  // date whose write is still on its way, it would show the old time.
   it('opens no hover peek from the start of a drag until its change is written', async () => {
     await openWeek([review]);
     let finishWrite!: () => void;
@@ -447,7 +418,7 @@ describe('mouse drag', () => {
 
       call('eventDragStop', on('7'));
       call('eventDrop', dropped('7', 11));
-      await settle(); // the write is on its way
+      await settle();
       expect(api.updateEvent).toHaveBeenCalledOnce();
       rest('7');
       expect(peekShown()).toBe(false);
@@ -462,12 +433,9 @@ describe('mouse drag', () => {
   });
 });
 
-// A mutation toast's Undo is the undo stack's undo, handed to the toast right
-// after the handler pushed its entry. It must undo what the toast names.
 describe('the Undo on a mutation toast', () => {
   it('after a peek delete, brings the event back and leaves the earlier move alone', async () => {
     await openWeek([review]);
-    // An earlier change on the stack: the event was dragged to 11:00.
     const moved = fc.api!.getEventById('7')!;
     const event = { id: '7', start: at(11), end: at(12), allDay: false, extendedProps: moved.extendedProps };
     call('eventDrop', { event, oldEvent: moved, revert: vi.fn(), jsEvent: new MouseEvent('mouseup'), view: fc.api!.view });
@@ -511,7 +479,6 @@ describe('an event that changes while its element stays', () => {
   it('after a drag, reads the new time and a keyboard move starts from it', async () => {
     await openWeek([review]);
     const el = pill();
-    // FullCalendar moves the event in place, then reports the drop; the page writes and reloads.
     const event = fc.api!.getEventById('7')!;
     const oldEvent = { start: event.start, end: event.end, allDay: event.allDay, extendedProps: event.extendedProps };
     act(() => { event.setDates(at(11), at(12)); });
@@ -555,9 +522,6 @@ describe('an event that changes while its element stays', () => {
   });
 });
 
-// The page loads four lists: events, timelines, event templates and time-block
-// templates. Each request can fail on its own, and the page says which failed
-// and whether LoomAssist's local service answered.
 describe('a list that does not load', () => {
   beforeEach(() => { localStorage.setItem('loom:panel:calendar', 'open'); });
   afterEach(() => { localStorage.removeItem('loom:panel:calendar'); });
@@ -628,7 +592,6 @@ describe('a quick create that does not save', () => {
 describe('the Has checklist filter', () => {
   it('shows the events its count counts, and an empty checklist is not one', async () => {
     const planning = { ...wireSprintPlanning, start_time: `${day}T10:00:00`, end_time: `${day}T12:00:00` };
-    // What the editor saves for an event whose checklist was never filled in.
     const empty = { ...planning, id: 3, title: 'Retro', start_time: `${day}T13:00:00`, end_time: `${day}T14:00:00`, checklist: '[]' };
     localStorage.setItem('loom:panel:calendar', 'open');
     try {
@@ -646,7 +609,6 @@ describe('the Has checklist filter', () => {
   });
 });
 
-// The calendar's Month, Delete and snooze keys, bound the way App.tsx binds them.
 function CalendarKeys() {
   useShortcuts(useMemo(() => [
     { key: '1', handler: () => ctx.nav!.setView('Month') },

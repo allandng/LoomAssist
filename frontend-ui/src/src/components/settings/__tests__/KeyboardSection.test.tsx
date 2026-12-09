@@ -1,5 +1,3 @@
-// "Reset to defaults" throws away every custom shortcut, so it asks first.
-
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { DialogHost } from '../../ui';

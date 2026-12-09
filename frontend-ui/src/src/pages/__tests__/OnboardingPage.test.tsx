@@ -1,6 +1,3 @@
-// "Connect a calendar" polls for a new connection. When the local service
-// stops answering, the step says so instead of looking idle.
-
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';

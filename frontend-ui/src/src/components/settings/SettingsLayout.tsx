@@ -1,7 +1,7 @@
 // Shared frame for every /settings route: a collapsible left rail with the
 // section nav (state under `loom:panel:settings`) and a narrow, scrollable
 // content column. Mirrors the "page with its own left panel" grammar used by
-// Calendar and Focus. Until the user picks, the rail is icons below 1200px.
+// Calendar and Focus.
 
 import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Page, IconButton, Icons } from '../ui';
@@ -24,7 +24,6 @@ function narrowQuery(): MediaQueryList | null {
   return typeof window.matchMedia === 'function' ? window.matchMedia(NARROW) : null;
 }
 
-/** True while the window is narrower than 1200px. */
 function useNarrowWindow(): boolean {
   const [narrow, setNarrow] = useState(() => narrowQuery()?.matches ?? false);
   useEffect(() => {
@@ -48,7 +47,6 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
     try { localStorage.setItem(PANEL_KEY, next); } catch { /* ignore */ }
   }, [collapsed]);
 
-  // The shell's B toggles the open page's panel.
   useEffect(() => {
     window.addEventListener('loom-panel-toggle', toggle);
     return () => window.removeEventListener('loom-panel-toggle', toggle);

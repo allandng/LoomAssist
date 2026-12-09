@@ -69,7 +69,6 @@ function score(query: string, target: string): number {
   return s;
 }
 
-/** Light and dark swap; high contrast goes to light, its nearest neighbor. */
 const NEXT_THEME: Record<Theme, Theme> = { dark: 'light', light: 'dark', 'high-contrast': 'light' };
 
 function toggleTheme() {
@@ -193,7 +192,6 @@ export function CommandPalette({ open, onClose, onOpenShortcuts, onJumpToDate, o
         id: 't:weekly-review', label: 'Weekly review', icon: Icons.chart, group: 'Tools', keywords: 'summary recap',
         run: () => {
           onClose();
-          // The same week Home's "Last week" card reads.
           const weekStartISO = lastFullWeekStart().toISOString();
           const id = addNotification({ type: 'progress', title: 'Preparing your weekly review…', severity: 'ambient', autoRemoveMs: 20_000 });
           void (async () => {

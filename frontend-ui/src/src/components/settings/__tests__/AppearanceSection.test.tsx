@@ -1,7 +1,3 @@
-// Appearance shows the theme in force. A change from the command palette (or
-// anywhere else that calls applyTheme) moves the selection, and picking a theme
-// here applies it through lib/theme.
-
 import { describe, it, expect, beforeEach } from 'vitest';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { AppearanceSection } from '../AppearanceSection';
