@@ -206,6 +206,9 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
     }
 
     // ---- key + event listeners ----
+    // A held Enter repeats its keydown. The repeats of the press that commits a
+    // move land on the scope dialog's focused button and would answer it.
+    let enterCommitted = false;
     function onKey(e: KeyboardEvent) {
       if (!optsRef.current.active || isTyping()) return;
       const cmd = e.metaKey || e.ctrlKey;
@@ -219,7 +222,9 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
         return;
       }
       if (e.key === 'Enter') {
-        if (moveRef.current) { e.preventDefault(); void commitMove(); return; }
+        if (!e.repeat) enterCommitted = false;
+        else if (enterCommitted) { e.preventDefault(); return; }
+        if (moveRef.current) { e.preventDefault(); enterCommitted = true; void commitMove(); return; }
         const focused = focusedIdRef.current ? mapRef.current.get(focusedIdRef.current) : null;
         if (focused && document.activeElement === focused.el) {
           e.preventDefault();
