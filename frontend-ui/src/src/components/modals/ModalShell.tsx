@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
+import { Children, isValidElement, useEffect, useRef, useState, useCallback, type CSSProperties, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './ModalShell.module.css';
 import { Button, IconButton, Icons } from '../ui';
@@ -142,6 +142,13 @@ export function ModalShell({
   const panelStyle = px != null ? ({ '--modal-w': `${px}px` } as CSSProperties) : undefined;
   const label = ariaLabel ?? (typeof title === 'string' ? title : undefined);
 
+  // A ModalFooter child renders below the scrolling body, so its actions stay
+  // in view however long the form is.
+  const parts = Children.toArray(children);
+  const isFooter = (c: ReactNode) => isValidElement(c) && c.type === ModalFooter;
+  const footer = parts.filter(isFooter);
+  const body = parts.filter(c => !isFooter(c));
+
   const panel = (
     <div
       ref={panelRef}
@@ -160,7 +167,8 @@ export function ModalShell({
         {headerActions && <div className={styles.headerActions}>{headerActions}</div>}
         <IconButton icon={Icons.x} label="Close" size="sm" onClick={requestClose} />
       </div>
-      <div className={[styles.body, flush ? styles.flush : ''].join(' ')}>{children}</div>
+      <div className={[styles.body, flush ? styles.flush : ''].join(' ')}>{body}</div>
+      {footer}
       {showDiscard && (
         <div className={styles.discardBar} role="alertdialog" aria-label="Discard changes?">
           <span className={styles.discardText}>Discard changes?</span>
