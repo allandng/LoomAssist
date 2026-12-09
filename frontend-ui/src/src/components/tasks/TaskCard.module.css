@@ -12,7 +12,10 @@
 
 .card:hover { border-color: var(--border-strong); }
 
-.focusing { border-color: var(--accent); }
+.focusing {
+  border-color: var(--border-strong);
+  background: linear-gradient(var(--bg-active), var(--bg-active)) var(--bg-elevated);
+}
 
 .done { opacity: 0.6; }
 
@@ -125,8 +128,8 @@
   gap: var(--space-1);
   font-size: var(--text-xs);
   color: var(--text-muted);
-  font-family: var(--font-mono);
-  font-variant-numeric: tabular-nums;
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 /* ── Row (list view) ─────────────────────────────────────────────────────── */
@@ -152,7 +155,7 @@
 
 .row:last-child { border-bottom: none; }
 .row:hover { background: var(--bg-hover); }
-.row.focusing { background: var(--accent-softer); }
+.row.focusing { background: var(--bg-active); }
 
 .rowText {
   min-width: 0;

@@ -25,7 +25,7 @@
   gap: var(--space-2) var(--space-4);
   font-size: var(--text-xs);
   color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
 }
 
 .countOverdue { color: var(--error); }
@@ -56,7 +56,7 @@
 .count {
   font-size: var(--text-xs);
   color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
 

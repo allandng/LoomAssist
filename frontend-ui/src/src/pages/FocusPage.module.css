@@ -30,7 +30,7 @@
 .meta {
   font-size: var(--text-xs);
   color: var(--text-dim);
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: tabular-nums lining-nums;
   white-space: nowrap;
 }
 
