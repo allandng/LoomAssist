@@ -81,7 +81,7 @@ accepted; the app itself stores events only from 1970 to 2100.
 | `delete_event` | Deletes one event for good. A repeating event is deleted only with `entire_series=true`. The deleted event is returned, so it can be created again, with any tasks still pinned to it. The app can give the deleted id to a new event, so the server refuses changes to that id until a read shows it again | `GET /tasks/`, `DELETE /events/{id}` |
 | `cancel_occurrence` | Adds one date to a repeating event's skipped dates. The rest of the series stays | `POST /events/{id}/skip-date` |
 | `create_task` | Adds one task, optionally pinned to an event. LoomAssist keeps one task per event. A repeat while the task is open adds nothing | `POST /tasks/` |
-| `complete_task` | Marks one task done, or open again. A task that already has that value, such as an open task in progress, is left as it is | `PUT /tasks/{id}` |
+| `complete_task` | Marks one task done, or open again. A task that already has that value, such as an open task in progress, is left as it is | `GET /tasks/`, `PUT /tasks/{id}` |
 
 Bad arguments are refused before anything is sent to the app. The error names the
 argument and gives an example. An argument the tool does not have is refused too.
