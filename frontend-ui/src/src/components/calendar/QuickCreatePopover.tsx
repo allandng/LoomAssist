@@ -33,6 +33,7 @@ interface QuickCreatePopoverProps {
 }
 
 const OFFSET = 10;
+const MARGIN = 8;
 
 function fmtTime(d: Date): string {
   return d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
@@ -80,17 +81,18 @@ export function QuickCreatePopover({
     left: anchor.right + OFFSET,
   });
 
-  // Anchor with QuickPeek-style flip (horizontal + vertical).
+  // Beside the slot, flipped to its other side when there is no room, then
+  // kept inside the window: the slot itself can be cut off by an edge.
   useLayoutEffect(() => {
     const el = ref.current;
     if (!el) return;
     const rect = el.getBoundingClientRect();
     let left = anchor.right + OFFSET;
     let top = anchor.top;
-    if (left + rect.width > window.innerWidth - 8) left = anchor.left - rect.width - OFFSET;
-    if (left < 8) left = 8;
-    if (top + rect.height > window.innerHeight - 8) top = anchor.bottom - rect.height;
-    if (top < 8) top = 8;
+    if (left + rect.width > window.innerWidth - MARGIN) left = anchor.left - rect.width - OFFSET;
+    if (top + rect.height > window.innerHeight - MARGIN) top = anchor.bottom - rect.height;
+    left = Math.max(MARGIN, Math.min(left, window.innerWidth - MARGIN - rect.width));
+    top = Math.max(MARGIN, Math.min(top, window.innerHeight - MARGIN - rect.height));
     setPos({ top, left });
   }, [anchor]);
 
