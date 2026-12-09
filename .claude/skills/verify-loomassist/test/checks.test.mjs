@@ -117,6 +117,29 @@ scenario('panel-menus', {
   steps: plans.screens.cases.find((c) => c.name === 'modals-panel').steps,
 });
 
+// ---- TA2: board columns keep a 240px floor, No timeline leads, overflow scrolls where it can be seen
+const BOARD_CSS = `body { margin: 0; display: flex; height: 100vh; overflow: hidden; font: 14px sans-serif; background: #111; color: #eee }
+  aside { width: 280px; flex: none } .main { width: 1000px; overflow: hidden; display: flex; flex-direction: column }
+  .scroll { flex: 1; overflow: auto; scrollbar-width: thin } .columns { display: flex; gap: 16px; min-width: min-content }
+  .column { flex: 1 0 240px; min-width: 0 } .dim { color: #9a9aa6 }`;
+const board = ({ css = '', groups = ['no-timeline', 'work', 'study', 'gym', 'home'], dim = '#9a9aa6' } = {}) => ({
+  css: BOARD_CSS + css + `.dim { color: ${dim} }`,
+  body: `<aside><span class="dim">3 open</span> <span class="dim">1 done</span></aside><div class="main">
+    <div class="toolbar"><span class="dim">12 tasks</span></div><div class="scroll"><div class="columns">
+    ${groups.map((g) => `<section class="column" aria-labelledby="tasks-group-${g}"><h3 id="tasks-group-${g}">${g}</h3><label><input type="checkbox"> a task</label></section>`).join('')}
+    </div></div></div>`,
+});
+const ta2 = () => fromPlan('screens', 'tasks', 'columns keep a 240px floor, No timeline comes first when it has tasks, and overflow scrolls with a visible bar or a fade, never clipped');
+scenario('ta2-fixed-overflowing', { ...board(), steps: ta2() });
+scenario('ta2-fits', { ...board({ css: '.main { width: 1400px }' }), steps: ta2() });
+scenario('ta2-fade-instead-of-bar', { ...board({ css: '.scroll { scrollbar-width: none; mask-image: linear-gradient(to right, #000 90%, transparent) }' }), steps: ta2() });
+scenario('ta2-clipped', { ...board({ css: '.scroll { overflow: hidden }' }), steps: ta2(), fails: [ta2()[0].label] });
+scenario('ta2-off-screen', { ...board({ css: '.main, .scroll { overflow: visible }' }), steps: ta2(), fails: [ta2()[0].label] });
+scenario('ta2-squeezed', { ...board({ css: '.column { flex: 1 1 0 }' }), steps: ta2(), fails: [ta2()[0].label] });
+scenario('ta2-no-timeline-last', { ...board({ groups: ['work', 'study', 'gym', 'home', 'no-timeline'] }), steps: ta2(), fails: [ta2()[0].label] });
+scenario('ta2-bar-hidden', { ...board({ css: '.scroll { scrollbar-width: none }' }), steps: ta2(), fails: [ta2()[0].label] });
+scenario('ta2-webkit-bar-hidden', { ...board({ css: '.scroll { scrollbar-width: auto } .scroll::-webkit-scrollbar { display: none }' }), steps: ta2(), fails: [ta2()[0].label] });
+
 // ---------------------------------------------------------------- run
 let server, outDir, report;
 
