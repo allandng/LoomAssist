@@ -355,6 +355,15 @@ class TestUnreadableRows:
         assert 41 not in events(stub)
 
 
+class TestTaskInProgress:
+    async def test_reopening_a_task_in_progress_leaves_it_in_progress(self, client, stub):
+        with stub.lock:
+            stub.state["tasks"][0]["status"] = "doing"
+        result = await ok(client, "complete_task", {"task_id": "20", "completed": False})
+        assert tasks(stub)[20]["status"] == "doing" and ("PUT", "/tasks/20") not in stub.requests
+        assert "Nothing changed" in result["summary"]
+
+
 class TestPerDayTimes:
     async def test_a_new_time_on_a_series_with_its_own_weekday_times_changes_nothing(self, client, stub):
         with stub.lock:

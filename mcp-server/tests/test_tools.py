@@ -567,6 +567,21 @@ class TestUnreadableRows:
         assert "11" not in broken.unreadable
 
 
+class TestTaskAlreadySo:
+    """Before the fix complete_task(false) on a task in progress sent it back to the backlog."""
+
+    @pytest.mark.parametrize("task_id, status, completed, word", [("22", "doing", False, "open"),
+                                                                  ("21", "done", True, "done")])
+    async def test_a_value_that_already_matches_writes_nothing(self, client, store, monkeypatch, task_id, status,
+                                                               completed, word):
+        store.add_task("22", "Draft slides", status="doing")
+        writes = []
+        monkeypatch.setattr(store, "set_task_completed", lambda *args: writes.append(args))
+        result = await ok(client, "complete_task", {"task_id": task_id, "completed": completed})
+        assert writes == [] and result["task"]["status"] == status
+        assert f"already {word}" in result["summary"] and "Nothing changed" in result["summary"]
+
+
 class TestTasks:
     async def test_create_without_an_event(self, client, store):
         result = await ok(client, "create_task", {"title": "Buy milk", "priority": "med", "due_date": "2026-12-12"})

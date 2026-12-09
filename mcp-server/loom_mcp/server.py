@@ -466,11 +466,19 @@ def create_task(d: Deps, a: CreateTaskArgs) -> Outcome:
 
 
 def complete_task(d: Deps, a: CompleteTaskArgs) -> Outcome:
+    missing = f"No task with id {a.task_id}. Call list_tasks to see task ids."
+    current = next((task for task in d.backend.list_tasks() if task.id == a.task_id), None)
+    if current is None:
+        raise ToolFailure(missing)
+    word = "done" if a.completed else "open"
+    if current.completed == a.completed:  # reopening a task in progress would send it back to the backlog
+        summary = f"Task {current.id} is already {word} (status {current.status}). Nothing changed."
+        return summary, TaskChange(summary=summary, task=current)
     try:
         task = d.backend.set_task_completed(a.task_id, a.completed)
     except NotFound:
-        raise ToolFailure(f"No task with id {a.task_id}. Call list_tasks to see task ids.") from None
-    summary = f"Marked task {task.id} {'done' if a.completed else 'open'}."
+        raise ToolFailure(missing) from None
+    summary = f"Marked task {task.id} {word}."
     return summary, TaskChange(summary=summary, task=task)
 
 
