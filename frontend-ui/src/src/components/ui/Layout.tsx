@@ -79,15 +79,17 @@ export interface EmptyStateProps {
   icon?: ReactNode;
   title: ReactNode;
   description?: ReactNode;
-  /** Primary call to action. */
+  /** Main call to action. */
   action?: { label: string; onClick: () => void; icon?: ReactNode; kbd?: string };
+  /** `secondary` when the surface already shows a primary button. */
+  actionVariant?: 'primary' | 'secondary';
   secondary?: { label: string; onClick: () => void };
   /** Compact variant for inside cards / sidebars. */
   compact?: boolean;
   className?: string;
 }
 
-export function EmptyState({ icon, title, description, action, secondary, compact, className }: EmptyStateProps) {
+export function EmptyState({ icon, title, description, action, actionVariant = 'primary', secondary, compact, className }: EmptyStateProps) {
   return (
     <div className={[styles.empty, compact ? styles.emptyCompact : '', className ?? ''].join(' ')} role="status">
       {icon && (
@@ -100,7 +102,7 @@ export function EmptyState({ icon, title, description, action, secondary, compac
       {(action || secondary) && (
         <div className={styles.emptyActions}>
           {action && (
-            <Button variant="primary" size={compact ? 'sm' : 'md'} icon={action.icon} kbd={action.kbd} onClick={action.onClick}>
+            <Button variant={actionVariant} size={compact ? 'sm' : 'md'} icon={action.icon} kbd={action.kbd} onClick={action.onClick}>
               {action.label}
             </Button>
           )}

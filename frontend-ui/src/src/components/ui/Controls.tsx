@@ -43,10 +43,11 @@ export function Segmented<T extends string>({ value, options, onChange, size = '
             onClick={() => onChange(o.value)}
             title={o.iconOnly ? String(o.label) : undefined}
             aria-label={o.iconOnly ? String(o.label) : undefined}
+            aria-keyshortcuts={o.kbd}
           >
             {o.icon && <Icon d={o.icon} size={size === 'sm' ? 13 : 14} />}
             {!o.iconOnly && <span>{o.label}</span>}
-            {o.kbd && <kbd className={styles.segKbd}>{o.kbd}</kbd>}
+            {o.kbd && <kbd className={styles.segKbd} aria-hidden="true">{o.kbd}</kbd>}
           </button>
         );
       })}

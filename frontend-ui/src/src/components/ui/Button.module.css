@@ -33,7 +33,7 @@
   background: var(--accent);
   color: var(--text-on-accent);
   font-weight: 600;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, 0.15) inset, var(--shadow-sm);
+  box-shadow: var(--shadow-sm);
 }
 .primary:hover:not(:disabled) { background: var(--accent-hover); }
 .primary:active:not(:disabled) { background: var(--accent-strong); }
@@ -68,7 +68,7 @@
 
 .kbd {
   margin-left: var(--space-1);
-  padding: 0 4px;
+  padding: 0 var(--space-2);
   min-width: 16px;
   height: 16px;
   display: inline-grid;
@@ -83,7 +83,7 @@
 }
 
 .loading .label { opacity: 0.7; }
-.spinner { animation: spin 0.9s linear infinite; }
+.spinner { animation: spin var(--motion-spin) linear infinite; }
 @keyframes spin { to { transform: rotate(360deg); } }
 
 /* ── IconButton ─────────────────────────────────────────────────────────── */

@@ -33,6 +33,7 @@
   --bg-inset:    #0A0B0E;   /* wells, code, timer track */
   --bg-hover:    color-mix(in srgb, #FFFFFF 5%, transparent);
   --bg-active:   color-mix(in srgb, #FFFFFF 9%, transparent);
+  --bg-knob:     #FFFFFF;   /* switch thumb, every theme */
 
   /* ── Borders ─────────────────────────────────────────────────────────── */
   --border:        #262932;
@@ -110,10 +111,17 @@
   --ease-decel:    cubic-bezier(0, 0, 0, 1);
   --ease-accel:    cubic-bezier(.3, 0, 1, 1);
   --ease-spring:   cubic-bezier(.2, .9, .3, 1.2);
+  --ease-in-out:   cubic-bezier(.42, 0, .58, 1);
+
+  /* One cycle of a looping animation. Spinners pair --motion-spin with `linear`. */
+  --motion-spin:    800ms;
+  --motion-pulse:   1200ms;
+  --motion-shimmer: 1400ms;
 
   /* ── Elevation ───────────────────────────────────────────────────────── */
   --shadow-sm:      0 1px 2px rgba(0, 0, 0, 0.35);
   --shadow-toast:   0 10px 28px rgba(0, 0, 0, 0.5);
+  --shadow-knob:    0 1px 2px rgba(0, 0, 0, 0.35);   /* every theme */
   --overlay-scrim:  rgba(4, 6, 12, 0.66);
 
   /* ── Layout ──────────────────────────────────────────────────────────── */

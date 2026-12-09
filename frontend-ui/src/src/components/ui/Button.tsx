@@ -47,7 +47,7 @@ export const Button = forwardRef<HTMLButtonElement, ButtonProps>(function Button
         <Icon d={icon} size={iconSize} />
       ) : null}
       {children != null && <span className={styles.label}>{children}</span>}
-      {kbd && <kbd className={styles.kbd}>{kbd}</kbd>}
+      {kbd && <kbd className={styles.kbd} aria-hidden="true">{kbd}</kbd>}
       {iconRight && !loading && <Icon d={iconRight} size={iconSize} />}
     </button>
   );
