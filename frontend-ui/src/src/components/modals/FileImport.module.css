@@ -16,9 +16,9 @@
   transition: border-color var(--motion-fast) var(--ease-standard), background var(--motion-fast) var(--ease-standard);
 }
 
-.dropZone:hover { border-color: var(--accent); background: var(--accent-softer); }
+.dropZone:hover { border-color: var(--border-control); background: var(--bg-hover); }
 .dropZone:focus-within { outline: var(--focus-ring); outline-offset: 2px; }
-.dropZoneActive { border-color: var(--accent); border-style: solid; background: var(--accent-soft); }
+.dropZoneActive { border-color: var(--accent); border-style: solid; background: var(--bg-active); }
 .dropZoneHasFile { border-style: solid; border-color: var(--border-strong); }
 
 .fileInput {
@@ -41,8 +41,8 @@
   color: var(--text-muted);
 }
 
-.dropZoneActive .dropIcon,
-.dropZone:hover .dropIcon { color: var(--accent-text); }
+.dropZone:hover .dropIcon { color: var(--text-main); }
+.dropZoneActive .dropIcon { color: var(--accent-text); }
 
 .dropTitle {
   font-size: var(--text-base);
@@ -95,7 +95,7 @@
 
 .tableTitle {
   font-size: var(--text-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--text-muted);
 }
 
@@ -139,7 +139,8 @@
 .rowOff .rowTitle { color: var(--text-muted); }
 
 .rowDate {
-  font-family: var(--font-mono);
+  font-family: var(--font-numeric);
+  font-variant-numeric: tabular-nums lining-nums;
   font-size: var(--text-xs);
   color: var(--text-muted);
   flex-shrink: 0;
