@@ -2,6 +2,7 @@ import { useState, useMemo } from 'react';
 import styles from './DensityHeatmap.module.css';
 import type { Event } from '../../types';
 import { toFCEvents } from '../../lib/eventUtils';
+import { localDay, occurrencesOf } from '../calendar/occurrences';
 import { IconButton } from '../ui/Button';
 import { Icons } from './Icon';
 
@@ -17,27 +18,14 @@ interface DensityHeatmapProps {
   range?: HeatmapRange;
 }
 
-/** Occurrences per local calendar day, keyed by `dayKey`. */
+/** Occurrences per local calendar day, keyed by `localDay`. */
 type DayCounts = Map<string, number>;
-
-function dayKey(d: Date): string {
-  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-}
-
-/** An all-day occurrence starts as a bare `YYYY-MM-DD`, which is a local date, not UTC midnight. */
-function parseLocal(start: string): Date {
-  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(start);
-  return date ? new Date(+date[1], +date[2] - 1, +date[3]) : new Date(start);
-}
 
 /** Recurring series are expanded exactly as the calendar draws them; prep blocks are not events. */
 function countOccurrences(events: Event[]): DayCounts {
   const counts: DayCounts = new Map();
-  for (const occ of events.flatMap(ev => toFCEvents(ev, []))) {
-    if (occ.extendedProps?.isPrepBlock) continue;
-    const d = parseLocal(String(occ.start));
-    if (isNaN(d.getTime())) continue;
-    const key = dayKey(d);
+  for (const occ of occurrencesOf(events.flatMap(ev => toFCEvents(ev, [])))) {
+    const key = localDay(occ.start);
     counts.set(key, (counts.get(key) ?? 0) + 1);
   }
   return counts;
@@ -108,7 +96,7 @@ function MonthHeatmap({ counts, onDayClick }: ViewProps) {
 
   const days = Array.from({ length: daysInMonth }, (_, i) => {
     const date = new Date(year, month, i + 1);
-    return { date, count: counts.get(dayKey(date)) ?? 0 };
+    return { date, count: counts.get(localDay(date)) ?? 0 };
   });
   const maxCount = Math.max(...days.map(d => d.count), 1);
   const isNow    = offset === 0;
@@ -170,7 +158,7 @@ function Trailing12W({ counts, onDayClick }: ViewProps) {
     }
     weeks.push(week);
   }
-  const maxCount = Math.max(...weeks.flat().map(day => counts.get(dayKey(day)) ?? 0), 1);
+  const maxCount = Math.max(...weeks.flat().map(day => counts.get(localDay(day)) ?? 0), 1);
 
   const monthLabels: { col: number; label: string }[] = [];
   let lastMonth = -1;
@@ -194,7 +182,7 @@ function Trailing12W({ counts, onDayClick }: ViewProps) {
       <div className={styles.tw12Grid} role="grid" aria-label="Events per day, last 12 weeks">
         {weeks.map((week, w) =>
           week.map((day, d) => {
-            const count = counts.get(dayKey(day)) ?? 0;
+            const count = counts.get(localDay(day)) ?? 0;
             const isToday = day.getTime() === today.getTime();
             const isFuture = day.getTime() > today.getTime();
             return (
