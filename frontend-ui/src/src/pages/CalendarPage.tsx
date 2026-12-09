@@ -39,6 +39,9 @@ import { applyOps } from '../components/calendar/eventOps';
 import { useScopeDialog } from '../components/calendar/useScopeDialog';
 import { deletePrompt, nextSelection } from '../components/calendar/selection';
 import { initialPanelOpen, PANEL_MIN_WIDTH } from '../components/calendar/panelState';
+import { syncBadge as buildSyncBadge } from '../components/calendar/syncBadge';
+import { gridOverlay, type LoadState } from '../components/calendar/loadState';
+import { useSync } from '../contexts/SyncContext';
 import { useCalendarNav } from '../contexts/CalendarNavContext';
 import { useUndo } from '../contexts/UndoContext';
 import { useModal } from '../contexts/ModalContext';
@@ -50,7 +53,6 @@ import { useEventEndPrompts, type EndedOccurrence } from '../hooks/useEventEndPr
 import { useIsVisibleRef } from '../hooks/usePageVisibility';
 import { TakeawayToast } from '../components/calendar/TakeawayToast';
 import { buildFCEvents, parseChecklist, timelineColor, toFCEvents } from '../lib/eventUtils';
-import { relativeTime } from '../lib/time';
 import {
   listEvents, createEvent, updateEvent, deleteEvent, clockEvent,
   listCalendars, createCalendar, updateCalendar, deleteCalendar,
@@ -221,11 +223,14 @@ export function CalendarPage() {
   const prevModalNameRef = useRef<typeof modal.name>(modal.name);
 
   // Sync state — the label is derived on render; `syncTick` re-renders it every 30s.
-  const [lastSync, setLastSync] = useState<Date | null>(null);
-  const [syncStatus, setSyncStatus] = useState<'ok' | 'error'>('ok');
+  // Load state of the last fetch, and whether any fetch has succeeded yet.
+  const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [loaded, setLoaded] = useState(false);
+  // The sync pill speaks only for real connections (hidden in local mode);
+  // `syncTick` re-renders its relative time every 30s.
+  const { connections } = useSync();
   const [, setSyncTick] = useState(0);
-  const syncError = syncStatus === 'error';
-  const syncLabel = syncError ? 'Sync failed' : lastSync ? `Synced ${relativeTime(lastSync)}` : 'Syncing…';
+  const syncBadge = buildSyncBadge(loadState, connections);
 
   // Year view cursor. Derived from FC's current date unless the user paged
   // years with the TopBar chevrons / wheel (override), which any FC navigation
@@ -321,8 +326,8 @@ export function CalendarPage() {
       setTimelines(cals);
       setTemplates(tpls);
       setTimeBlockTemplates(tbtpls);
-      setLastSync(new Date());
-      setSyncStatus('ok');
+      setLoaded(true);
+      setLoadState('ready');
 
       // Wellness analysis (run after first load). Splits the response: cluster
       // warnings → ExamClusterBanner; everything else → WellnessToast.
@@ -345,9 +350,10 @@ export function CalendarPage() {
         .then(result => setRadar(result.warnings ?? []))
         .catch(() => {});
     } catch {
-      setSyncStatus('error');
+      setLoadState('error');
     }
   }, []);
+  const retryLoad = useCallback(() => { setLoadState('loading'); void loadAll(true); }, [loadAll]);
 
   useEffect(() => { void loadAll(true); }, [loadAll]);
 
@@ -411,9 +417,11 @@ export function CalendarPage() {
   // status re-creates that object, and a cleanup keyed on it would clear and
   // re-set the status on every render (an update loop through FullCalendar).
   const { setSyncStatus: pushSyncStatus } = nav;
+  const syncBadgeLabel = syncBadge?.label ?? null;
+  const syncBadgeError = syncBadge?.error ?? false;
   useEffect(() => {
-    pushSyncStatus({ label: syncLabel, error: syncError });
-  }, [pushSyncStatus, syncLabel, syncError]);
+    pushSyncStatus(syncBadgeLabel === null ? null : { label: syncBadgeLabel, error: syncBadgeError });
+  }, [pushSyncStatus, syncBadgeLabel, syncBadgeError]);
   useEffect(() => () => { pushSyncStatus(null); }, [pushSyncStatus]);
 
   // Wire the TopBar's nav actions. FullCalendar views hand the API through;
@@ -1528,7 +1536,9 @@ export function CalendarPage() {
     : nav.view === 'Day' ? 'No events this day'
     : nav.view === 'Year' ? 'No events this year'
     : 'No events this week';
-  const showEmpty = lastSync !== null && !emptyDismissed && !rangeHasEvents;
+  const overlay = gridOverlay({ loaded, load: loadState, emptyDismissed, rangeHasEvents });
+  const showEmpty = overlay === 'empty';
+  const showLoadError = overlay === 'error';
 
   const quickCreateDefaultTimeline = (() => {
     const last = Number(localStorage.getItem('loom_last_timeline'));
@@ -1540,8 +1550,8 @@ export function CalendarPage() {
       <CalendarSidebar
         open={panelOpen}
         onToggle={togglePanel}
-        syncLabel={syncLabel}
-        syncError={syncError}
+        syncBadge={syncBadge}
+        loading={!loaded && loadState === 'loading'}
         timelines={timelines}
         templates={templates}
         timeBlockTemplates={timeBlockTemplates}
@@ -1713,6 +1723,19 @@ export function CalendarPage() {
             </div>
           )}
         </div>
+
+        {showLoadError && (
+          <div className={styles.emptyOverlay}>
+            <div className={styles.emptyCard}>
+              <EmptyState
+                icon={Icons.warning}
+                title="Can't reach LoomAssist's local service"
+                description="Events load from a service that runs on this device. Check that it is running, then retry."
+                action={{ label: 'Retry', icon: Icons.refresh, onClick: retryLoad }}
+              />
+            </div>
+          </div>
+        )}
 
         {showEmpty && (
           <div className={styles.emptyOverlay}>

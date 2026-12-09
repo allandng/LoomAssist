@@ -1,8 +1,9 @@
 import { useCallback, useState } from 'react';
 import styles from './CalendarSidebar.module.css';
 import {
-  Badge, Button, Checkbox, IconButton, Icon, Icons, Menu, Section, Select, prompt,
+  Badge, Button, Checkbox, IconButton, Icon, Icons, Menu, Section, Select, Skeleton, prompt,
 } from '../ui';
+import type { SyncBadge } from './syncBadge';
 import { MiniCalendar } from './MiniCalendar';
 import type { Calendar, EventTemplate, FreeSlot, TimeBlockTemplate } from '../../types';
 import type { Occurrence } from './occurrences';
@@ -20,9 +21,10 @@ const fmtHour = (h: number) => `${String(h).padStart(2, '0')}:00`;
 export interface CalendarSidebarProps {
   open: boolean;
   onToggle: () => void;
-  /** Sync status rendered as a dot badge in the panel header. */
-  syncLabel: string;
-  syncError: boolean;
+  /** Sync pill in the panel header; null hides it (local mode). */
+  syncBadge: SyncBadge | null;
+  /** The first load is still running: the timeline list shows placeholders. */
+  loading?: boolean;
 
   timelines: Calendar[];
   templates: EventTemplate[];
@@ -75,7 +77,7 @@ export interface CalendarSidebarProps {
  */
 export function CalendarSidebar(props: CalendarSidebarProps) {
   const {
-    open, onToggle, syncLabel, syncError,
+    open, onToggle, syncBadge, loading = false,
     timelines, templates, timeBlockTemplates, occurrences,
     hiddenTimelineIds, activeFilters, eventCountByTimeline, filterCounts,
     onToggleTimeline, onToggleFilter, onNewTimeline, onEditTimeline, onRenameTimeline, onDeleteTimeline, onExportTimeline,
@@ -135,9 +137,11 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
         <>
           <div className={styles.header}>
             <span className={styles.headerTitle}>Calendar</span>
-            <Badge size="sm" dot tone={syncError ? 'error' : 'success'} title={syncLabel}>
-              {syncLabel}
-            </Badge>
+            {syncBadge && (
+              <Badge size="sm" dot tone={syncBadge.error ? 'error' : 'success'} title={syncBadge.label}>
+                {syncBadge.label}
+              </Badge>
+            )}
             <IconButton
               className={styles.collapseBtn}
               icon={Icons.chevronsLeft}
@@ -211,7 +215,14 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
                       </div>
                     );
                   })}
-                  {timelines.length === 0 && (
+                  {loading && timelines.length === 0 && (
+                    <div className={styles.loadingRows} role="status" aria-label="Loading timelines">
+                      <Skeleton width="70%" />
+                      <Skeleton width="55%" />
+                      <Skeleton width="62%" />
+                    </div>
+                  )}
+                  {!loading && timelines.length === 0 && (
                     <p className={styles.muted}>No timelines yet.</p>
                   )}
                 </div>

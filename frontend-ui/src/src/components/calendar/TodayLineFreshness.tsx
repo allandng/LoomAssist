@@ -9,17 +9,8 @@ import styles from './TodayLineFreshness.module.css';
 import { Badge } from '../ui';
 import { useSync } from '../../contexts/SyncContext';
 import { useIsVisibleRef } from '../../hooks/usePageVisibility';
-
-function relativeTime(iso: string | null): string {
-  if (!iso) return '';
-  const t = new Date(iso).getTime();
-  if (isNaN(t)) return '';
-  const ms = Date.now() - t;
-  if (ms < 60_000)     return 'just now';
-  if (ms < 3_600_000)  return `${Math.round(ms / 60_000)}m ago`;
-  if (ms < 86_400_000) return `${Math.round(ms / 3_600_000)}h ago`;
-  return `${Math.round(ms / 86_400_000)}d ago`;
-}
+import { relativeTime } from '../../lib/time';
+import { latestSync } from './syncBadge';
 
 export function TodayLineFreshness({ view }: { view: string }) {
   const { connections } = useSync();
@@ -38,12 +29,7 @@ export function TodayLineFreshness({ view }: { view: string }) {
   if (view !== 'Day' && view !== 'Week') return null;
   if (connections.length === 0)          return null;
 
-  // Most-recent sync across all connections.
-  const latest = connections
-    .map(c => c.last_synced_at)
-    .filter((s): s is string => Boolean(s))
-    .sort()
-    .pop();
+  const latest = latestSync(connections);
   if (!latest) return null;
 
   const label = `Synced ${relativeTime(latest)}`;
