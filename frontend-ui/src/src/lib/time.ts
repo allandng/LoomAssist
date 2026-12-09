@@ -3,6 +3,7 @@
  *
  *   relativeTime('2026-09-30T10:00:00Z')   → 'just now' | '3m ago' | '2h ago' | 'yesterday' | 'Mar 4'
  *   formatTimeRange(startISO, endISO)       → '9:00–10:30 AM' | '11:30 AM–1:00 PM'
+ *   toNaiveLocalISO('2026-09-30T14:00:00Z') → '2026-09-30T10:00:00' (in UTC-4)
  */
 
 const MINUTE = 60_000;
@@ -85,4 +86,26 @@ export function formatShortDate(iso: string | Date): string {
   const d = toDate(iso);
   if (isNaN(d.getTime())) return '';
   return d.toLocaleDateString([], { weekday: 'short', month: 'short', day: 'numeric' });
+}
+
+const pad2 = (n: number) => String(n).padStart(2, '0');
+const NAIVE_MINUTES = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/;
+const WITH_OFFSET = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:\d{2})$/;
+
+/**
+ * The backend stores and compares event times as naive local ISO
+ * ("YYYY-MM-DDTHH:mm:ss", no Z, no offset). A Date or an offset-bearing string
+ * becomes the same instant on the local wall clock. Naive and date-only strings
+ * keep their wall clock (a minute-precision value gains ":00"). Anything else
+ * is returned as is for the backend to reject.
+ */
+export function toNaiveLocalISO(value: string | Date): string {
+  if (typeof value === 'string') {
+    if (NAIVE_MINUTES.test(value)) return `${value}:00`;
+    if (!WITH_OFFSET.test(value)) return value;
+    value = new Date(value);
+  }
+  if (isNaN(value.getTime())) throw new RangeError('Invalid time value');
+  return `${value.getFullYear()}-${pad2(value.getMonth() + 1)}-${pad2(value.getDate())}`
+    + `T${pad2(value.getHours())}:${pad2(value.getMinutes())}:${pad2(value.getSeconds())}`;
 }

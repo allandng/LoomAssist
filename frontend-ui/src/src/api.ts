@@ -18,8 +18,19 @@ import type {
   InboxItem,
   ProcrastinationWarning,
 } from './types';
+import { toNaiveLocalISO } from './lib/time';
 
 const BASE = 'http://localhost:8000';
+
+/** Event times and scheduling windows go out as naive local ISO (see toNaiveLocalISO). Absent fields stay absent. */
+function naiveTimes<T extends Partial<Record<K, string | null>>, K extends string>(obj: T, ...keys: K[]): T {
+  const out = { ...obj };
+  for (const k of keys) {
+    const v = out[k];
+    if (typeof v === 'string') out[k] = toNaiveLocalISO(v) as T[K];
+  }
+  return out;
+}
 
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
@@ -42,13 +53,13 @@ export const listEvents = (): Promise<Event[]> =>
 export const createEvent = (
   payload: EventCreate,
 ): Promise<{ event: Event; conflicts: ConflictInfo[] }> =>
-  req('POST', '/events/', payload);
+  req('POST', '/events/', naiveTimes(payload, 'start_time', 'end_time'));
 
 export const updateEvent = (
   id: number,
   payload: EventUpdate,
 ): Promise<{ event: Event; conflicts: ConflictInfo[]; dependents?: ConflictInfo[] }> =>
-  req('PUT', `/events/${id}`, payload);
+  req('PUT', `/events/${id}`, naiveTimes(payload, 'start_time', 'end_time'));
 
 export const cascadeDependents = (id: number): Promise<{ updated: Event[] }> =>
   req('POST', `/events/${id}/cascade-dependents`);
@@ -61,7 +72,7 @@ export const checkConflicts = (payload: {
   calendar_id: number;
   exclude_event_id?: number | null;
 }): Promise<{ conflicts: ConflictInfo[] }> =>
-  req('POST', '/events/check-conflicts', payload);
+  req('POST', '/events/check-conflicts', naiveTimes(payload, 'start_time', 'end_time'));
 
 export const deleteEvent = (id: number): Promise<void> =>
   req('DELETE', `/events/${id}`);
@@ -120,7 +131,7 @@ export const resolveConflict = (payload: {
   working_hours_start?: number;
   working_hours_end?: number;
 }): Promise<{ suggestions: import('./types').ConflictSuggestion[] }> =>
-  req('POST', '/schedule/resolve-conflict', payload);
+  req('POST', '/schedule/resolve-conflict', { ...payload, event: naiveTimes(payload.event, 'start_time', 'end_time') });
 
 // ---- Calendars (Timelines) ----
 
@@ -240,7 +251,10 @@ export const saveApprovedEvents = (
   events: SyllabusEvent[],
   course_id?: number,
 ): Promise<{ created: number; event_ids: number[] }> =>
-  req('POST', '/documents/save-approved-events/', { events, course_id: course_id ?? null });
+  req('POST', '/documents/save-approved-events/', {
+    events: events.map(e => naiveTimes(e, 'start_time', 'end_time')),
+    course_id: course_id ?? null,
+  });
 
 // ---- Smart Scheduling ----
 
@@ -251,7 +265,7 @@ export const findFreeSlots = (payload: {
   working_hours_start?: number;
   working_hours_end?: number;
 }): Promise<{ slots: FreeSlot[]; duration_minutes: number }> =>
-  req('POST', '/schedule/find-free', payload);
+  req('POST', '/schedule/find-free', naiveTimes(payload, 'window_start', 'window_end'));
 
 // ---- Missed events ----
 
@@ -292,12 +306,12 @@ export const applyVoiceIntent = (payload: {
 export const analyzeSchedule = (
   events: Array<{ id?: number; title: string; start_time: string; end_time: string }>
 ): Promise<WellnessAnalysis> =>
-  req('POST', '/schedule/analyze', { events });
+  req('POST', '/schedule/analyze', { events: events.map(e => naiveTimes(e, 'start_time', 'end_time')) });
 
 export const detectExamClusters = (
   events: Array<{ id?: number; title: string; start_time: string; end_time: string }>
 ): Promise<WellnessAnalysis> =>
-  req('POST', '/schedule/detect-clusters', { events });
+  req('POST', '/schedule/detect-clusters', { events: events.map(e => naiveTimes(e, 'start_time', 'end_time')) });
 
 export const getProcrastinationRadar = (): Promise<{ warnings: ProcrastinationWarning[] }> =>
   req('GET', '/schedule/procrastination-radar');
@@ -346,7 +360,7 @@ export const getStudyBlockPreview = (body: StudyBlockRequest): Promise<StudyBloc
   req('POST', '/study/generate-preview', body);
 
 export const confirmStudyBlocks = (blocks: StudyBlockPreview[]): Promise<{ created_count: number }> =>
-  req('POST', '/study/confirm-blocks', blocks);
+  req('POST', '/study/confirm-blocks', blocks.map(b => naiveTimes(b, 'start_time', 'end_time')));
 
 // ---- Inbox (Phase 4) ----
 
@@ -367,7 +381,7 @@ export const scheduleInboxItem = (
   end: string,
   calendar_id: number,
 ): Promise<InboxItem> =>
-  req('POST', `/inbox/${id}/schedule`, { start, end, calendar_id });
+  req('POST', `/inbox/${id}/schedule`, { start: toNaiveLocalISO(start), end: toNaiveLocalISO(end), calendar_id });
 
 export const deleteInboxItem = (id: number): Promise<InboxItem> =>
   req('DELETE', `/inbox/${id}`);
@@ -476,7 +490,7 @@ export const runAutopilot = (payload: {
   proposals: import('./types').AutopilotProposal[];
   overflow: import('./types').AutopilotOverflow[];
 }> =>
-  req('POST', '/schedule/autopilot', payload);
+  req('POST', '/schedule/autopilot', naiveTimes(payload, 'window_start', 'window_end'));
 
 // ── Phase 13: Encrypted Local Backup ──────────────────────────────────────
 
@@ -801,8 +815,9 @@ export interface EnergyMap {
   weeks: number;
 }
 
+// The energy map buckets completed_at by hour, so it must be local wall-clock time.
 export const recordPomodoroSession = (s: PomodoroSessionInput): Promise<unknown> =>
-  req('POST', '/pomodoro-sessions', s);
+  req('POST', '/pomodoro-sessions', naiveTimes(s, 'completed_at'));
 
 export const getEnergyMap = (weeks = 12): Promise<EnergyMap> =>
   req('GET', `/pomodoro-sessions/energy-map?weeks=${weeks}`);
