@@ -3,7 +3,7 @@ import styles from './courses.module.css';
 import { Badge, Button, Card, EmptyState, Icon, IconButton, Icons, Skeleton, Toolbar, ToolbarSpacer, confirm } from '../ui';
 import type { Assignment, Course } from '../../types';
 import { AssignmentForm, type AssignmentPayload } from './AssignmentForm';
-import { dueInfo, isGraded, parseWeights, scoreLabel, scorePercent, sortByDue } from './courseUtils';
+import { assignmentStatus, isGraded, parseWeights, scoreLabel, scorePercent, sortByDue } from './courseUtils';
 
 interface Props {
   course: Course;
@@ -26,7 +26,7 @@ export function AssignmentsTab({ course, assignments, loading, error, onReload, 
 
   const categories = useMemo(() => parseWeights(course.grade_weights).map(w => w.name), [course.grade_weights]);
   const rows = useMemo(() => sortByDue(assignments), [assignments]);
-  const openCount = rows.filter(a => !isGraded(a)).length;
+  const notGraded = rows.filter(a => !isGraded(a)).length;
 
   async function handleSubmit(payload: AssignmentPayload) {
     setSubmitting(true);
@@ -55,7 +55,7 @@ export function AssignmentsTab({ course, assignments, loading, error, onReload, 
     <div className={styles.tabStack}>
       <Toolbar>
         <span className={styles.toolbarText}>
-          {loading ? 'Loading…' : rows.length === 0 ? 'No assignments' : `${rows.length} assignment${rows.length === 1 ? '' : 's'} · ${openCount} open`}
+          {loading ? 'Loading…' : rows.length === 0 ? 'No assignments' : `${rows.length} assignment${rows.length === 1 ? '' : 's'} · ${notGraded} not graded`}
         </span>
         <ToolbarSpacer />
         <Button variant="ghost" icon={Icons.upload} onClick={onScanSyllabus}>Scan syllabus</Button>
@@ -110,26 +110,22 @@ export function AssignmentsTab({ course, assignments, loading, error, onReload, 
           <div role="table" aria-label="Assignments" className={styles.table}>
             <div role="row" className={[styles.tr, styles.thead].join(' ')}>
               <span role="columnheader" className={[styles.th, styles.cellTitle].join(' ')}>Assignment</span>
-              <span role="columnheader" className={[styles.th, styles.cellDue, styles.thStacked].join(' ')}>Due</span>
+              <span role="columnheader" className={[styles.th, styles.cellDue, styles.thStacked].join(' ')}>Status</span>
               <span role="columnheader" className={[styles.th, styles.cellCat, styles.thStacked].join(' ')}>Category</span>
               <span role="columnheader" className={[styles.th, styles.numeric, styles.cellScore].join(' ')}>Score</span>
               <span role="columnheader" className={[styles.th, styles.cellActions].join(' ')}><span className="sr-only">Actions</span></span>
             </div>
             {rows.map(a => {
-              const graded = isGraded(a);
-              const due = dueInfo(a.due_date, graded);
+              const status = assignmentStatus(a);
               const pct = scorePercent(a);
               return (
-                <div role="row" key={a.id} className={[styles.tr, graded ? styles.trGraded : '', due.overdue ? styles.trOverdue : ''].join(' ')}>
+                <div role="row" key={a.id} className={[styles.tr, isGraded(a) ? styles.trGraded : ''].join(' ')}>
                   <span role="cell" className={[styles.tdTitle, styles.cellTitle].join(' ')}>
-                    <span className={[styles.statusDot, graded ? styles.statusDone : due.overdue ? styles.statusOverdue : ''].join(' ')} aria-hidden="true">
-                      {graded && <Icon d={Icons.check} size={10} strokeWidth={3} />}
-                    </span>
                     <span className={styles.titleText}>{a.title}</span>
                     {a.event_id != null && <Icon d={Icons.calendar} size={12} className={styles.linkedIcon} aria-label="On the calendar" />}
                   </span>
                   <span role="cell" className={styles.cellDue}>
-                    <Badge tone={due.tone} size="sm" outline={due.tone === 'neutral'} title={a.due_date}>{due.label}</Badge>
+                    <Badge tone={status.tone} size="sm" outline={status.outline} title={status.dueLabel}>{status.label}</Badge>
                   </span>
                   <span role="cell" className={styles.cellCat}>
                     {a.weight_category

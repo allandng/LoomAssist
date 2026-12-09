@@ -16,7 +16,7 @@ import { AssignmentsTab } from '../components/courses/AssignmentsTab';
 import { GradesTab, type GradeResult } from '../components/courses/GradesTab';
 import { SyllabusTab } from '../components/courses/SyllabusTab';
 import type { AssignmentPayload } from '../components/courses/AssignmentForm';
-import { openAssignmentCount, overdueCount } from '../components/courses/courseUtils';
+import { notGradedCount, pastDueCount } from '../components/courses/courseUtils';
 
 type Tab = 'assignments' | 'grades' | 'syllabus';
 type Mode = { kind: 'view' } | { kind: 'create' } | { kind: 'edit' };
@@ -298,8 +298,8 @@ export function CoursesPage() {
           {list.length > 0 && (
             <ul className={styles.courseList} role="list">
               {list.map(c => {
-                const open = assignments ? openAssignmentCount(assignments, c.id) : 0;
-                const overdue = assignments ? overdueCount(assignments, c.id) : 0;
+                const notGraded = assignments ? notGradedCount(assignments, c.id) : 0;
+                const pastDue = assignments ? pastDueCount(assignments, c.id) : 0;
                 const active = c.id === selectedId && mode.kind !== 'create';
                 return (
                   <li key={c.id}>
@@ -317,10 +317,10 @@ export function CoursesPage() {
                             <span className={styles.courseName}>{c.name}</span>
                             {c.code && <span className={styles.courseCode}>{c.code}</span>}
                           </span>
-                          {overdue > 0 ? (
-                            <Badge size="sm" tone="error">{overdue} overdue</Badge>
-                          ) : open > 0 ? (
-                            <Badge size="sm" tone="neutral">{open} due</Badge>
+                          {pastDue > 0 ? (
+                            <Badge size="sm" tone="warning">{pastDue} past due</Badge>
+                          ) : notGraded > 0 ? (
+                            <Badge size="sm" tone="neutral">{notGraded} not graded</Badge>
                           ) : null}
                         </>
                       )}

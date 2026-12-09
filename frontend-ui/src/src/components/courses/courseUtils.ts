@@ -26,41 +26,53 @@ export function weightsTotal(weights: GradeWeight[]): number {
   return Math.round(weights.reduce((s, w) => s + (Number.isFinite(w.weight) ? w.weight : 0), 0) * 100) / 100;
 }
 
-export interface DueInfo {
+export interface AssignmentStatus {
   label: string;
   tone: BadgeTone;
-  overdue: boolean;
-  /** Whole days from today (negative = past). */
-  days: number | null;
+  outline: boolean;
+  /** Unscored and past its due date. */
+  pastDue: boolean;
+  /** "Due Apr 18", for the badge tooltip. */
+  dueLabel: string;
 }
 
-/** Human due-date label for an assignment row. Graded work is never "overdue". */
-export function dueInfo(dueYMD: string, graded: boolean, now: Date = new Date()): DueInfo {
-  const d = parseLocalDate(dueYMD);
-  if (!d) return { label: dueYMD || 'No due date', tone: 'neutral', overdue: false, days: null };
+export const isGraded = (a: Assignment): boolean => a.score != null;
+
+/**
+ * The one status an assignment row shows. A score is the only "done" signal
+ * the model holds, so scored work reads "Graded" and unscored past work reads
+ * "Past due" with its date, never a day count that grows forever.
+ */
+export function assignmentStatus(a: Assignment, now: Date = new Date()): AssignmentStatus {
+  const graded = isGraded(a);
+  const d = parseLocalDate(a.due_date);
+  if (!d) {
+    const dueLabel = a.due_date || 'No due date';
+    return graded
+      ? { label: 'Graded', tone: 'success', outline: true, pastDue: false, dueLabel }
+      : { label: dueLabel, tone: 'neutral', outline: true, pastDue: false, dueLabel };
+  }
   const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
   const days = Math.round((d.getTime() - startOfToday) / DAY);
   const short = d.toLocaleDateString([], d.getFullYear() === now.getFullYear()
     ? { month: 'short', day: 'numeric' }
     : { month: 'short', day: 'numeric', year: 'numeric' });
+  const dueLabel = `Due ${short}`;
 
-  if (graded) return { label: short, tone: 'neutral', overdue: false, days };
-  if (days < 0) return { label: days === -1 ? '1 day overdue' : `${-days} days overdue`, tone: 'error', overdue: true, days };
-  if (days === 0) return { label: 'Due today', tone: 'warning', overdue: false, days };
-  if (days === 1) return { label: 'Due tomorrow', tone: 'warning', overdue: false, days };
-  if (days <= 7) return { label: `Due in ${days} days`, tone: 'neutral', overdue: false, days };
-  return { label: `Due ${short}`, tone: 'neutral', overdue: false, days };
+  if (graded) return { label: 'Graded', tone: 'success', outline: true, pastDue: false, dueLabel };
+  if (days < 0) return { label: `Past due · ${short}`, tone: 'warning', outline: false, pastDue: true, dueLabel };
+  if (days === 0) return { label: 'Due today', tone: 'warning', outline: false, pastDue: false, dueLabel };
+  if (days === 1) return { label: 'Due tomorrow', tone: 'warning', outline: false, pastDue: false, dueLabel };
+  if (days <= 7) return { label: `Due in ${days} days`, tone: 'neutral', outline: true, pastDue: false, dueLabel };
+  return { label: dueLabel, tone: 'neutral', outline: true, pastDue: false, dueLabel };
 }
 
-export const isGraded = (a: Assignment): boolean => a.score != null;
-
-/** Open (unscored) assignments for a course — the number shown in the course list. */
-export function openAssignmentCount(assignments: Assignment[], courseId: number): number {
+export function notGradedCount(assignments: Assignment[], courseId: number): number {
   return assignments.filter(a => a.course_id === courseId && !isGraded(a)).length;
 }
 
-export function overdueCount(assignments: Assignment[], courseId: number, now: Date = new Date()): number {
-  return assignments.filter(a => a.course_id === courseId && !isGraded(a) && dueInfo(a.due_date, false, now).overdue).length;
+export function pastDueCount(assignments: Assignment[], courseId: number, now: Date = new Date()): number {
+  return assignments.filter(a => a.course_id === courseId && assignmentStatus(a, now).pastDue).length;
 }
 
 /** "18 / 20" · "— / 20" · "—". */
