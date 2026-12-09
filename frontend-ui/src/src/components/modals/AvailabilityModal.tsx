@@ -39,8 +39,8 @@ export function AvailabilityModal() {
   const [viewYear, setViewYear] = useState(today.getFullYear());
   const [viewMonth, setViewMonth] = useState(today.getMonth());
 
-  const [selectedDates, setSelectedDates] = useState<Set<string>>(new Set());
   const [slots, setSlots] = useState<SlotWindow[]>([]);
+  const selectedDates = new Set(slots.map(s => s.date));
   const [duration, setDuration] = useState(60);
   const [senderName, setSenderName] = useState(() => localStorage.getItem('loom-sender-name') ?? '');
   const [rawConflictDates, setConflictDates] = useState<Set<string>>(new Set());
@@ -63,22 +63,13 @@ export function AvailabilityModal() {
   const toggleDate = useCallback((day: number) => {
     const ds = toDateStr(viewYear, viewMonth, day);
     if (ds < todayStr) return; // past date
-    setSelectedDates(prev => {
-      const next = new Set(prev);
-      if (next.has(ds)) {
-        next.delete(ds);
-        setSlots(s => s.filter(sl => sl.date !== ds));
-      } else {
-        next.add(ds);
-        setSlots(s => [...s, { date: ds, start: '09:00', end: '17:00' }].sort((a, b) => a.date.localeCompare(b.date)));
-      }
-      return next;
-    });
+    setSlots(prev => prev.some(s => s.date === ds)
+      ? prev.filter(s => s.date !== ds)
+      : [...prev, { date: ds, start: '09:00', end: '17:00' }].sort((a, b) => a.date.localeCompare(b.date)));
   }, [viewYear, viewMonth, todayStr]);
 
   function removeSlot(date: string) {
     setSlots(prev => prev.filter(s => s.date !== date));
-    setSelectedDates(prev => { const n = new Set(prev); n.delete(date); return n; });
   }
 
   // Check conflicts against existing events. Stale entries for removed slots
