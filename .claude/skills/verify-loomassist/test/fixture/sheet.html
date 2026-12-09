@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>sheet fixture</title>
+<link rel="icon" href="data:,">
+<style>
+  /* The app's sheet: a scrolling body over a footer that sits outside it (ModalShell.module.css). */
+  body { margin: 0; font: 16px/1.4 sans-serif; }
+  .sheet { position: fixed; top: 0; right: 0; bottom: 0; width: 360px; display: flex; flex-direction: column; overflow: hidden; background: #fff; }
+  .body { flex: 1; min-height: 0; overflow-y: auto; overflow-x: hidden; }
+  .filler { height: 740px; }
+  #add { display: block; height: 30px; }
+  .footer { flex-shrink: 0; height: 80px; box-sizing: border-box; background: #eee; }
+  #scrim { position: fixed; inset: 0; z-index: 10; background: rgba(0, 0, 0, 0.4); }
+</style>
+</head>
+<body>
+<div class="sheet" role="dialog" aria-label="Sheet">
+  <div class="body">
+    <div class="filler"></div>
+    <button id="add">Add item</button>
+    <div class="filler"></div>
+  </div>
+  <div class="footer"><button id="save">Save</button></div>
+</div>
+<p id="out"></p>
+<script>
+  const out = document.getElementById('out');
+  document.getElementById('add').addEventListener('click', () => { out.textContent += 'added '; });
+  document.getElementById('save').addEventListener('click', () => { out.textContent += 'saved '; });
+  // ?scrim puts a modal scrim over the page. ?locked makes the body a box a user cannot scroll.
+  if (location.search.includes('scrim')) document.body.insertAdjacentHTML('beforeend', '<div id="scrim"></div>');
+  if (location.search.includes('locked')) document.querySelector('.body').style.overflowY = 'hidden';
+</script>
+</body>
+</html>

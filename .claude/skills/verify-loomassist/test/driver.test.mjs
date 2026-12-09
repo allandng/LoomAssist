@@ -199,6 +199,38 @@ describe('typing', () => {
   });
 });
 
+// Add item sits below the sheet's scrolling body, inside the window, where the footer is.
+describe('clicking a control that something covers', () => {
+  const addItem = { role: 'button', name: 'Add item' };
+  let cases;
+  before(async () => {
+    cases = await runCases([
+      { name: 'under-the-footer', path: '/sheet.html', steps: [
+        { click: addItem },
+        { expect: 'text', target: { css: '#out' }, equals: 'added', label: 'Add item took the click, and Save did not' },
+      ] },
+      { name: 'under-a-scrim', path: '/sheet.html?scrim', steps: [{ click: addItem }] },
+      { name: 'in-a-box-the-user-cannot-scroll', path: '/sheet.html?locked', steps: [{ click: addItem }] },
+    ]);
+  }, { timeout: 120000 });
+
+  it('scrolls the sheet body the way a user would, then clicks the control', () => {
+    const c = cases['under-the-footer'];
+    assert.equal(c.error, undefined);
+    assert.equal(checkOf(c, 'Add item took the click, and Save did not').status, 'pass');
+  });
+  it('still fails under a modal scrim, with the message it gave before scrolling', () => {
+    const c = cases['under-a-scrim'];
+    assert.equal(c.status, 'error');
+    assert.match(c.error, /^step 1 click: cannot click role=button name="Add item": covered by div#scrim$/);
+  });
+  it('does not scroll a box the user cannot scroll, so the footer still covers the control', () => {
+    const c = cases['in-a-box-the-user-cannot-scroll'];
+    assert.equal(c.status, 'error');
+    assert.match(c.error, /^step 1 click: cannot click role=button name="Add item": covered by button#save "Save"$/);
+  });
+});
+
 describe('parseKey', () => {
   it('maps combos to the key, code and modifiers Chrome expects', () => {
     assert.deepEqual(parseKey('Ctrl+K'), { key: 'k', code: 'KeyK', vk: 75, text: undefined, modifiers: 2 });

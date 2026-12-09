@@ -128,6 +128,26 @@ const coveredBy = (raw, x, y) => {
   if (!hit || hit === el || el.contains(hit) || hit.contains(el)) return null;
   return describe(hit);
 };
+// The nearest box around el that a user could scroll, and the axes they could scroll it on. Below the page
+// only overflow auto or scroll counts, since nobody can scroll a box whose overflow is hidden.
+const userScroller = (el) => {
+  for (let a = el.parentElement; a && a !== document.body && a !== document.documentElement; a = a.parentElement) {
+    const cs = getComputedStyle(a);
+    const x = /auto|scroll/.test(cs.overflowX) && a.scrollWidth > a.clientWidth, y = /auto|scroll/.test(cs.overflowY) && a.scrollHeight > a.clientHeight;
+    if (x || y) { const b = a.getBoundingClientRect(); return { box: a, x, y, left: b.left, top: b.top }; }
+  }
+  // The page takes the root's overflow, or the body's when the root's is visible.
+  const html = getComputedStyle(document.documentElement), page = document.scrollingElement;
+  const cs = html.overflowX === 'visible' && html.overflowY === 'visible' ? getComputedStyle(document.body) : html;
+  return { box: page, left: 0, top: 0,
+    x: !/hidden|clip/.test(cs.overflowX) && page.scrollWidth > page.clientWidth, y: !/hidden|clip/.test(cs.overflowY) && page.scrollHeight > page.clientHeight };
+};
+const scrollToMiddle = (raw) => {
+  const el = effective(raw), r = el.getBoundingClientRect(), s = userScroller(el);
+  s.box.scrollBy({ behavior: 'instant',
+    left: s.x ? r.left + r.width / 2 - (s.left + s.box.clientLeft + s.box.clientWidth / 2) : 0,
+    top: s.y ? r.top + r.height / 2 - (s.top + s.box.clientTop + s.box.clientHeight / 2) : 0 });
+};
 let ctx2d;
 const toRGBA = (css) => {
   ctx2d = ctx2d || Object.assign(document.createElement('canvas'), { width: 1, height: 1 }).getContext('2d', { willReadFrequently: true });
@@ -396,11 +416,17 @@ class Page {
     await this.send('Input.dispatchKeyEvent', { type: 'keyUp', ...base });
   }
   // Scroll into view only when needed, then return a point a click would land on, or why it cannot.
-  async pointFor(id) {
+  // A covered point gets one more look after the scroll a user would make, which reaches a control under
+  // a sheet's footer. A scrim stays on top and still fails. A "through" click wants its cover, so it never scrolls.
+  async pointFor(id, { through = false } = {}) {
     await this.call(id, `function() { const el = effective(this); const r = el.getBoundingClientRect();
       if (r.top < 0 || r.left < 0 || r.bottom > vh() || r.right > vw()) el.scrollIntoView({ block: 'nearest', inline: 'nearest' }); }`);
-    return this.call(id, `function() { const pts = hitPoints(this); if (!pts) return { error: 'not in the viewport' };
+    const point = () => this.call(id, `function() { const pts = hitPoints(this); if (!pts) return { error: 'not in the viewport' };
       const [x, y] = pts[0]; const by = coveredBy(this, x, y); return by ? { error: 'covered by ' + by, x, y } : { x, y }; }`);
+    const pt = await point();
+    if (through || !pt.error || pt.x === undefined) return pt;
+    await this.call(id, 'function() { scrollToMiddle(this); }');
+    return point();
   }
 }
 const stripWithin = (loc) => { const { within, ...rest } = loc; void within; return rest; };
@@ -419,7 +445,7 @@ async function clickAt(page, loc, { button = 'left', count = 1, through = false 
 }
 
 async function clickId(page, id, loc, { button = 'left', count = 1, through = false }) {
-  const pt = await page.pointFor(id);
+  const pt = await page.pointFor(id, { through });
   if (pt.error && !(through && pt.x !== undefined)) throw new Error(`cannot click ${describeLocator(loc)}: ${pt.error}`);
   await page.mouse('mouseMoved', pt.x, pt.y);
   for (let i = 1; i <= count; i++) {
