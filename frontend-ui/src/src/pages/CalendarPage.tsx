@@ -51,6 +51,7 @@ import { useCalendarNav } from '../contexts/CalendarNavContext';
 import { useUndo } from '../contexts/UndoContext';
 import { useModal } from '../contexts/ModalContext';
 import { pushEscapeHandler } from '../lib/escapeStack';
+import { serviceError } from '../lib/serviceError';
 import { useReminders } from '../hooks/useReminders';
 import { useEventKeyNav } from '../hooks/useEventKeyNav';
 import { useStableHandler } from '../hooks/useStableHandler';
@@ -245,6 +246,8 @@ export function CalendarPage() {
   // Load state of the last fetch, and whether any fetch has succeeded yet.
   const [loadState, setLoadState] = useState<LoadState>('loading');
   const [loaded, setLoaded] = useState(false);
+  // Why each list failed its last load (serviceError copy), null when it loaded.
+  const [loadErrors, setLoadErrors] = useState<{ templates: string | null }>({ templates: null });
   // The sync pill speaks only for real connections (hidden in local mode);
   // `syncTick` re-renders its relative time every 30s.
   const { connections } = useSync();
@@ -338,42 +341,49 @@ export function CalendarPage() {
   const wheelTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // ---- Load data ----
-  const loadAll = useCallback(async (isFirst = false) => {
-    try {
-      const [evs, cals, tpls, tbtpls] = await Promise.all([listEvents(), listCalendars(), listTemplates(), listTimeBlockTemplates()]);
-      setEvents(evs);
-      setTimelines(cals);
-      setTemplates(tpls);
-      setTimeBlockTemplates(tbtpls);
-      setLoaded(true);
-      setLoadState('ready');
-
-      // Wellness analysis (run after first load). Splits the response: cluster
-      // warnings → ExamClusterBanner; everything else → WellnessToast.
-      // Subsequent mutations re-detect via the cheap /schedule/detect-clusters
-      // endpoint (see effect below).
-      if (isFirst) {
-        analyzeSchedule(evs.map(e => ({ id: e.id, title: e.title, start_time: e.start_time, end_time: e.end_time }))).then(result => {
-          const llm = result.warnings.find(w => w.kind !== 'exam_cluster');
-          if (llm) {
-            // The local day: toISOString's UTC day names tomorrow in the evening west of Greenwich.
-            const today = localDay(new Date());
-            if (!isWellnessDismissed(today, llm.message)) setWellness({ date: today, message: llm.message });
-          }
-          const cluster = result.warnings.find(w => w.kind === 'exam_cluster') ?? null;
-          setExamClusterWarning(cluster);
-        }).catch(() => {});
-      }
-
-      // Procrastination Radar — cheap SQL, refresh every loadAll so warnings
-      // disappear the moment a study block is scheduled.
-      getProcrastinationRadar()
-        .then(result => setRadar(result.warnings ?? []))
-        .catch(() => {});
-    } catch {
+  // Each list settles on its own, so one failed request leaves the others on
+  // screen. The grid waits on the events; the panel says which list is missing.
+  const loadAll = useCallback((isFirst = false) => Promise.allSettled([
+    listEvents(), listCalendars(), listTemplates(), listTimeBlockTemplates(),
+  ]).then(([evs, cals, tpls, tbtpls]) => {
+    if (cals.status === 'fulfilled') setTimelines(cals.value);
+    if (tpls.status === 'fulfilled') setTemplates(tpls.value);
+    if (tbtpls.status === 'fulfilled') setTimeBlockTemplates(tbtpls.value);
+    const templatesFailed = [tpls, tbtpls].find((r): r is PromiseRejectedResult => r.status === 'rejected');
+    setLoadErrors({
+      templates: templatesFailed ? serviceError('Templates did not load.', templatesFailed.reason) : null,
+    });
+    if (evs.status === 'rejected' || cals.status === 'rejected') {
       setLoadState('error');
+      return;
     }
-  }, []);
+    setEvents(evs.value);
+    setLoaded(true);
+    setLoadState('ready');
+
+    // Wellness analysis (run after first load). Splits the response: cluster
+    // warnings → ExamClusterBanner; everything else → WellnessToast.
+    // Subsequent mutations re-detect via the cheap /schedule/detect-clusters
+    // endpoint (see effect below).
+    if (isFirst) {
+      analyzeSchedule(evs.value.map(e => ({ id: e.id, title: e.title, start_time: e.start_time, end_time: e.end_time }))).then(result => {
+        const llm = result.warnings.find(w => w.kind !== 'exam_cluster');
+        if (llm) {
+          // The local day: toISOString's UTC day names tomorrow in the evening west of Greenwich.
+          const today = localDay(new Date());
+          if (!isWellnessDismissed(today, llm.message)) setWellness({ date: today, message: llm.message });
+        }
+        const cluster = result.warnings.find(w => w.kind === 'exam_cluster') ?? null;
+        setExamClusterWarning(cluster);
+      }).catch(() => {});
+    }
+
+    // Procrastination Radar — cheap SQL, refresh every loadAll so warnings
+    // disappear the moment a study block is scheduled.
+    getProcrastinationRadar()
+      .then(result => setRadar(result.warnings ?? []))
+      .catch(() => {});
+  }), []);
   const retryLoad = useCallback(() => { setLoadState('loading'); void loadAll(true); }, [loadAll]);
 
   useEffect(() => { void loadAll(true); }, [loadAll]);
@@ -1621,6 +1631,7 @@ export function CalendarPage() {
         timelines={timelines}
         templates={templates}
         timeBlockTemplates={timeBlockTemplates}
+        templatesError={loadErrors.templates}
         occurrences={visibleOccurrences}
         hiddenTimelineIds={hiddenTimelineIds}
         activeFilters={activeFilters}

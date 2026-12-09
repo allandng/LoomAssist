@@ -30,6 +30,8 @@ export interface CalendarSidebarProps {
   timelines: Calendar[];
   templates: EventTemplate[];
   timeBlockTemplates: TimeBlockTemplate[];
+  /** Why the last template load failed; null when it loaded. */
+  templatesError: string | null;
   /** Visible occurrences, for the mini calendar's dots. */
   occurrences: Occurrence[];
   hiddenTimelineIds: Set<number>;
@@ -81,7 +83,7 @@ export interface CalendarSidebarProps {
 export function CalendarSidebar(props: CalendarSidebarProps) {
   const {
     open, onToggle, syncBadge, loading = false,
-    timelines, templates, timeBlockTemplates, occurrences,
+    timelines, templates, timeBlockTemplates, templatesError, occurrences,
     hiddenTimelineIds, activeFilters, eventCountByTimeline, filterCounts,
     onToggleTimeline, onToggleFilter, onNewTimeline, onEditTimeline, onRenameTimeline, onDeleteTimeline, onExportTimeline,
     onApplyTemplate, onDeleteTemplate, onNewTimeBlockTemplate, onSaveWeekAsTemplate, onManageTemplates, onApplyTimeBlockTemplate, onDeleteTimeBlockTemplate,
@@ -295,7 +297,7 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
                   </>
                 }
               >
-                {!hasTemplates && (
+                {!hasTemplates && !templatesError && (
                   <p className={styles.muted}>Save an event as a template from the editor, or build a weekly time-block template.</p>
                 )}
                 {hasTemplates && (
@@ -360,6 +362,7 @@ export function CalendarSidebar(props: CalendarSidebarProps) {
                     ))}
                   </div>
                 )}
+                {templatesError && <p className={styles.muted}>{templatesError}</p>}
               </Section>
             </div>
 

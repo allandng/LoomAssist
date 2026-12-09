@@ -2,7 +2,7 @@
 // keyboard move, the options FullCalendar is handed, and the mouse drag.
 // Each describe below says what it pins.
 
-import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { useEffect, useMemo } from 'react';
@@ -538,6 +538,26 @@ describe('an event that changes while its element stays', () => {
 
     expect(pill()).toBe(el);
     expect(el).toHaveAccessibleName(`Design review, ${clock(at(9))} to ${clock(at(10))}, Office`);
+  });
+});
+
+// The page loads four lists: events, timelines, event templates and time-block
+// templates. Each request can fail on its own, and the page says which failed
+// and whether LoomAssist's local service answered.
+describe('a list that does not load', () => {
+  /** What api.ts throws when the local service answers with an error status. */
+  const answered = (status: number) => Object.assign(new Error(`→ ${status}`), { name: 'ApiError', status });
+
+  beforeEach(() => { localStorage.setItem('loom:panel:calendar', 'open'); });
+  afterEach(() => { localStorage.removeItem('loom:panel:calendar'); });
+
+  it('leaves the events and timelines on screen when the templates fail, and the panel says so', async () => {
+    vi.mocked(api.listTemplates).mockRejectedValueOnce(answered(500));
+    await openWeek([review]);
+
+    expect(screen.getByRole('checkbox', { name: 'Show Work' })).toBeInTheDocument();
+    expect(screen.getByText(/^Templates did not load\. .*returned an error \(500\)/)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull();
   });
 });
 
