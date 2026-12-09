@@ -15,7 +15,7 @@ import { DensityHeatmap } from '../components/shared/DensityHeatmap';
 import { useModal } from '../contexts/ModalContext';
 import { useAccount } from '../contexts/AccountContext';
 import { useFocusVersion, focusMinutesBetween } from '../components/focus/focusStore';
-import { occurrencesOn, tasksDueThisWeek, habitStreak, formatMinutes } from '../components/home/homeStats';
+import { occurrencesOn, upcomingOccurrences, tasksDueThisWeek, habitStreak, formatMinutes, type Occurrence } from '../components/home/homeStats';
 import { todayISO, startOfWeek, addDays } from '../components/tasks/taskUtils';
 
 function greetingFor(d: Date): string {
@@ -32,6 +32,13 @@ function readLocalName(): string | null {
   } catch {
     return null;
   }
+}
+
+/** The Events today tile's second line: what is on now or next, as a fact. */
+function nextLine(next: Occurrence | null, eventsToday: number, now: Date): string {
+  if (!next) return eventsToday === 0 ? 'Nothing scheduled' : 'Nothing left today';
+  if (next.start <= now) return `Now: ${next.event.title}`;
+  return `Next: ${next.event.title} · ${next.start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })}`;
 }
 
 async function loadHabitData(): Promise<{ habitCount: number; entries: HabitEntry[] }> {
@@ -83,6 +90,10 @@ export function HomePage() {
   const dateLabel = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
 
   const eventsToday  = useMemo(() => occurrencesOn(events, timelines, today).length, [events, timelines, today]);
+  const nextToday    = useMemo(
+    () => upcomingOccurrences(events, timelines, new Date(), { sameDayOnly: true, limit: 1 })[0] ?? null,
+    [events, timelines],
+  );
   const dueWeek      = useMemo(() => tasksDueThisWeek(tasks, today), [tasks, today]);
   const streak       = useMemo(() => habitStreak(habitEntries, today), [habitEntries, today]);
   const focusMinutes = useMemo(() => {
@@ -137,15 +148,14 @@ export function HomePage() {
             <StatTile
               label="Events today"
               value={eventsToday}
-              sub={eventsToday === 0 ? 'Nothing scheduled' : 'Open the calendar'}
+              sub={nextLine(nextToday, eventsToday, now)}
               icon={Icons.calendar}
               onClick={() => navigate('/calendar')}
             />
             <StatTile
               label="Tasks due this week"
               value={dueWeek.due}
-              sub={dueWeek.overdue ? `${dueWeek.overdue} overdue` : 'None overdue'}
-              tone={dueWeek.overdue ? 'error' : 'neutral'}
+              sub={dueWeek.overdue ? <Badge tone="error" size="sm">{dueWeek.overdue} overdue</Badge> : 'None overdue'}
               icon={Icons.tasks}
               onClick={() => navigate('/tasks')}
             />
@@ -184,7 +194,7 @@ export function HomePage() {
               }
             />
             <CardBody>
-              {loading ? <Skeleton height={104} /> : <DensityHeatmap events={events} onDayClick={goToDay} range="trailing12w" />}
+              {loading ? <Skeleton width="100%" height={104} /> : <DensityHeatmap events={events} onDayClick={goToDay} range="trailing12w" />}
             </CardBody>
           </Card>
 
