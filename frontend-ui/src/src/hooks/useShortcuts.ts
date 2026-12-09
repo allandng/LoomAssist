@@ -2,12 +2,25 @@ import { useEffect } from 'react';
 
 type ShortcutHandler = (e: KeyboardEvent) => void;
 
-function isTyping(): boolean {
-  const el = document.activeElement;
+const ARROWS = ['ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'];
+const PRESS: ReadonlySet<string> = new Set(['Enter', ' ']);
+
+/** The keys a focused input acts on by itself. A type not listed takes text, so it takes every key. */
+const INPUT_KEYS = new Map<string, ReadonlySet<string>>([
+  ['checkbox', new Set([' '])],
+  ['radio', new Set([' ', ...ARROWS])],
+  ['range', new Set([...ARROWS, 'Home', 'End', 'PageUp', 'PageDown'])],
+  ['button', PRESS], ['submit', PRESS], ['reset', PRESS], ['image', PRESS], ['color', PRESS], ['file', PRESS],
+]);
+
+/** True when the focused element acts on this key by itself. */
+function focusUsesKey(key: string): boolean {
+  const el = document.activeElement as HTMLElement | null;
   if (!el) return false;
-  const tag = (el as HTMLElement).tagName;
-  if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
-  if ((el as HTMLElement).isContentEditable) return true;
+  if (el.isContentEditable || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
+  if (el.tagName === 'INPUT') return INPUT_KEYS.get((el as HTMLInputElement).type)?.has(key) ?? true;
+  if (el.tagName === 'BUTTON' || el.tagName === 'SUMMARY' || el.getAttribute('role') === 'button') return PRESS.has(key);
+  if (el.tagName === 'A' && el.hasAttribute('href')) return key === 'Enter';
   return false;
 }
 
@@ -18,8 +31,9 @@ function modalOpen(): boolean {
 
 /**
  * Register global keyboard shortcuts. Handlers receive the KeyboardEvent.
- * Shortcuts are skipped while the user is typing in an input or a modal
- * surface is open; the surface handles its own keys.
+ * A shortcut is skipped when the focused control acts on its key (every key
+ * in a text field, Space on a checkbox, Enter and Space on a button) or a
+ * modal surface is open; the surface handles its own keys.
  * Pass `force: true` per entry to bypass both guards (used for Ctrl+Z etc.).
  *
  * WS4 shell audit #5/#10 — negative-modifier matching. A binding declared
@@ -62,7 +76,7 @@ export function useShortcuts(
         // `shift: true` entries listed first.
         if (!s.shift && e.shiftKey && /^[a-z0-9]$/i.test(e.key)) continue;
 
-        if (!s.force && (isTyping() || modalOpen())) continue;
+        if (!s.force && (focusUsesKey(e.key) || modalOpen())) continue;
 
         s.handler(e);
         // A matched shortcut owns the key: stop the browser's default so a

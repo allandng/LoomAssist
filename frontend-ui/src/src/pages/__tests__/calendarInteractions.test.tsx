@@ -638,14 +638,36 @@ describe('the Has checklist filter', () => {
   });
 });
 
-// The calendar's Delete and snooze keys, bound the way App.tsx binds them.
+// The calendar's Month, Delete and snooze keys, bound the way App.tsx binds them.
 function CalendarKeys() {
   useShortcuts(useMemo(() => [
+    { key: '1', handler: () => ctx.nav!.setView('Month') },
     { key: 'Delete', handler: () => window.dispatchEvent(new CustomEvent('loom-delete-selected')) },
     { key: 'ArrowRight', handler: () => window.dispatchEvent(new CustomEvent('loom-snooze-selected', { detail: { days: 1 } })) },
   ], []));
   return null;
 }
+
+describe('a shortcut pressed while a panel checkbox has focus', () => {
+  beforeEach(() => { localStorage.setItem('loom:panel:calendar', 'open'); });
+  afterEach(() => { localStorage.removeItem('loom:panel:calendar'); });
+
+  it('switches to Month after a timeline is unticked', async () => {
+    await openWeek([review]);
+    render(<CalendarKeys />);
+    const box = screen.getByRole('checkbox', { name: 'Show Work' });
+    act(() => { box.focus(); });
+    fireEvent.click(box);
+    await settle();
+    expect(box).not.toBeChecked();
+    expect(box).toHaveFocus();
+
+    key('1');
+    await settle();
+
+    expect(document.querySelector('.fc-dayGridMonth-view')).not.toBeNull();
+  });
+});
 
 describe('a shortcut pressed while a question is open', () => {
   it('snoozes nothing behind the delete question', async () => {

@@ -1,7 +1,8 @@
 // A shortcut acts on the page. While a modal surface is open (a sheet or a
 // dialog, a confirm or a prompt, the "this date or every date" question) the
 // page sits behind it, so a shortcut not marked `force` does not run. The open
-// surface keeps every key it handles itself.
+// surface keeps every key it handles itself. A focused control keeps the keys
+// it acts on, and every other key still reaches the page.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { useMemo } from 'react';
@@ -13,11 +14,17 @@ import { DialogHost, confirm } from '../../components/ui';
 
 const snooze = vi.fn();
 const palette = vi.fn();
+const monthView = vi.fn();
+const startTimer = vi.fn();
+const openSelected = vi.fn();
 
 function Shortcuts() {
   useShortcuts(useMemo(() => [
     { key: 'ArrowRight', handler: snooze },
     { key: 'k', ctrl: true, force: true, handler: palette },
+    { key: '1', handler: monthView },
+    { key: ' ', handler: startTimer },
+    { key: 'Enter', handler: openSelected },
   ], []));
   return null;
 }
@@ -25,9 +32,15 @@ function Shortcuts() {
 /** Presses a key where the keyboard sends it: the focused element. */
 const press = (key: string, init: KeyboardEventInit = {}) => fireEvent.keyDown(document.activeElement ?? document.body, { key, ...init });
 
+/** Clicks a control the way a pointer does, which also focuses it. */
+function clickInto(el: HTMLElement) {
+  act(() => { el.focus(); });
+  fireEvent.click(el);
+}
+
 const question = { title: 'Delete "Standup"?', destructive: true };
 
-beforeEach(() => { snooze.mockClear(); palette.mockClear(); });
+beforeEach(() => { vi.clearAllMocks(); });
 
 describe('useShortcuts', () => {
   it('runs a shortcut on the page', () => {
@@ -73,5 +86,51 @@ describe('useShortcuts', () => {
     rerender(<Shortcuts />);
     press('ArrowRight');
     expect(snooze).toHaveBeenCalledOnce();
+  });
+});
+
+describe('useShortcuts with a control focused', () => {
+  it('runs a shortcut after a checkbox is ticked', () => {
+    render(<><Shortcuts /><input type="checkbox" aria-label="Show Fitness" /></>);
+    const box = screen.getByRole('checkbox', { name: 'Show Fitness' });
+    clickInto(box);
+    expect(box).toBeChecked();
+    expect(box).toHaveFocus();
+
+    press('1');
+    expect(monthView).toHaveBeenCalledOnce();
+  });
+
+  it('leaves Space to a focused checkbox', () => {
+    render(<><Shortcuts /><input type="checkbox" aria-label="Show Fitness" /></>);
+    clickInto(screen.getByRole('checkbox', { name: 'Show Fitness' }));
+    press(' ');
+    expect(startTimer).not.toHaveBeenCalled();
+  });
+
+  it('leaves Enter and Space to a focused button and runs its other keys', () => {
+    render(<><Shortcuts /><button type="button">Today</button></>);
+    clickInto(screen.getByRole('button', { name: 'Today' }));
+    press('Enter');
+    press(' ');
+    expect(openSelected).not.toHaveBeenCalled();
+    expect(startTimer).not.toHaveBeenCalled();
+
+    press('1');
+    expect(monthView).toHaveBeenCalledOnce();
+  });
+
+  it('runs nothing while typing in a text field, except a shortcut marked force', () => {
+    render(<><Shortcuts /><input type="text" aria-label="Event title" /></>);
+    clickInto(screen.getByRole('textbox', { name: 'Event title' }));
+    press('1');
+    press(' ');
+    press('ArrowRight');
+    expect(monthView).not.toHaveBeenCalled();
+    expect(startTimer).not.toHaveBeenCalled();
+    expect(snooze).not.toHaveBeenCalled();
+
+    press('k', { ctrlKey: true });
+    expect(palette).toHaveBeenCalledOnce();
   });
 });
