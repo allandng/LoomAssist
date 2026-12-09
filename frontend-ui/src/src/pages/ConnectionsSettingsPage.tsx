@@ -10,19 +10,82 @@ import { useSync } from '../contexts/SyncContext';
 import { useModal } from '../contexts/ModalContext';
 import { useNotifications } from '../store/notifications';
 import type { Connection } from '../api';
-import { PageHeader, Card, Badge, Button, EmptyState, Icon, Icons } from '../components/ui';
+import { PageHeader, Card, Badge, Button, EmptyState, Icon, Icons, Skeleton } from '../components/ui';
 import { SettingsLayout } from '../components/settings/SettingsLayout';
 import { ProviderGlyph } from '../components/settings/ProviderGlyph';
 import { providerMeta } from '../components/settings/providers';
 import { statusMeta } from '../components/settings/connectionStatus';
-import { errMessage, relativeTime } from '../components/settings/util';
+import { errMessage } from '../components/settings/util';
+import { relativeTime } from '../lib/time';
 import styles from './ConnectionsPages.module.css';
 
 export function ConnectionsSettingsPage() {
   const navigate = useNavigate();
-  const { connections } = useSync();
+  const { connections, loaded, error, refreshConnections } = useSync();
   const { openProviderPicker } = useModal();
+  const [retrying, setRetrying] = useState(false);
   const hasAny = connections.length > 0;
+
+  async function retry() {
+    setRetrying(true);
+    try { await refreshConnections(); } finally { setRetrying(false); }
+  }
+
+  let body: React.ReactNode;
+  if (!loaded) {
+    body = (
+      <div className={styles.stack} role="status" aria-label="Loading connections">
+        {[0, 1].map(i => (
+          <Card key={i}>
+            <div className={styles.connRow}>
+              <Skeleton width={36} height={36} />
+              <div className={styles.connMain}>
+                <Skeleton width="40%" height={16} />
+                <Skeleton width="65%" height={12} />
+              </div>
+            </div>
+          </Card>
+        ))}
+      </div>
+    );
+  } else if (error && !hasAny) {
+    body = (
+      <Card>
+        <EmptyState
+          icon={Icons.warning}
+          title="Couldn't load connections"
+          description="LoomAssist's local service did not answer. Your connections are still saved."
+          action={{ label: retrying ? 'Retrying…' : 'Retry', icon: Icons.refresh, onClick: () => { void retry(); } }}
+        />
+      </Card>
+    );
+  } else if (!hasAny) {
+    body = (
+      <Card>
+        <EmptyState
+          icon={Icons.cloud}
+          title="No connections yet"
+          description="Connect Google Calendar, iCloud or any CalDAV server to mirror events into LoomAssist."
+          action={{ label: 'Add connection', icon: Icons.plus, onClick: () => openProviderPicker() }}
+        />
+      </Card>
+    );
+  } else {
+    body = (
+      <>
+        {error && (
+          <div className={styles.staleRow} role="status">
+            <Icon d={Icons.warning} size={14} className={styles.staleIcon} />
+            <span className={styles.staleText}>Couldn't refresh connections. This list may be out of date.</span>
+            <Button size="sm" variant="ghost" loading={retrying} onClick={() => { void retry(); }}>Retry</Button>
+          </div>
+        )}
+        {connections.map(c => (
+          <ConnectionCard key={c.id} conn={c} onOpen={() => navigate(`/settings/connections/${c.id}`)} />
+        ))}
+      </>
+    );
+  }
 
   return (
     <SettingsLayout>
@@ -34,20 +97,7 @@ export function ConnectionsSettingsPage() {
       />
 
       <div className={styles.stack}>
-        {!hasAny ? (
-          <Card>
-            <EmptyState
-              icon={Icons.cloud}
-              title="No connections yet"
-              description="Connect Google Calendar, iCloud or any CalDAV server to mirror events into LoomAssist."
-              action={{ label: 'Add connection', icon: Icons.plus, onClick: () => openProviderPicker() }}
-            />
-          </Card>
-        ) : (
-          connections.map(c => (
-            <ConnectionCard key={c.id} conn={c} onOpen={() => navigate(`/settings/connections/${c.id}`)} />
-          ))
-        )}
+        {body}
 
         <div className={styles.note}>
           <Icon d={Icons.lock} size={14} className={styles.noteIcon} />
@@ -108,7 +158,7 @@ function ConnectionCard({ conn, onOpen }: { conn: Connection; onOpen: () => void
             <span aria-hidden="true">·</span>
             <span>{provider.label}</span>
             <span aria-hidden="true">·</span>
-            <span>Last synced {relativeTime(conn.last_synced_at, 'never')}</span>
+            <span>{conn.last_synced_at ? `Last synced ${relativeTime(conn.last_synced_at)}` : 'Not synced yet'}</span>
           </div>
           {conn.last_error && conn.status === 'error' && (
             <div className={styles.connError} title={conn.last_error}>{conn.last_error}</div>
