@@ -5,14 +5,14 @@ pre-check, recurring-event skip-date toggles, the missed-events listing
 (Feature 7), the clock-in/out PATCH route (duration analytics), and the
 Phase 10 cross-event dependency cascade.
 
-The embedding writeback on create/update/delete is best-effort —
-`try_upsert_event_embedding` swallows its own errors so an embedder
-import or model-load failure never blocks the event write.
+The embedding writeback on create/update is best-effort and runs as a
+background task after the response, so neither an embedder failure nor the
+first-use model load delays the event write.
 """
 from datetime import datetime, timedelta
 from typing import Optional
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException
 from pydantic import BaseModel
 from sqlalchemy import or_
 from sqlalchemy.orm import Session
@@ -73,7 +73,7 @@ def check_conflicts(payload: ConflictCheckRequest, db: Session = Depends(get_db)
 
 
 @router.post("/")
-def create_event(event: models.EventBase, db: Session = Depends(get_db)):
+def create_event(event: models.EventBase, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     validate_calendar_exists(event.calendar_id, db)
     validate_event_times(event.start_time, event.end_time)
 
@@ -100,8 +100,8 @@ def create_event(event: models.EventBase, db: Session = Depends(get_db)):
     db.refresh(db_event)
     # Lazy import: keeps sentence-transformers out of app boot path.
     # See services/ai/embedder.py for the lazy-load contract.
-    from services.ai.embedder import try_upsert_event_embedding
-    try_upsert_event_embedding(db_event.id, db_event.title, db_event.description, db)
+    from services.ai.embedder import index_event_in_background
+    background_tasks.add_task(index_event_in_background, db_event.id, db_event.title, db_event.description)
     conflicts = get_conflicts(db_event.start_time, db_event.end_time, db_event.calendar_id, db_event.id, db)
     return {
         "event": db_event,
@@ -160,7 +160,7 @@ def list_missed_events(db: Session = Depends(get_db)):
 
 
 @router.put("/{event_id}")
-def update_event(event_id: int, event: models.EventBase, db: Session = Depends(get_db)):
+def update_event(event_id: int, event: models.EventBase, background_tasks: BackgroundTasks, db: Session = Depends(get_db)):
     db_event = db.query(models.Event).filter(models.Event.id == event_id).first()
     if not db_event:
         raise HTTPException(
@@ -197,8 +197,8 @@ def update_event(event_id: int, event: models.EventBase, db: Session = Depends(g
     db.refresh(db_event)
     # Lazy import: keeps sentence-transformers out of app boot path.
     # See services/ai/embedder.py for the lazy-load contract.
-    from services.ai.embedder import try_upsert_event_embedding
-    try_upsert_event_embedding(db_event.id, db_event.title, db_event.description, db)
+    from services.ai.embedder import index_event_in_background
+    background_tasks.add_task(index_event_in_background, db_event.id, db_event.title, db_event.description)
     conflicts = get_conflicts(db_event.start_time, db_event.end_time, db_event.calendar_id, db_event.id, db)
 
     # Return any dependents so frontend can offer cascade

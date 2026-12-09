@@ -22,13 +22,21 @@ class TaskCreate(BaseModel):
 
 
 class TaskUpdate(BaseModel):
-    is_complete: bool
+    """Partial update: only the fields the caller sent are written, so a
+    status toggle cannot blank the note. Explicit null clears a nullable field."""
+    is_complete: Optional[bool] = None
     note: Optional[str] = None
     status: Optional[str] = None    # backlog | doing | done
     priority: Optional[str] = None  # high | med | low
     due_date: Optional[str] = None  # ISO date string
     estimated_minutes: Optional[int] = None
     deadline: Optional[str] = None
+
+
+# Columns the board always expects a value in; a null for these is ignored.
+_REQUIRED_FIELDS = {"is_complete", "status", "priority"}
+# The board clears a date by sending an empty string.
+_DATE_FIELDS = {"due_date", "deadline"}
 
 
 @router.post("/", response_model=models.TaskRead)
@@ -69,13 +77,12 @@ def update_task(task_id: int, task: TaskUpdate, db: Session = Depends(get_db)):
     if not db_task:
         raise HTTPException(status_code=404,
             detail={"error": {"code": "task_not_found", "detail": f"Task {task_id} does not exist."}})
-    db_task.is_complete = task.is_complete
-    db_task.note = task.note
-    if task.status             is not None: db_task.status             = task.status
-    if task.priority           is not None: db_task.priority           = task.priority
-    if task.due_date           is not None: db_task.due_date           = task.due_date
-    if task.estimated_minutes  is not None: db_task.estimated_minutes  = task.estimated_minutes
-    if task.deadline           is not None: db_task.deadline           = task.deadline
+    for field, value in task.model_dump(exclude_unset=True).items():
+        if value is None and field in _REQUIRED_FIELDS:
+            continue
+        if value == "" and field in _DATE_FIELDS:
+            value = None
+        setattr(db_task, field, value)
     db.commit()
     db.refresh(db_task)
     return db_task

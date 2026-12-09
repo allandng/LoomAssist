@@ -181,3 +181,36 @@ def test_existing_event_reminder_unchanged_on_update():
         "reminder_source": "user",
     })
     assert _ollama_mod.chat.call_count == calls_after_create
+
+
+# ── Ollama unreachable ────────────────────────────────────────────────────────
+
+def test_event_writes_fail_fast_while_ollama_is_down():
+    """One refused connection must not cost every later save another attempt."""
+    import ollama as _ollama_mod
+    from services.ai import ollama_client
+
+    cal_id = _make_calendar()
+    payload = {
+        "title": "Offline event",
+        "start_time": "2026-05-04T09:00:00",
+        "end_time":   "2026-05-04T10:00:00",
+        "calendar_id": cal_id,
+    }
+    try:
+        with patch.object(_ollama_mod, "chat", side_effect=ConnectionError("refused")) as down:
+            first = client.post("/events/", json=payload)
+            second = client.post("/events/", json=payload)
+        assert first.status_code == 200 and second.status_code == 200
+        assert second.json()["event"]["reminder_source"] == "none"
+        assert down.call_count == 1
+
+        # Once the retry window has passed, Ollama is consulted again.
+        ollama_client._unreachable_until = 0.0
+        _ollama_mod.chat.return_value = {
+            "message": {"content": '{"minutes": 10, "rationale": "ok"}'}
+        }
+        third = client.post("/events/", json=payload)
+        assert third.json()["event"]["reminder_source"] == "inferred"
+    finally:
+        ollama_client._unreachable_until = 0.0

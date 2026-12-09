@@ -14,10 +14,13 @@ try_upsert_event_embedding() subsumes main.py's original _try_upsert_embedding
 wrapper.
 """
 from __future__ import annotations
+import threading
+
 import numpy as np
 from datetime import datetime
 from sqlalchemy.orm import Session
 
+from database import database as _database
 from database import models
 from loom_logger import get_logger
 
@@ -26,14 +29,16 @@ logger = get_logger("ai.embedder")
 
 _MODEL_NAME = "all-MiniLM-L6-v2"
 _model = None  # lazy singleton
+_model_lock = threading.Lock()
 
 
 def _get_model():
     global _model
-    if _model is None:
-        from sentence_transformers import SentenceTransformer
-        _model = SentenceTransformer(_MODEL_NAME)
-    return _model
+    with _model_lock:
+        if _model is None:
+            from sentence_transformers import SentenceTransformer
+            _model = SentenceTransformer(_MODEL_NAME)
+        return _model
 
 
 def release_model() -> None:
@@ -98,6 +103,20 @@ def try_upsert_event_embedding(event_id: int, title: str, description: str | Non
             db.rollback()
         except Exception:
             pass
+
+
+def index_event_in_background(event_id: int, title: str, description: str | None) -> None:
+    """Background-task entry point for the event write routes.
+
+    The first embedding after boot loads the model (10+ s), so the routes
+    queue this instead of embedding inline. Runs after the request's session
+    is closed, hence its own session.
+    """
+    db = _database.SessionLocal()
+    try:
+        try_upsert_event_embedding(event_id, title, description, db)
+    finally:
+        db.close()
 
 
 def search(query: str, k: int, db: Session) -> list[tuple[int, float]]:

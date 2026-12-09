@@ -14,10 +14,18 @@ target the same module attribute.
 """
 from __future__ import annotations
 
+import time
+
 import ollama
 
 
 MODEL = "llama3.2"
+
+# Reminder inference runs inline on every event write, and a refused loopback
+# connection takes ~2 s to surface on Windows. After one refusal, fail fast for
+# this long instead of stalling each save while Ollama isn't running.
+RETRY_AFTER_SECONDS = 15.0
+_unreachable_until = 0.0
 
 
 def chat(prompt: str) -> str:
@@ -35,5 +43,12 @@ def chat(prompt: str) -> str:
     ``patch("ollama.chat", ...)``-style test will silently bypass the
     wrapper if the binding happens at import time.
     """
-    response = ollama.chat(model=MODEL, messages=[{"role": "user", "content": prompt}])
+    global _unreachable_until
+    if time.monotonic() < _unreachable_until:
+        raise ConnectionError("Ollama is not reachable")
+    try:
+        response = ollama.chat(model=MODEL, messages=[{"role": "user", "content": prompt}])
+    except ConnectionError:
+        _unreachable_until = time.monotonic() + RETRY_AFTER_SECONDS
+        raise
     return response["message"]["content"]

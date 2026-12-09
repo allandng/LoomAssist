@@ -33,6 +33,7 @@ from database import models
 from loom_logger import get_logger
 from services.ai import whisper
 from services.ai.briefing import compute_briefing
+from services.scheduling.conflicts import parse_local
 
 router = APIRouter()
 logger = get_logger("main")
@@ -126,7 +127,7 @@ class WeeklyReviewRequest(BaseModel):
 # fallback when no cached row exists yet.
 @router.post("/ai/weekly-review")
 async def weekly_review(req: WeeklyReviewRequest, db: Session = Depends(get_db)):
-    week_start = datetime.fromisoformat(req.week_start)
+    week_start = parse_local(req.week_start)
     # Lazy import: keeps LLM model out of app boot path.
     # See services/ai/weekly_review.py for the lazy-load contract.
     from services.ai.weekly_review import generate_weekly_narrative
@@ -157,7 +158,7 @@ def _last_monday_iso() -> str:
 def get_cached_weekly_review(week_start: str, db: Session = Depends(get_db)):
     # Accept ISO datetime or ISO date — normalise to date for the index lookup.
     try:
-        ws_date = datetime.fromisoformat(week_start).date().isoformat()
+        ws_date = parse_local(week_start).date().isoformat()
     except ValueError:
         raise HTTPException(status_code=400, detail={"error": {"code": "bad_week_start"}})
     row = db.query(models.WeeklyReview).filter(models.WeeklyReview.week_start == ws_date).first()
@@ -176,7 +177,7 @@ def get_cached_weekly_review(week_start: str, db: Session = Depends(get_db)):
 async def generate_and_cache_weekly_review(req: WeeklyReviewGenRequest, db: Session = Depends(get_db)):
     week_start_str = req.week_start or _last_monday_iso()
     try:
-        ws = datetime.fromisoformat(week_start_str)
+        ws = parse_local(week_start_str)
     except ValueError:
         raise HTTPException(status_code=400, detail={"error": {"code": "bad_week_start"}})
     ws_date = ws.date().isoformat()

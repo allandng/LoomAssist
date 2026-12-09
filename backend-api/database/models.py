@@ -1,4 +1,8 @@
+from datetime import datetime
 from typing import List, Optional
+
+from sqlalchemy import event as sa_event, inspect as sa_inspect
+from sqlalchemy.orm import Session as _OrmSession
 from sqlmodel import SQLModel, Field, Relationship
 
 # --- EVENT MODELS ---
@@ -658,3 +662,25 @@ class CloudSyncConfig(SQLModel, table=True):
     user_sub: Optional[str] = None                    # Cognito sub
     pull_cursor: int = Field(default=0)               # ms-epoch delta-query watermark
     last_synced_at: Optional[str] = None              # ISO datetime of last successful run
+
+
+# --- LAST-MODIFIED STAMPING ---
+# Both sync paths (LAN exchange and the cloud engine) find local changes by
+# `last_modified`, but most routes that write these rows never set it, and the
+# event PUT round-trips a null over it. Stamping at flush makes every local
+# write count. A caller that assigns its own timestamp in the same flush (the
+# sync apply paths, carrying the remote one) keeps it.
+_STAMPED_MODELS = (Event, Calendar, Task)
+
+
+@sa_event.listens_for(_OrmSession, "before_flush")
+def _stamp_last_modified(session, flush_context, instances):
+    now = datetime.now().isoformat()
+    for obj in [*session.new, *session.dirty]:
+        if not isinstance(obj, _STAMPED_MODELS):
+            continue
+        if obj in session.dirty and not session.is_modified(obj):
+            continue
+        caller_set = sa_inspect(obj).attrs.last_modified.history.has_changes()
+        if obj.last_modified is None or not caller_set:
+            obj.last_modified = now

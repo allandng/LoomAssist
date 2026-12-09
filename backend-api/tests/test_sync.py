@@ -142,3 +142,39 @@ def test_sync_exchange_returns_records_since():
     titles = [e["title"] for e in data["events"]]
     assert "New" in titles
     assert "Old" not in titles
+
+
+# ── last_modified stamping (what makes a local write visible to sync) ─────────
+
+def test_events_written_through_the_api_are_exchanged():
+    cal_id = client.post("/calendars/", json={"name": "Stamp", "description": "", "color": "#6366f1"}).json()["id"]
+    body = {
+        "title": "Made in the app",
+        "start_time": "2026-06-01T09:00:00", "end_time": "2026-06-01T10:00:00",
+        "calendar_id": cal_id, "reminder_minutes": 5,
+    }
+    created = client.post("/events/", json=body).json()["event"]
+    assert created["last_modified"]
+
+    exchanged = client.post("/sync/exchange", json={"since": "1970-01-01T00:00:00"}).json()
+    assert created["id"] in [e["id"] for e in exchanged["events"]]
+
+    # The editor round-trips last_modified as null; the edit must still advance it.
+    edited = client.put(f"/events/{created['id']}", json=dict(body, title="Edited in the app")).json()["event"]
+    assert edited["last_modified"] > created["last_modified"]
+
+
+def test_task_edits_are_exchanged_and_remote_timestamps_survive():
+    task = client.post("/tasks/", json={"event_id": 4242, "note": "Stamp me"}).json()
+    client.put(f"/tasks/{task['id']}", json={"priority": "high"})
+    exchanged = client.post("/sync/exchange", json={"since": "1970-01-01T00:00:00"}).json()
+    assert task["id"] in [t["id"] for t in exchanged["tasks"]]
+
+    # An inbound row keeps the peer's timestamp rather than being re-stamped.
+    remote = dict(exchanged["tasks"][0], note="From peer", last_modified="2099-01-01T00:00:00")
+    client.post("/sync/apply", json={"events": [], "tasks": [remote]})
+    import database.models as models
+    with Session(_TEST_ENGINE) as db:
+        row = db.get(models.Task, task["id"])
+        assert row.note == "From peer"
+        assert row.last_modified == "2099-01-01T00:00:00"

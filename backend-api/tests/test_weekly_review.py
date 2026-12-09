@@ -219,3 +219,25 @@ class TestWeeklyReviewDateMath:
         in_past     = ws.isoformat() <= event_start < we.isoformat()
         in_upcoming = we.isoformat() <= event_start < ne.isoformat()
         assert not in_past and not in_upcoming
+
+
+def test_week_start_sent_as_utc_instant_means_local_monday():
+    """The app sends the Monday as `Date.toISOString()`; the week must still be
+    the local Monday-to-Monday window, and the cache key the local date."""
+    from datetime import datetime, timezone
+
+    local_monday = datetime(2024, 4, 15)
+    as_utc = local_monday.astimezone(timezone.utc).strftime("%Y-%m-%dT%H:%M:%S.000Z")
+
+    with Session(_TEST_ENGINE) as s:
+        cal = _make_calendar(s)
+        _make_event(s, cal.id, "First thing Monday", "2024-04-15T00:00:00", "2024-04-15T00:30:00")
+        _make_event(s, cal.id, "Next Monday",        "2024-04-22T00:00:00", "2024-04-22T02:00:00")
+
+    with patch("ollama.chat", return_value={"message": {"content": FAKE_SUMMARY}}):
+        res = client.post("/reviews/weekly", json={"week_start": as_utc})
+
+    assert res.status_code == 200
+    assert res.json()["week_start"] == "2024-04-15"
+    assert res.json()["metrics"]["total_hours"] == 0.5
+    assert client.get("/reviews/weekly", params={"week_start": as_utc}).status_code == 200

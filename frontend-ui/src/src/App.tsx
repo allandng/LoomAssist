@@ -93,7 +93,8 @@ function Shell() {
 
   // First-launch redirect: route to /onboarding once.
   useEffect(() => {
-    if (!localStorage.getItem('loom:onboarded') && (location.pathname === '/home' || location.pathname === '/calendar')) {
+    // '/' is where the desktop window actually opens; it falls through to /home below.
+    if (!localStorage.getItem('loom:onboarded') && ['/', '/home', '/calendar'].includes(location.pathname)) {
       navigate('/onboarding', { replace: true });
     }
   // eslint-disable-next-line react-hooks/exhaustive-deps
