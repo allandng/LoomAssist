@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import styles from './InboxPage.module.css';
 import {
-  Badge, Button, Card, EmptyState, Icons, Input, Kbd, Page, PageHeader, Segmented, Skeleton,
+  Badge, Button, Card, EmptyState, Icons, Input, Kbd, Page, PageHeader, Skeleton, Tabs,
 } from '../components/ui';
 import { listCalendars } from '../api';
 import type { Calendar } from '../types';
@@ -92,14 +92,14 @@ export function InboxPage() {
       </Card>
 
       <div className={styles.filterRow}>
-        <Segmented<InboxFilter>
+        <Tabs<InboxFilter>
           aria-label="Filter inbox"
           value={filter}
           onChange={changeFilter}
-          options={[
-            { value: 'open', label: counts.open ? `Open (${counts.open})` : 'Open' },
-            { value: 'scheduled', label: counts.scheduled ? `Scheduled (${counts.scheduled})` : 'Scheduled' },
-            { value: 'archived', label: counts.archived ? `Archived (${counts.archived})` : 'Archived' },
+          items={[
+            { value: 'open', label: 'Open', count: counts.open || undefined },
+            { value: 'scheduled', label: 'Scheduled', count: counts.scheduled || undefined },
+            { value: 'archived', label: 'Archived', count: counts.archived || undefined },
           ]}
         />
       </div>
