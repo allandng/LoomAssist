@@ -7,7 +7,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { after, before, describe, it } from 'node:test';
 import { isAlive, loopbackFree } from '../scripts/lib/proc.mjs';
-import { doctor, down, up } from '../scripts/lib/stack.mjs';
+import { doctor, down, pointerPath, up } from '../scripts/lib/stack.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
 const stub = path.join(here, 'stub-service.mjs');
@@ -30,10 +30,17 @@ const stubService = (name, port, dbArg) => ({
   ready: { url: `http://127.0.0.1:${port}/calendars/`, json: true, timeoutMs: 15000 },
 });
 
-let tmp, runDir, realDb, tempDb, services, state;
+let tmp, home, runDir, realDb, tempDb, services, state;
+// The default home may hold the pointer of a stack someone is running. These tests use their own
+// home and only ever read the default pointer, to prove they left it alone.
+const livePointer = path.join(os.tmpdir(), 'loom-verify', 'current.json');
+const snapshot = () => (existsSync(livePointer) ? readFileSync(livePointer, 'utf8') : null);
+const liveBefore = snapshot();
 
 before(async () => {
   tmp = mkdtempSync(path.join(os.tmpdir(), 'verify-stack-test-'));
+  home = path.join(tmp, 'home');
+  process.env.LOOM_VERIFY_DIR = home;
   runDir = path.join(tmp, 'run');
   realDb = path.join(tmp, 'checkout', 'backend-api', 'loom.sqlite3');
   mkdirSync(path.dirname(realDb), { recursive: true });
@@ -47,17 +54,22 @@ before(async () => {
     { id: 3, start_time: '2026-12-09T11:00:00', last_modified: '2026-12-09T10:00:00.123456', deleted_at: '2026-12-09' },
   ]);
   state = await up({ runDir, realDb, services, seed, api: `http://127.0.0.1:${p1}`, base: `http://127.0.0.1:${p2}`, extra: { tempDb } });
-});
+}, { timeout: 120000 });
 
 after(async () => {
   if (runDir) await down({ runDir });
+  delete process.env.LOOM_VERIFY_DIR;
   rmSync(tmp, { recursive: true, force: true });
-});
+}, { timeout: 120000 });
 
 describe('up', () => {
   it('starts every service and records the pids it owns', () => {
     assert.equal(state.services.length, 2);
     for (const s of state.services) assert.ok(isAlive(s.pid), `${s.name} alive`);
+  });
+  it('points at the run from its own home, LOOM_VERIFY_DIR', () => {
+    assert.equal(pointerPath(), path.join(home, 'current.json'));
+    assert.equal(JSON.parse(readFileSync(pointerPath(), 'utf8')).runDir, runDir);
   });
   it('refuses to start over a port that is already in use', async () => {
     await assert.rejects(up({ runDir: path.join(tmp, 'second'), realDb, services, api: '', base: '' }), /port \d+ is in use by pid \d+/);
@@ -97,6 +109,7 @@ describe('down', () => {
     assert.match(readFileSync(path.join(runDir, 'evidence', 'logs', 'backend.log'), 'utf8'), /stub listening/);
     assert.equal(JSON.parse(readFileSync(path.join(runDir, 'evidence', 'real-db.json'), 'utf8')).unchanged, true);
     assert.equal(readFileSync(realDb, 'utf8'), 'the user real database bytes');
+    assert.equal(existsSync(pointerPath()), false, 'down removes its own pointer');
     const again = await down({ runDir });
     assert.deepEqual(again.stopped, []);
   });
@@ -107,5 +120,8 @@ describe('down', () => {
     writeFileSync(realDb, 'written by someone');
     const result = await down({ runDir: run2 });
     assert.equal(result.realDbUnchanged, false);
+  });
+  it('never touches the pointer in the default home', () => {
+    assert.equal(snapshot(), liveBefore);
   });
 });

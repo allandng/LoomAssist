@@ -8,7 +8,10 @@ import path from 'node:path';
 import { findChrome } from './cdp.mjs';
 import { descendsFrom, isAlive, killTree, loopbackFree, portOwner, waitUntil } from './proc.mjs';
 
-export const POINTER = path.join(os.tmpdir(), 'loom-verify', 'current.json');
+// Run folders and the pointer to the current run live here. LOOM_VERIFY_DIR moves them, so a test
+// that starts and stops its own stack never touches the pointer of a stack someone else is running.
+export const verifyHome = () => process.env.LOOM_VERIFY_DIR || path.join(os.tmpdir(), 'loom-verify');
+export const pointerPath = () => path.join(verifyHome(), 'current.json');
 
 export function repoPaths(repo) {
   return {
@@ -150,8 +153,9 @@ async function waitReady(rec) {
 export const readState = (runDir) => JSON.parse(readFileSync(path.join(runDir, 'state.json'), 'utf8'));
 export function currentRunDir(explicit) {
   if (explicit) return explicit;
-  if (!existsSync(POINTER)) return null;
-  return JSON.parse(readFileSync(POINTER, 'utf8')).runDir;
+  const pointer = pointerPath();
+  if (!existsSync(pointer)) return null;
+  return JSON.parse(readFileSync(pointer, 'utf8')).runDir;
 }
 
 // Start every service on a seeded temp database and wait until each is usable.
@@ -178,8 +182,8 @@ export async function up({ runDir, repo, realDb, services, seed, api, base, seed
     await down({ runDir });
     throw e;
   }
-  mkdirSync(path.dirname(POINTER), { recursive: true });
-  writeFileSync(POINTER, JSON.stringify({ runDir }));
+  mkdirSync(verifyHome(), { recursive: true });
+  writeFileSync(pointerPath(), JSON.stringify({ runDir }));
   return state;
 }
 
@@ -206,7 +210,8 @@ export async function down({ runDir }) {
   state.services = (state.services ?? []).map((s) => ({ ...s, stoppedAt: new Date().toISOString() }));
   state.stoppedAt = new Date().toISOString();
   writeFileSync(statePath, JSON.stringify(state, null, 2));
-  if (existsSync(POINTER) && JSON.parse(readFileSync(POINTER, 'utf8')).runDir === runDir) rmSync(POINTER, { force: true });
+  const pointer = pointerPath();
+  if (existsSync(pointer) && JSON.parse(readFileSync(pointer, 'utf8')).runDir === runDir) rmSync(pointer, { force: true });
   return { stopped, realDbUnchanged, evidence: state.evidence };
 }
 

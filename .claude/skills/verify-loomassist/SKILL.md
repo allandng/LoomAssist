@@ -15,7 +15,7 @@ Everything here runs from the repo root in PowerShell. The same commands work in
 node .claude/skills/verify-loomassist/scripts/verify.mjs up
 ```
 
-- Makes a run folder under `$env:TEMP\loom-verify\run-<stamp>` and points `LOOM_DB_PATH`, `LOOM_DATA_DIR`, `LOOM_LOG_DIR` and `LOOM_SECRETS_DIR` into it.
+- Makes a run folder under `$env:TEMP\loom-verify\run-<stamp>` and records it in `current.json` beside it, which is how `run` and `down` find the stack. `LOOM_VERIFY_DIR` moves that home. The unit tests set it to a temp folder of their own, so they never touch a running stack. It points `LOOM_DB_PATH`, `LOOM_DATA_DIR`, `LOOM_LOG_DIR` and `LOOM_SECRETS_DIR` into it.
 - Seeds it with `LOOM_SEED_TODAY` set to the seed day: today, or Saturday when today is a Sunday (the calendar week starts on Sunday). Pass `--seed-today 2026-12-09` to pin it. A malformed date exits 2 before anything starts.
 - Starts uvicorn on 127.0.0.1:8000 and Vite on 127.0.0.1:5173 with `--strictPort`, waits for both (the backend loads Whisper, up to 3 minutes), then opens the app once in Chrome.
 - Hashes the real `backend-api/loom.sqlite3` without opening it.

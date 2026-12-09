@@ -2,7 +2,6 @@
 // Use LoomAssist like a user: launch it on a seeded temp database, drive it in Chrome, keep the evidence.
 // node verify.mjs <doctor|up|run|down|all|lint> [options]. Run with --help for the options.
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from 'node:fs';
-import os from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -10,7 +9,7 @@ import { runPlans } from './lib/driver.mjs';
 import { lintSkill } from './lib/lint.mjs';
 import { isAlive } from './lib/proc.mjs';
 import {
-  appEnv, currentRunDir, dbFingerprint, doctor, down, findPython, formatDoctor, loomServices, readState, repoPaths, seedLoom, seedWeek, up,
+  appEnv, currentRunDir, dbFingerprint, doctor, down, findPython, formatDoctor, loomServices, readState, repoPaths, seedLoom, seedWeek, up, verifyHome,
 } from './lib/stack.mjs';
 
 const here = path.dirname(fileURLToPath(import.meta.url));
@@ -126,7 +125,7 @@ async function cmdUp() {
   const bad = pre.filter((r) => r.status !== 'ok' && !(backendOnly && /frontend deps|chrome/.test(r.name)));
   if (bad.length) { console.log(formatDoctor(pre)); throw new Error('environment not ready, see the FAIL lines above'); }
 
-  const runDir = path.resolve(opt['run-dir'] ?? path.join(os.tmpdir(), 'loom-verify', `run-${stamp()}`));
+  const runDir = path.resolve(opt['run-dir'] ?? path.join(verifyHome(), `run-${stamp()}`));
   const env = appEnv(runDir, seedToday);
   const realDb = repoPaths(repo).realDb;
   if (path.resolve(env.LOOM_DB_PATH).toLowerCase() === path.resolve(realDb).toLowerCase()) throw new Error('refusing to run: the temp database path is the real database');

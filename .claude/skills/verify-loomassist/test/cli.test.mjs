@@ -10,7 +10,9 @@ import { lintFeatures, lintPlan } from '../scripts/lib/lint.mjs';
 import { defaultSeedDay, fillVars, weekVars } from '../scripts/verify.mjs';
 
 const cli = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'scripts', 'verify.mjs');
-const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, TEMP: os.tmpdir() } });
+// A home of its own, so no command here can read or move the pointer of a stack someone is running.
+const home = path.join(os.tmpdir(), `verify-cli-home-${process.pid}`);
+const run = (...args) => spawnSync(process.execPath, [cli, ...args], { encoding: 'utf8', env: { ...process.env, TEMP: os.tmpdir(), LOOM_VERIFY_DIR: home } });
 
 describe('seeded week variables', () => {
   it('name the Monday to Sunday that holds the seed day', () => {
