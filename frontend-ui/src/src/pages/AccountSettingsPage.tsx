@@ -12,6 +12,7 @@ import {
 } from '../components/ui';
 import { SettingsLayout } from '../components/settings/SettingsLayout';
 import { ProviderGlyph } from '../components/settings/ProviderGlyph';
+import { LocalAvatar } from '../components/shell/LocalAvatar';
 import { providerMeta } from '../components/settings/providers';
 import { errMessage } from '../components/settings/util';
 import styles from './AccountSettingsPage.module.css';
@@ -83,7 +84,7 @@ function LocalProfile() {
       <Card as="section" aria-labelledby="acct-local-title">
         <CardBody>
           <div className={styles.identity}>
-            <Avatar name={saved || null} size={48} />
+            <LocalAvatar size={48} />
             <div className={styles.identityText}>
               <div className={styles.identityName} id="acct-local-title">{saved || 'Using LoomAssist without an account'}</div>
               <div className={styles.identityMeta}>
