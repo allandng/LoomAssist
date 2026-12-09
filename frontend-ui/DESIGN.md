@@ -50,7 +50,7 @@ module. If a value you want isn't on a scale, pick the nearest token.
 | Loops (one cycle) | `--motion-spin` 800 (with `linear`) · `--motion-pulse` 1200 · `--motion-shimmer` 1400 |
 | Elevation | `--shadow-sm` `--shadow-card` `--shadow-popover` `--shadow-modal` `--shadow-toast` `--shadow-knob`; scrim `--overlay-scrim` |
 | Layout | `--sidebar-w` 228 · `--rail-w` 64 · `--topbar-h` 52 · `--panel-w` 272 · `--sheet-w` 440 · `--content-max` 1120 |
-| Z | `--z-sticky` `--z-panel` `--z-popover` `--z-sheet` `--z-modal` `--z-toast` `--z-palette` |
+| Z | `--z-sticky` `--z-panel` `--z-popover` `--z-sheet` `--z-modal` `--z-toast` `--z-palette`. `Menu` and `Popover` portal to `<body>` at `--z-modal`, so the surface opened last is on top, including over the sheet or dialog it opened from. `--z-popover` is for surfaces anchored in the page |
 | Fonts | `--font-sans` (Inter), `--font-mono` (JetBrains Mono, for times/kbd) |
 
 Light mode and high-contrast override the same names; **never** branch on
