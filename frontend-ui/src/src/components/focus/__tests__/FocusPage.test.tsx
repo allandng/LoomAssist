@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { render, screen, act, waitFor, fireEvent } from '@testing-library/react';
+import { useMemo } from 'react';
 
 vi.mock('../../../api', () => ({
   listTasks: vi.fn(),
@@ -15,6 +16,7 @@ vi.mock('../../../store/notifications', () => ({ useNotifications: () => ({ addN
 
 import * as api from '../../../api';
 import { FocusPage } from '../../../pages/FocusPage';
+import { useShortcuts } from '../../../hooks/useShortcuts';
 import type { Task } from '../../../types';
 
 function task(over: Partial<Task>): Task {
@@ -87,6 +89,41 @@ describe('FocusPage layout', () => {
     localStorage.setItem('loom:panel:focus', '0');
     await renderLoaded();
     expect(screen.getByRole('button', { name: 'Collapse panel' })).toBeInTheDocument();
+  });
+});
+
+/** The shell's B binding (App.tsx): it tells the open page to toggle its panel. */
+function ShellPanelKey() {
+  useShortcuts(useMemo(() => [{
+    key: 'b',
+    handler: () => window.dispatchEvent(new CustomEvent('loom-panel-toggle', { detail: { dest: 'focus' } })),
+  }], []));
+  return null;
+}
+
+describe('FocusPage panel key', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    window.innerWidth = 1600;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it('collapses the panel on one press of B and expands it on the next', async () => {
+    render(<ShellPanelKey />);
+    await renderLoaded();
+    expect(screen.getByRole('button', { name: 'Collapse panel' })).toBeInTheDocument();
+
+    fireEvent.keyDown(window, { key: 'b' });
+    expect(screen.getByRole('button', { name: 'Expand panel' })).toBeInTheDocument();
+    expect(localStorage.getItem('loom:panel:focus')).toBe('1');
+
+    fireEvent.keyDown(window, { key: 'b' });
+    expect(screen.getByRole('button', { name: 'Collapse panel' })).toBeInTheDocument();
+    expect(localStorage.getItem('loom:panel:focus')).toBe('0');
   });
 });
 

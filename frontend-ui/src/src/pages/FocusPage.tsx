@@ -61,7 +61,8 @@ function persist(key: string, value: string) {
 /**
  * Focus: left panel (today's schedule, pinned tasks), the task board or list in
  * the middle, and the pomodoro timer on the right. Keys: F full screen (Escape
- * leaves it), V switch layout, B toggle panel, Space start/pause the timer.
+ * leaves it), V switch layout, Space start/pause the timer. The shell's B
+ * toggles the panel through `loom-panel-toggle`.
  */
 export function FocusPage() {
   const [viewChoice, setViewChoice] = useState<FocusViewMode | null>(readView);
@@ -141,8 +142,7 @@ export function FocusPage() {
   useShortcuts(useMemo(() => [
     { key: 'f', handler: () => setFullscreen(v => !v) },
     { key: 'v', handler: () => changeView(VIEWS[(VIEWS.indexOf(viewMode) + 1) % VIEWS.length]) },
-    { key: 'b', handler: togglePanel },
-  ], [viewMode, changeView, togglePanel]));
+  ], [viewMode, changeView]));
 
   const boardProps = {
     tasks: filteredTasks,
