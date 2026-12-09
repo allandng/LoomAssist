@@ -52,8 +52,11 @@ your machine, then restart Claude Desktop:
 | Variable | Default | Meaning |
 |---|---|---|
 | `LOOM_API_URL` | `http://127.0.0.1:8000` | The LoomAssist API. Only loopback addresses are accepted (`127.0.0.0/8`, `::1`, `localhost`). Anything else stops the server at start with exit code 2. |
-| `LOOM_MCP_TIMEOUT` | `10` | Seconds to wait for each read, and for each change before the tool answers that the change may still be applied. A change still running then keeps going for up to 120 seconds, and the next change waits for it. |
-| `LOOM_MCP_LOG` | `WARNING` | Log level. Logs go to stderr, never stdout. |
+| `LOOM_MCP_TIMEOUT` | `10` | Above 0, at most 3600. Seconds to wait for each read, and for each change before the tool answers that the change may still be applied. A change still running then keeps going for up to 120 seconds, and the next change waits for it. |
+| `LOOM_MCP_LOG` | `WARNING` | Log level: `DEBUG`, `INFO`, `WARNING`, `ERROR` or `CRITICAL`. Logs go to stderr, never stdout. |
+
+A value the server cannot use stops it at start with exit code 2 and one line on stderr
+that names the setting.
 
 The HTTP client ignores proxy settings from the environment and does not follow
 redirects, so calendar data cannot be routed off the machine.

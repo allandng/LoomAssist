@@ -492,6 +492,26 @@ class TestProcess:
             assert json.loads(lines.get()).get("jsonrpc") == "2.0"
         assert any("tool list_calendars failed" in line for line in stderr)
 
+    @pytest.mark.parametrize("setting, value", [
+        ("LOOM_MCP_LOG", "verbose"), ("LOOM_MCP_LOG", ""), ("LOOM_MCP_TIMEOUT", "nan"),
+        ("LOOM_MCP_TIMEOUT", "-1"), ("LOOM_MCP_TIMEOUT", "0"), ("LOOM_MCP_TIMEOUT", "inf"),
+        ("LOOM_MCP_TIMEOUT", "1e300"), ("LOOM_MCP_TIMEOUT", "ten"),
+    ])
+    def test_refuses_a_setting_it_cannot_use_in_one_line(self, setting, value):
+        """Before the fix a bad log level printed a traceback, and nan, -1 and inf were taken as timeouts."""
+        finished = subprocess.run([sys.executable, "-m", "loom_mcp"], cwd=SERVER_DIR,
+                                  env=os.environ | {"LOOM_API_URL": "http://127.0.0.1:9", setting: value},
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+        assert finished.returncode == 2 and finished.stdout == ""
+        assert len(finished.stderr.strip().splitlines()) == 1 and setting in finished.stderr, finished.stderr
+
+    @pytest.mark.parametrize("setting, value", [("LOOM_MCP_LOG", "info"), ("LOOM_MCP_TIMEOUT", "2.5")])
+    def test_takes_a_setting_it_can_use(self, setting, value):
+        finished = subprocess.run([sys.executable, "-m", "loom_mcp"], cwd=SERVER_DIR,
+                                  env=os.environ | {"LOOM_API_URL": "http://127.0.0.1:9", setting: value},
+                                  stdin=subprocess.DEVNULL, capture_output=True, text=True, timeout=30)
+        assert finished.returncode == 0, finished.stderr
+
     @pytest.mark.parametrize("url", ["http://192.168.1.5:8000", "http://localhost.evil.com:8000",
                                      "http://example.com", "ftp://127.0.0.1"])
     def test_refuses_an_api_url_off_loopback(self, url):

@@ -3,8 +3,10 @@
 Settings come from the environment:
   LOOM_API_URL      LoomAssist's API, loopback only. Default http://127.0.0.1:8000.
   LOOM_MCP_TIMEOUT  Seconds to wait for each read, and for each change before the tool
-                    says it may still be applied. Default 10.
-  LOOM_MCP_LOG      Log level on stderr. Default WARNING.
+                    says it may still be applied. Above 0, at most 3600. Default 10.
+  LOOM_MCP_LOG      Log level on stderr: DEBUG, INFO, WARNING, ERROR or CRITICAL. Default WARNING.
+
+A setting it cannot use stops it at start with exit code 2 and one line on stderr.
 
 stdout carries protocol messages only; logs go to stderr. The server starts even
 when LoomAssist is not running, and each tool says so until it is.
@@ -13,6 +15,7 @@ when LoomAssist is not running, and each tool says so until it is.
 from __future__ import annotations
 
 import logging
+import math
 import os
 import sys
 
@@ -25,18 +28,37 @@ from loom_mcp.server import build_server
 
 DEFAULT_URL = "http://127.0.0.1:8000"
 EXIT_CONFIG = 2
+LOG_LEVELS = ("DEBUG", "INFO", "WARNING", "ERROR", "CRITICAL")
+LONGEST_TIMEOUT = 3600.0
+
+
+def _log_level(text: str) -> str:
+    if text.strip().upper() not in LOG_LEVELS:
+        raise ValueError(f"LOOM_MCP_LOG must be one of {', '.join(LOG_LEVELS)}. Got {text!r}.")
+    return text.strip().upper()
+
+
+def _timeout(text: str) -> float:
+    try:
+        seconds = float(text)
+    except ValueError:
+        seconds = math.nan
+    if not 0 < seconds <= LONGEST_TIMEOUT:  # also refuses nan
+        raise ValueError(f"LOOM_MCP_TIMEOUT must be a number of seconds above 0 and at most "
+                         f"{LONGEST_TIMEOUT:g}. Got {text!r}.")
+    return seconds
 
 
 def main() -> int:
-    logging.basicConfig(stream=sys.stderr, level=os.environ.get("LOOM_MCP_LOG", "WARNING").upper(),
-                        format="loom-mcp %(levelname)s %(name)s: %(message)s")
     try:
-        timeout = float(os.environ.get("LOOM_MCP_TIMEOUT", "10"))
+        level = _log_level(os.environ.get("LOOM_MCP_LOG", "WARNING"))
+        timeout = _timeout(os.environ.get("LOOM_MCP_TIMEOUT", "10"))
         api_url = loopback_url(os.environ.get("LOOM_API_URL", DEFAULT_URL))
         backend = HttpBackend(api_url, timeout=timeout)
     except ValueError as problem:
         print(f"loom-mcp: {problem}", file=sys.stderr)
         return EXIT_CONFIG
+    logging.basicConfig(stream=sys.stderr, level=level, format="loom-mcp %(levelname)s %(name)s: %(message)s")
     server = build_server(backend, write_lock=ProcessLock(lock_path(api_url)), write_wait=timeout)
 
     async def serve() -> None:
