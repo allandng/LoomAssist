@@ -119,6 +119,17 @@ def day(value: str, field: str) -> date:
     return date.fromisoformat(value.strip()[:10])
 
 
+def all_day_date(value: str, field: str, advice: str) -> date:
+    """The day `value` names, for an all-day event. A clock time other than midnight is refused: the event has
+    no time of day, and dropping the time unseen would hide that nothing moved."""
+    when = day(value, field)
+    clock = re.split(r"[Z+-]", value.strip()[11:])[0]
+    if clock.strip("0:."):
+        raise TimeInputError(f"{field} must be a date for an all-day event, such as {when}. Got {value!r}, which "
+                             f"has a time of day. {advice}")
+    return when
+
+
 def all_day_bounds(first: date, last: date) -> tuple[datetime, datetime]:
     """All-day events run from T00:00:00 on the first day to T23:59:59 on the last, as the editor stores them."""
     return datetime.combine(first, time()), datetime.combine(last, time(23, 59, 59))

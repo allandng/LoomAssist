@@ -302,6 +302,45 @@ class TestCreateEvent:
         assert result.structured_content["event"]["title"] == sneaky
 
 
+class TestAllDayTimes:
+    """Before the fix clock times on an all-day event answered "Changed: start, end" and changed nothing."""
+
+    @pytest.fixture
+    def trip(self, store):
+        return store.add_event("12", "Trip", "2027-05-04T00:00:00", "2027-05-04T23:59:59", all_day=True)
+
+    async def test_clock_times_on_an_all_day_event_are_refused(self, client, store, trip):
+        message = await err(client, "update_event", {"event_id": "12", "start": "2027-05-04T09:00:00",
+                                                     "end": "2027-05-04T10:00:00"})
+        assert message.startswith("start ") and "all-day" in message and "2027-05-04" in message
+        assert store.events["12"] == trip
+
+    async def test_a_new_date_moves_it(self, client, store, trip):
+        result = await ok(client, "update_event", {"event_id": "12", "start": "2027-05-05"})
+        assert result["status"] == "updated" and result["summary"].endswith("Changed: start, end.")
+        assert store.events["12"].start == datetime(2027, 5, 5)
+
+    async def test_create_refuses_a_clock_time_with_all_day(self, client, store):
+        before = dict(store.events)
+        message = await err(client, "create_event", {"title": "Trip", "start": "2027-04-10T09:00:00",
+                                                     "end": "2027-04-10T17:00:00", "calendar_id": "1", "all_day": True})
+        assert message.startswith("start ") and "all_day" in message and store.events == before
+
+
+class TestChangedFields:
+    async def test_only_fields_whose_value_changed_are_listed(self, client, store):
+        result = await ok(client, "update_event", {"event_id": "3", "title": "Dentist (cleaning)",
+                                                   "location": "Main St"})
+        assert result["summary"].endswith("Changed: title.")
+
+    async def test_values_that_already_match_change_nothing(self, client, store, monkeypatch):
+        writes = []
+        monkeypatch.setattr(store, "replace_event", lambda event: writes.append(event))
+        result = await ok(client, "update_event", {"event_id": "3", "title": "Dentist",
+                                                   "start": "2026-12-10T14:00:00"})
+        assert result["status"] == "unchanged" and "Nothing was changed" in result["summary"] and writes == []
+
+
 class TestUpdateEvent:
     async def test_move_keeps_the_duration(self, client, store):
         result = await ok(client, "update_event", {"event_id": "3", "start": "2026-12-10T16:00:00"})

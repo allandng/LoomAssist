@@ -176,7 +176,9 @@ def _and(items: list[str]) -> str:
 
 def _event_times(start_text: str, end_text: str, all_day: bool) -> tuple[datetime, datetime]:
     if all_day:
-        first, last = timeutil.day(start_text, "start"), timeutil.day(end_text, "end")
+        advice = "Leave all_day out for a timed event."
+        first = timeutil.all_day_date(start_text, "start", advice)
+        last = timeutil.all_day_date(end_text, "end", advice)
         if last < first:
             raise ToolFailure(f"end must be on or after start. Got start={start_text}, end={end_text}. "
                               f"Example: start=2026-12-24, end=2026-12-26.")
@@ -369,19 +371,25 @@ def update_event(d: Deps, a: UpdateEventArgs) -> Outcome:
     for key in ("start", "end"):
         if key in given:
             if event.all_day:
-                first, last = timeutil.all_day_bounds(timeutil.day(given[key], key), timeutil.day(given[key], key))
+                when = timeutil.all_day_date(given[key], key, f"Event {event.id} is an all-day event; to give it a "
+                                                              f"time of day, change it in the LoomAssist app.")
+                first, last = timeutil.all_day_bounds(when, when)
                 changes[key] = first if key == "start" else last
             else:
                 changes[key] = timeutil.timed(given[key], key)
     updated = ops.merge_update(event, changes)
     stored = _stored(d)
+    changed = [name for name in EVENT_FIELDS if getattr(updated, name) != getattr(event, name)]
+    if not changed:
+        return _event_write("unchanged", f"Event {event.id} already has these values. Nothing was changed.",
+                            event, stored)
     if (updated.start, updated.end, updated.calendar_id) != (event.start, event.end, event.calendar_id):
         _guard_conflicts(d, stored.events, updated.start, updated.end, updated.calendar_id, event.id,
                          a.allow_conflicts, "Not updated")
     saved = d.backend.replace_event(updated)
     with _after(f"Updated event {saved.id}"):
         return _event_write("updated", f"Updated event {saved.id}: now {_span(saved)} in calendar "
-                                       f"{saved.calendar_id}. Changed: {', '.join(given)}.", saved, stored)
+                                       f"{saved.calendar_id}. Changed: {', '.join(changed)}.", saved, stored)
 
 
 def delete_event(d: Deps, a: DeleteEventArgs) -> Outcome:
@@ -532,8 +540,9 @@ SPECS: tuple[Spec, ...] = (
          "the arguments you pass change, and moving start alone keeps the event's length. On a repeating event the "
          "change applies to every occurrence: start and end are the series' stored start and end, start must stay "
          "on its date, and end must leave each occurrence shorter than 24 hours. A series whose weekdays have their "
-         "own times takes no new start or end. A move runs the same "
-         "conflict check as create_event. The old values are not kept, so it cannot be undone.",
+         "own times takes no new start or end. An all-day event takes dates, not times. A move runs the same "
+         "conflict check as create_event. Changed lists the fields whose value changed; if none would, nothing is "
+         "written and status is unchanged. The old values are not kept, so it cannot be undone.",
          UpdateEventArgs, EventWrite, _write(destructive=True, idempotent=True), update_event,
          lambda s: EventWrite(status="updated", summary=s, event=None, also_in_this_slot=[])),
     Spec("delete_event",

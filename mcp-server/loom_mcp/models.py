@@ -174,8 +174,8 @@ class GetEventArgs(Args):
 
 class CreateEventArgs(Args):
     title: Title = arg("Event title, up to 300 characters.", "Lunch with Sam")
-    start: str = arg("Start, local time. With all_day=true, the first day.", "2026-12-11T13:00:00")
-    end: str = arg("End, local time, after start. With all_day=true, the last day.", "2026-12-11T14:00:00")
+    start: str = arg("Start, local time. With all_day=true, the first day, as a date.", "2026-12-11T13:00:00")
+    end: str = arg("End, local time, after start. With all_day=true, the last day, as a date.", "2026-12-11T14:00:00")
     calendar_id: str = arg("Calendar to add it to. Ids come from list_calendars.", "1", **ID_RULES)
     all_day: bool = arg("True for an all-day event.", False, default=False)
     description: Notes | None = opt("Notes, up to 5000 characters.", "Bring the slides.")
@@ -253,7 +253,7 @@ class EventList(Frozen):
 
 
 class EventWrite(Frozen):
-    status: Literal["created", "already_exists", "updated"]
+    status: Literal["created", "already_exists", "updated", "unchanged"]
     summary: str
     event: Event | None
     """None only when the change was made but could not be read back. The summary says so."""
