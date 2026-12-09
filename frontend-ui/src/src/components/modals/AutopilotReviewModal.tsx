@@ -1,6 +1,7 @@
-import { useState } from 'react';
+import { useId, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { ModalShell, ModalFooter, ModalStack } from './ModalShell';
-import { Button, Checkbox, Badge, EmptyState, Icon, Icons } from '../ui';
+import { Button, Checkbox, Badge, EmptyState, Field, Select, Icon, Icons } from '../ui';
 import { useModal } from '../../contexts/ModalContext';
 import { useUndo } from '../../contexts/UndoContext';
 import { useNotifications } from '../../store/notifications';
@@ -36,6 +37,14 @@ function blockPayload(p: AutopilotProposal, calendarId: number): EventCreate {
   };
 }
 
+const LAST_TIMELINE_KEY = 'loom:autopilot:timeline';
+
+/** The timeline used last time, if it still exists; else the first one. */
+function initialTimeline(timelines: Calendar[]): number {
+  const last = Number(localStorage.getItem(LAST_TIMELINE_KEY));
+  return timelines.some(t => t.id === last) ? last : (timelines[0]?.id ?? 1);
+}
+
 function formatRange(start: string, end: string): string {
   const s = new Date(start);
   const e = new Date(end);
@@ -48,8 +57,9 @@ export function AutopilotReviewModal({ proposals, overflow, timelines, onApplied
   const { addNotification } = useNotifications();
   const [accepted, setAccepted] = useState<Set<number>>(new Set(proposals.map(p => p.task_id)));
   const [applying, setApplying] = useState(false);
-
-  const defaultCalId = timelines[0]?.id ?? 1;
+  const [calendarId, setCalendarId] = useState(() => initialTimeline(timelines));
+  const navigate = useNavigate();
+  const tlId = useId();
 
   function toggle(taskId: number) {
     setAccepted(prev => {
@@ -61,7 +71,8 @@ export function AutopilotReviewModal({ proposals, overflow, timelines, onApplied
 
   async function handleApply() {
     setApplying(true);
-    const toCreate = proposals.filter(p => accepted.has(p.task_id)).map(p => blockPayload(p, defaultCalId));
+    localStorage.setItem(LAST_TIMELINE_KEY, String(calendarId));
+    const toCreate = proposals.filter(p => accepted.has(p.task_id)).map(p => blockPayload(p, calendarId));
     const created: { id: number; payload: EventCreate }[] = [];
     try {
       for (const payload of toCreate) {
@@ -113,6 +124,7 @@ export function AutopilotReviewModal({ proposals, overflow, timelines, onApplied
           icon={Icons.zap}
           title="Nothing to schedule"
           description="Add an estimated duration to tasks on the task board and Autopilot will find time for them."
+          action={{ label: 'Open task board', icon: Icons.tasks, onClick: () => { close(); navigate('/tasks'); } }}
         />
       ) : (
         <div className={styles.body}>
@@ -128,6 +140,14 @@ export function AutopilotReviewModal({ proposals, overflow, timelines, onApplied
               </span>
             </div>
 
+            {timelines.length > 1 && (
+              <Field label="Timeline" htmlFor={tlId} hint="New blocks go on this timeline.">
+                <Select id={tlId} value={calendarId} onChange={e => setCalendarId(Number(e.target.value))}>
+                  {timelines.map(t => <option key={t.id} value={t.id}>{t.name}</option>)}
+                </Select>
+              </Field>
+            )}
+
             <ul className={styles.list} aria-label="Proposed time blocks">
               {proposals.map(p => {
                 const isAccepted = accepted.has(p.task_id);
@@ -139,9 +159,6 @@ export function AutopilotReviewModal({ proposals, overflow, timelines, onApplied
                       <div className={styles.itemWhen}><Icon d={Icons.clock} size={11} /> {formatRange(p.start, p.end)}</div>
                       <div className={styles.itemWhy}>{p.rationale}</div>
                     </div>
-                    <Button size="sm" variant={isAccepted ? 'subtle' : 'secondary'} onClick={() => toggle(p.task_id)}>
-                      {isAccepted ? 'Skip' : 'Accept'}
-                    </Button>
                   </li>
                 );
               })}

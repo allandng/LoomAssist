@@ -94,7 +94,7 @@ export function WeeklyReviewModal({ summary: initialSummary, weekStart }: Weekly
           <p className={styles.empty}>No summary yet — generate one for this week.</p>
         )}
       </article>
-      <ModalFooter left={<Button variant="ghost" icon={Icons.refresh} onClick={() => { void handleRegenerate(); }} loading={loading}>Generate again</Button>}>
+      <ModalFooter left={<Button variant="ghost" icon={Icons.refresh} onClick={() => { void handleRegenerate(); }} loading={loading}>{summary.trim() ? 'Generate again' : 'Generate'}</Button>}>
         <Button variant="primary" onClick={close}>Done</Button>
       </ModalFooter>
     </ModalShell>
