@@ -123,7 +123,7 @@
 .detailSkeleton { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-6) var(--space-7); max-width: 760px; }
 .detailBadges { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .detailScore { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-muted); }
-.detailTitle { margin: 0; font-size: var(--text-2xl); font-weight: 650; letter-spacing: -0.015em; color: var(--text-main); line-height: var(--leading-tight); }
+.detailTitle { margin: 0; font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.015em; color: var(--text-main); line-height: var(--leading-tight); }
 .detailMeta { margin: 0; font-size: var(--text-md); color: var(--text-muted); }
 
 .compare { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-4); margin-top: var(--space-2); }

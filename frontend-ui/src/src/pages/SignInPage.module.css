@@ -24,7 +24,7 @@
 .brandName { font-size: var(--text-md); font-weight: 600; color: var(--text-main); letter-spacing: -0.01em; }
 
 .intro { display: flex; flex-direction: column; gap: var(--space-2); }
-.heading { margin: 0; font-size: var(--text-2xl); font-weight: 650; letter-spacing: -0.015em; line-height: var(--leading-tight); color: var(--text-main); }
+.heading { margin: 0; font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.015em; line-height: var(--leading-tight); color: var(--text-main); }
 .lede { margin: 0; font-size: var(--text-base); color: var(--text-muted); line-height: var(--leading-body); }
 
 .providers { display: flex; flex-direction: column; gap: var(--space-3); }

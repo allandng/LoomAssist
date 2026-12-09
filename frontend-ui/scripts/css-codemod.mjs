@@ -24,6 +24,11 @@ const CODEMODS = {
       [/--space-row(?![\w-])/g, '--row-h'],
     ],
   },
+  'weight-650': {
+    about: 'font-weight 650 to 600: no bundled face draws 650, so the browser picked the next heavier weight',
+    extensions: ['.css'],
+    rewrites: [[/(font-weight\s*:\s*)650(?!\d)/g, '$1600']],
+  },
 };
 
 function walk(dir) {

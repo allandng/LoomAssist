@@ -154,7 +154,7 @@
   .gradeGrid { grid-template-columns: 1fr; }
 }
 .ringBody { display: flex; flex-direction: column; align-items: center; gap: var(--space-3); }
-.ringValue { font-size: var(--text-2xl); font-weight: 650; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+.ringValue { font-size: var(--text-2xl); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; line-height: 1; }
 .ringSub { font-size: var(--text-xs); color: var(--text-muted); margin-top: var(--space-1); }
 .breakdown { display: flex; flex-direction: column; gap: var(--space-4); }
 .breakRow { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -170,7 +170,7 @@
 .slider:focus-visible { outline: var(--focus-ring); outline-offset: 4px; border-radius: var(--radius-full); }
 .projResult { display: flex; align-items: baseline; gap: var(--space-3); }
 .projLabel { font-size: var(--text-sm); color: var(--text-muted); }
-.projValue { font-size: var(--text-xl); font-weight: 650; letter-spacing: -0.01em; }
+.projValue { font-size: var(--text-xl); font-weight: 600; letter-spacing: -0.01em; }
 
 /* ── Syllabus ────────────────────────────────────────────────────────────── */
 .rows { padding-top: var(--space-2); padding-bottom: var(--space-2); }

@@ -43,7 +43,7 @@
 .heading {
   margin: 0;
   font-size: var(--text-2xl);
-  font-weight: 650;
+  font-weight: 600;
   letter-spacing: -0.015em;
   line-height: var(--leading-tight);
   color: var(--text-main);

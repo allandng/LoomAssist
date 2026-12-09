@@ -47,14 +47,6 @@
   --error:    #F48480;
   --info:     #86B4EA;
 
-  /* ── Timeline swatches (keep in sync with lib/colors.ts) ─────────────── */
-  --tl-school:   #6366F1;
-  --tl-work:     #10B981;
-  --tl-personal: #F59E0B;
-  --tl-health:   #EC4899;
-  --tl-family:   #06B6D4;
-  --tl-errands:  #8B5CF6;
-
   /* ── Typography ──────────────────────────────────────────────────────── */
   --font-sans:    'Reddit Sans', 'Segoe UI', -apple-system, BlinkMacSystemFont, system-ui, sans-serif;
   --font-display: 'Newsreader', 'Iowan Old Style', 'Palatino Linotype', Palatino, Georgia, serif;   /* date title, page titles, big figures */

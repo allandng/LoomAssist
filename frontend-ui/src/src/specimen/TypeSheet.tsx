@@ -13,14 +13,14 @@ const STEP_SET: Record<string, { weight: number; leading: string }> = {
   '--text-md': { weight: 600, leading: '--leading-body' },
   '--text-lg': { weight: 600, leading: '--leading-snug' },
   '--text-xl': { weight: 600, leading: '--leading-tight' },
-  '--text-2xl': { weight: 650, leading: '--leading-tight' },
+  '--text-2xl': { weight: 600, leading: '--leading-tight' },
   '--text-3xl': { weight: 700, leading: '--leading-tight' },
   '--text-display': { weight: 600, leading: '--leading-tight' },
 };
 const BODY_SET = { weight: 400, leading: '--leading-body' };
 
 /** Every font-weight value the CSS modules use. */
-const WEIGHTS = [400, 500, 600, 650, 700];
+const WEIGHTS = [400, 500, 600, 700];
 
 /** Short enough to show whole at the largest step in the scale column. */
 const SAMPLE = 'Thursday, 10:30 AM';
