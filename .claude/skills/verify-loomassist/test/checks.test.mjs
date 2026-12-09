@@ -217,6 +217,34 @@ ca1Api(afterOne, [series('2026-12-07T11:00', { skipped_dates: '2026-12-09' }), c
 ca1Api(afterOne, [series('2026-12-07T10:00', { skipped_dates: '2026-12-09' })], true);
 ca1Api(afterOne, [series('2026-12-07T10:00', { skipped_dates: '2026-12-09' }), copy('2026-12-09T11:00', { calendar_id: 2 })], true);
 
+// ---- The calendar dock's warnings: closed with their buttons before the grid is used, and a
+// report-only check that says whether they covered the grid's centre.
+const REPORT_LABEL = 'report only, never fails: whether warnings cover the grid centre on first load (read the detail)';
+const DISMISS_LABEL = 'close the warnings in the calendar dock with their close buttons, as a user would, before using the grid';
+const [reportStep, dismissStep] = fromPlan('screens', 'calendar-quick-create', REPORT_LABEL, DISMISS_LABEL);
+for (const [file, name] of [['screens', 'calendar-select'], ['screens', 'calendar-peek'], ['screens', 'calendar-quick-create'], ['screens', 'calendar-no-timelines'],
+  ['screens', 'sheet-event-existing'], ['screens', 'sheet-event-delete-fails'], ['flows', 'flow-create-edit-delete-event'], ['flows', 'flow-drag-event'],
+  ['flows', 'flow-undo-redo'], ['flows', 'flow-recurring-drag']]) {
+  const steps = plans[file].cases.find((x) => x.name === name).steps;
+  const at = steps.findIndex((x) => x.label === DISMISS_LABEL);
+  const firstGrid = steps.findIndex((x) => ['click', 'dblclick', 'drag'].some((k) => k in x) && x.label !== DISMISS_LABEL);
+  assert.ok(at >= 0 && at < firstGrid, `${file}/${name} closes the dock warnings before its first click or drag`);
+}
+const toast = (title, message, button) => `<div role="status" class="toast"><div>${title}</div><div>${message}</div>
+  <button type="button" aria-label="${button}" onclick="this.closest('.toast').remove()">x</button></div>`;
+const DOCK_CSS = `body { margin: 0 } .fc-view-harness { position: absolute; inset: 0; background: #222 }
+  .dock { position: fixed; left: 50%; top: 50%; transform: translate(-50%, -50%); display: grid; gap: 8px } .toast { width: 420px; padding: 12px; background: #fff }`;
+scenario('dock-warnings', {
+  css: DOCK_CSS,
+  body: `<div class="fc-view-harness"></div><div class="dock">
+    ${toast('Numerical Methods', 'Problem Set 5 due today — no study time blocked.', 'Dismiss procrastination warning')}
+    ${toast('Physics', 'Lab report due tomorrow — no study time blocked.', 'Dismiss procrastination warning')}
+    ${toast('3 exams within 5 days', 'Consider rebalancing study time.', 'Dismiss exam cluster warning')}
+    ${toast('Lecture ended', 'Two lines on what you took away?', 'Dismiss takeaway prompt')}</div>`,
+  steps: [reportStep, dismissStep, { expect: 'hidden', target: { role: 'status' }, label: 'every warning is closed' }, { ...reportStep, label: `${REPORT_LABEL}, after closing` }],
+});
+scenario('dock-empty', { css: DOCK_CSS, body: '<div class="fc-view-harness"></div><div class="dock"></div>', steps: [dismissStep, reportStep] });
+
 // ---------------------------------------------------------------- run
 let server, outDir, report;
 
@@ -257,4 +285,17 @@ describe('repaired checks', () => {
       }
     });
   }
+});
+
+describe('the calendar dock warnings', () => {
+  const detail = (name, label) => report.cases.find((x) => x.name === name).checks.find((k) => k.label === label).detail;
+  it('the report-only check names what covers the grid centre, and passes', () => {
+    assert.match(detail('dock-warnings', REPORT_LABEL), /covered by: Numerical Methods Problem Set 5 due today/);
+  });
+  it('closes every warning with its own button, then the centre is clear', () => {
+    assert.match(detail('dock-warnings', `${REPORT_LABEL}, after closing`), /the grid centre is clear/);
+  });
+  it('is a no-op when there are no warnings', () => {
+    assert.match(detail('dock-empty', REPORT_LABEL), /the grid centre is clear/);
+  });
 });

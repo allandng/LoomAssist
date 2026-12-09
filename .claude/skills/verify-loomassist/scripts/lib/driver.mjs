@@ -409,13 +409,28 @@ async function target(page, loc, timeout) {
 // "through" clicks the element's spot even when another element covers it, the way a user clicks a
 // calendar slot that sits under the day columns. The covering element gets the event.
 async function clickAt(page, loc, { button = 'left', count = 1, through = false }, timeout) {
-  const id = await target(page, loc, timeout);
+  await clickId(page, await target(page, loc, timeout), loc, { button, count, through });
+}
+
+async function clickId(page, id, loc, { button = 'left', count = 1, through = false }) {
   const pt = await page.pointFor(id);
   if (pt.error && !(through && pt.x !== undefined)) throw new Error(`cannot click ${describeLocator(loc)}: ${pt.error}`);
   await page.mouse('mouseMoved', pt.x, pt.y);
   for (let i = 1; i <= count; i++) {
     await page.mouse('mousePressed', pt.x, pt.y, { button, buttons: button === 'left' ? 1 : 2, clickCount: i });
     await page.mouse('mouseReleased', pt.x, pt.y, { button, buttons: 0, clickCount: i });
+  }
+}
+
+// A click with "all" clicks each visible match in turn until none is left, and none at all is fine:
+// the way a user closes however many warnings the day brought. A match still there after 20 clicks fails.
+async function clickEvery(page, loc) {
+  for (let i = 0; ; i++) {
+    const found = await page.findVisible(loc);
+    if (!found.length) return;
+    if (i === 20) throw new Error(`${describeLocator(loc)} still visible after 20 clicks`);
+    await clickId(page, found[0], loc, {});
+    await sleep(150);
   }
 }
 
@@ -432,7 +447,8 @@ async function runAction(page, s, ctx) {
     await sleep(s.settle ?? ctx.plan.settle ?? 300);
     return;
   }
-  if ('click' in s) await clickAt(page, s.click, { button: 'left', count: 1, through: s.through }, t);
+  if ('click' in s && s.all) await clickEvery(page, s.click);
+  else if ('click' in s) await clickAt(page, s.click, { button: 'left', count: 1, through: s.through }, t);
   else if ('dblclick' in s) await clickAt(page, s.dblclick, { button: 'left', count: 2, through: s.through }, t);
   else if ('rightclick' in s) await clickAt(page, s.rightclick, { button: 'right', count: 1 }, t);
   else if ('hover' in s) {
@@ -691,7 +707,7 @@ async function runCase(browser, plan, c, opts) {
         try { await runAction(page, s, ctx); }
         catch (e) {
           entry.status = 'error';
-          entry.error = `step ${i} ${stepKind(s)}: ${e.message}`;
+          entry.error = `step ${i} ${stepKind(s)}${s.label ? ` (${s.label})` : ''}: ${e.message}`;
           entry.uncheckedIds = [...new Set(steps.slice(i + 1).filter((x) => x.expect && stepApplies(x, v)).flatMap((x) => x.ids ?? []))];
           break;
         }

@@ -186,6 +186,7 @@
       "variants": "themes",
       "steps": [
         { "press": "2" },
+        { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "click": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } } },
         { "expect": "visible", "target": { "css": ".fc-event.loom-event-selected" }, "count": 1, "ids": ["CA5"], "label": "one click selects one occurrence, not the series" },
         { "press": "Delete" },
@@ -203,6 +204,7 @@
       "variants": "themes",
       "steps": [
         { "press": "2" },
+        { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "click": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Team Standup" }, "label": "a click pins the quick peek" },
         { "expect": "js", "expr": "(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getAttribute('aria-label') === 'Team Standup'); const t = d && d.querySelector('[class*=time]'); const want = new Date('{{WED}}T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); return !!t && t.textContent.includes(want); })()", "ids": ["CA2"], "label": "the peek shows the clicked occurrence's date, not the series start" },
@@ -222,6 +224,8 @@
       "variants": "themes",
       "steps": [
         { "press": "2" },
+        { "expect": "js", "expr": "(() => { const g = document.querySelector('.fc-view-harness'); if (!g) return 'no calendar grid'; const r = g.getBoundingClientRect(); const x = (Math.max(r.left, 0) + Math.min(r.right, innerWidth)) / 2, y = (Math.max(r.top, 0) + Math.min(r.bottom, innerHeight)) / 2; const el = document.elementFromPoint(x, y); if (!el || g.contains(el)) return 'the grid centre is clear'; const by = el.closest('[role=status], [role=alert], [role=dialog]') || el; return 'the grid centre is covered by: ' + (by.innerText || by.textContent || by.tagName).replace(/\\s+/g, ' ').trim().slice(0, 80); })()", "label": "report only, never fails: whether warnings cover the grid centre on first load (read the detail)" },
+        { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "click": { "css": "td.fc-timegrid-slot-lane[data-time='20:00:00']" }, "through": true },
         { "expect": "visible", "target": { "role": "dialog", "name": "Quick create event" }, "label": "a click on a free slot opens quick create" },
         { "expect": "focusWithin", "target": { "role": "dialog", "name": "Quick create event" }, "label": "the title field has focus" },
@@ -239,6 +243,7 @@
       "routes": [{ "route": "localhost:8000/calendars/?(\\?.*)?$", "json": [] }],
       "steps": [
         { "press": "2" },
+        { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "click": { "css": "td.fc-timegrid-slot-lane[data-time='20:00:00']" }, "through": true },
         { "expect": "visible", "target": { "text": "/Create a timeline first/" }, "ids": ["CA14"], "label": "with no timelines a slot click says what to do" }
       ]
@@ -287,6 +292,7 @@
       "variants": "layout",
       "steps": [
         { "press": "2" },
+        { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "dblclick": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Edit event" }, "label": "a double click opens the occurrence in the editor" },
         { "expect": "js", "expr": "(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => e.getAttribute('aria-label') === 'Edit event'); const s = d && d.querySelector('[class*=subtitle]'); const want = new Date('{{WED}}T00:00').toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' }); return !!s && s.textContent.includes(want); })()", "ids": ["MO21"], "label": "the subtitle shows the occurrence date" },
@@ -309,6 +315,7 @@
       "allow": { "console": ["/./"] },
       "steps": [
         { "press": "2" },
+        { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "dblclick": { "role": "button", "name": "/^Sprint Planning,/", "within": { "css": ".fc-timegrid-col[data-date='{{MON}}']" } } },
         { "expect": "visible", "target": { "role": "dialog", "name": "Edit event" }, "label": "the editor opens" },
         { "click": { "role": "button", "name": "/^Delete/", "within": { "role": "dialog", "name": "Edit event" } } },

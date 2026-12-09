@@ -39,6 +39,7 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 
 ## Gotchas
 
+- case `sheet-event-existing` and case `sheet-event-delete-fails` close the calendar dock's warnings before the double click, as in calendar.md.
 - Escape first blurs a text field. The second Escape reaches the sheet, so checks press it twice.
 - The discard prompt is an alertdialog named "Discard changes?". Every confirm() is an alertdialog under body.
 - Every dialog's accessible name is its title, from ModalShell.

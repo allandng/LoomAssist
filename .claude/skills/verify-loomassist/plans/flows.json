@@ -15,6 +15,7 @@
       "path": "/calendar",
       "steps": [
         { "press": "2" },
+        { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "click": { "css": "td.fc-timegrid-slot-lane[data-time='20:00:00']" }, "through": true },
         { "expect": "visible", "target": { "role": "dialog", "name": "Quick create event" }, "stop": true, "label": "a click on a free Wednesday slot opens quick create" },
         { "type": "Verify flow event", "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "Quick create event" } } },
@@ -46,6 +47,7 @@
       "path": "/calendar",
       "steps": [
         { "press": "2" },
+        { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "click": { "css": "td.fc-timegrid-slot-lane[data-time='18:00:00']" }, "through": true },
         { "type": "Verify drag event", "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "Quick create event" } } },
         { "press": "Enter" },
@@ -66,6 +68,7 @@
       "path": "/calendar",
       "steps": [
         { "press": "2" },
+        { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "click": { "css": "td.fc-timegrid-slot-lane[data-time='21:00:00']" }, "through": true },
         { "type": "Verify undo event", "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "Quick create event" } } },
         { "press": "Enter" },
@@ -225,6 +228,7 @@
       "path": "/calendar",
       "steps": [
         { "press": "2" },
+        { "click": { "role": "button", "name": "/^Dismiss (procrastination warning|exam cluster warning|wellness warning|takeaway prompt)$/" }, "all": true, "label": "close the warnings in the calendar dock with their close buttons, as a user would, before using the grid" },
         { "drag": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } }, "to": { "css": "td.fc-timegrid-slot-lane[data-time='10:00:00']" } },
         { "expect": "visible", "target": { "role": "alertdialog", "name": "Move \"Team Standup\"?" }, "stop": true, "ids": ["CA1"], "label": "dragging one date of the repeating standup asks which dates to move" },
         { "expect": "visible", "target": { "role": "button", "name": "This event", "within": { "role": "alertdialog" } }, "ids": ["CA1"], "label": "the question offers this date only" },
