@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import { act, fireEvent, screen, within } from '@testing-library/react';
-import { makeItem, probe, renderInboxPage, TIMELINES } from './renderInbox';
+import { makeItem, notificationTexts, renderInboxPage, TIMELINES } from './renderInbox';
 
 vi.mock('../../../api', () => ({
   listInbox: vi.fn(),
@@ -51,7 +51,6 @@ describe('proposal source', () => {
   it('does not repeat the fallback rationale when no slot was found', async () => {
     vi.mocked(proposeInboxItem).mockResolvedValue({ proposed_start: null, proposed_duration: null, rationale: 'First available slot', source: 'fallback' });
     await proposeFirst();
-    const toast = probe.notifications.find(n => n.title === 'No slot found');
-    expect(toast?.message).toBe('Nothing is free in the next 7 days.');
+    expect(notificationTexts()).toContain('No slot found | Nothing is free in the next 7 days.');
   });
 });

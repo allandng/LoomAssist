@@ -1,9 +1,7 @@
-import { render } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { render, screen, within } from '@testing-library/react';
 import { InboxPage } from '../../../pages/InboxPage';
 import { InboxPanel } from '../InboxPanel';
-import { ModalProvider, useModal } from '../../../contexts/ModalContext';
-import { NotificationsProvider, useNotifications } from '../../../store/notifications';
+import { InboxProviders } from './InboxProviders';
 import type { Calendar, InboxItem } from '../../../types';
 
 export function makeItem(overrides: Partial<InboxItem> = {}): InboxItem {
@@ -24,35 +22,17 @@ export const TIMELINES: Calendar[] = [
   { id: 2, name: 'Work', description: '', color: '#22C55E' },
 ];
 
-/** Exposes the open modal and the notification list for assertions. */
-export const probe: {
-  modal?: ReturnType<typeof useModal>['modal'];
-  notifications: ReturnType<typeof useNotifications>['notifications'];
-} = { notifications: [] };
-
-function Probe() {
-  probe.modal = useModal().modal;
-  probe.notifications = useNotifications().notifications;
-  return null;
-}
-
-function Providers({ children }: { children: React.ReactNode }) {
-  return (
-    <MemoryRouter>
-      <NotificationsProvider>
-        <ModalProvider>
-          {children}
-          <Probe />
-        </ModalProvider>
-      </NotificationsProvider>
-    </MemoryRouter>
-  );
-}
-
 export function renderInboxPage() {
-  return render(<Providers><InboxPage /></Providers>);
+  return render(<InboxProviders><InboxPage /></InboxProviders>);
 }
 
 export function renderInboxPanel(onClose: () => void = () => {}) {
-  return render(<Providers><InboxPanel onClose={onClose} timelines={TIMELINES} /></Providers>);
+  return render(<InboxProviders><InboxPanel onClose={onClose} timelines={TIMELINES} /></InboxProviders>);
+}
+
+/** Text of every notification, as "title | message". */
+export function notificationTexts(): string[] {
+  return within(screen.getByRole('list', { name: 'Notifications' }))
+    .queryAllByRole('listitem')
+    .map(li => li.firstChild?.textContent ?? '');
 }
