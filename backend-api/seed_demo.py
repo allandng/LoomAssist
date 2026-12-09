@@ -8,8 +8,12 @@ Usage (any Python 3.13+ interpreter; the venv one is recommended):
 Idempotent by default: if the database already holds data (any Calendar row),
 the script exits without touching it. Pass --reset to wipe the demo tables
 and re-insert everything.
+
+The demo week runs Monday to Sunday and is the week that holds today. Set
+LOOM_SEED_TODAY=YYYY-MM-DD to seed the week that holds another day.
 """
 
+import os
 import sys
 
 # Windows consoles default to a legacy code page (cp1252) which cannot encode
@@ -30,6 +34,14 @@ RESET = "--reset" in sys.argv[1:]
 if "-h" in sys.argv[1:] or "--help" in sys.argv[1:]:
     print(__doc__)
     sys.exit(0)
+
+_seed_day = os.environ.get("LOOM_SEED_TODAY", "").strip()
+try:
+    TODAY = date.fromisoformat(_seed_day) if _seed_day else date.today()
+except ValueError:
+    sys.exit(f"LOOM_SEED_TODAY must be YYYY-MM-DD, got {_seed_day!r}")
+MONDAY   = TODAY - timedelta(days=TODAY.weekday())
+SATURDAY = MONDAY + timedelta(days=5)
 
 run_migrations()
 SQLModel.metadata.create_all(engine)
@@ -54,15 +66,14 @@ for model in [
 db.commit()
 
 # ── helpers ──────────────────────────────────────────────────────────────────
-TODAY   = date(2026, 4, 25)          # Saturday
-MONDAY  = TODAY - timedelta(days=5)  # Mon Apr 20
-NOW     = datetime.now().isoformat()
+NOW = datetime.now().isoformat()
 
 def dt(d: date, h: int, m: int = 0) -> str:
     return datetime(d.year, d.month, d.day, h, m).isoformat()
 
 def day(offset: int) -> date:
-    return TODAY + timedelta(days=offset)
+    """Days from the demo week's Saturday: day(-5) is its Monday."""
+    return SATURDAY + timedelta(days=offset)
 
 # ── Calendars ────────────────────────────────────────────────────────────────
 work    = models.Calendar(name="Work",     color="#6366f1", description="Professional commitments")
@@ -81,12 +92,12 @@ print(f"Calendars: Work={W}, Personal={P}, School={S}, Fitness={F}")
 # ── Events ───────────────────────────────────────────────────────────────────
 events_data = [
 
-    # ── This past week (Mon Apr 20 – Fri Apr 24) ──────────────────────────
+    # ── The demo week, Monday to Friday ───────────────────────────────────
 
     # Recurring standup Mon-Fri (stored as single recurring row)
     dict(title="Team Standup", start_time=dt(MONDAY, 9), end_time=dt(MONDAY, 9, 30),
          calendar_id=W, is_recurring=True, recurrence_days="1,2,3,4,5",
-         recurrence_end="2026-12-31", description="Daily sync with engineering team",
+         recurrence_end=str(MONDAY + timedelta(weeks=26)), description="Daily sync with engineering team",
          reminder_minutes=5, reminder_source="user"),
 
     # Mon
@@ -140,13 +151,13 @@ events_data = [
     dict(title="Retrospective", start_time=dt(day(-1), 15), end_time=dt(day(-1), 16),
          calendar_id=W, description="Sprint 8 retro — what went well, what didn't"),
 
-    # ── Today (Sat Apr 25) ─────────────────────────────────────────────────
+    # ── Saturday ───────────────────────────────────────────────────────────
 
-    dict(title="Morning Yoga", start_time=dt(TODAY, 8), end_time=dt(TODAY, 9),
+    dict(title="Morning Yoga", start_time=dt(SATURDAY, 8), end_time=dt(SATURDAY, 9),
          calendar_id=F, description="Vinyasa flow — YouTube channel: Yoga with Adriene",
          reminder_minutes=10, reminder_source="user"),
 
-    dict(title="Grocery Shopping", start_time=dt(TODAY, 11), end_time=dt(TODAY, 12),
+    dict(title="Grocery Shopping", start_time=dt(SATURDAY, 11), end_time=dt(SATURDAY, 12),
          calendar_id=P, description="Weekly shop — don't forget the list!",
          location="Whole Foods, 5th Ave", travel_time_minutes=8,
          checklist=json.dumps([
@@ -156,10 +167,10 @@ events_data = [
              {"text": "Chicken breast", "done": False},
          ])),
 
-    dict(title="Deep Work Block", start_time=dt(TODAY, 14), end_time=dt(TODAY, 17),
+    dict(title="Deep Work Block", start_time=dt(SATURDAY, 14), end_time=dt(SATURDAY, 17),
          calendar_id=W, description="Focus time — MATH 401 problem set due Monday"),
 
-    # ── Next week (Mon Apr 27 – Fri May 1) ────────────────────────────────
+    # ── The week after ─────────────────────────────────────────────────────
 
     dict(title="Sprint 9 Kickoff", start_time=dt(day(2), 10), end_time=dt(day(2), 11),
          calendar_id=W, description="Begin Q2 sprint 9 — auth service migration",
@@ -310,9 +321,9 @@ journal_data = [
          transcript="Sprint demo went really well. Stakeholders were genuinely impressed with the drag-and-drop scheduling feature. Retrospective was healthy — the team is communicating better than ever. Celebrated with the team after.",
          created_at=dt(day(-1), 20)),
 
-    dict(date=str(TODAY), mood="great",
+    dict(date=str(SATURDAY), mood="great",
          transcript="Slow Saturday. Morning yoga actually stuck this time — twenty minutes in and I didn't want to stop. Got groceries done early. Spent the afternoon on the MATH problem set. Feels good to be ahead for once.",
-         created_at=dt(TODAY, 18)),
+         created_at=dt(SATURDAY, 18)),
 ]
 
 for jd in journal_data:
@@ -324,10 +335,10 @@ print(f"Journal entries: {len(journal_data)} inserted")
 # ── Inbox Items ──────────────────────────────────────────────────────────────
 inbox_data = [
     dict(text="Schedule dentist appointment for next month",
-         created_at=dt(TODAY, 9), archived=False),
+         created_at=dt(SATURDAY, 9), archived=False),
 
     dict(text="Look into travel insurance for NYC trip",
-         created_at=dt(TODAY, 10, 30), archived=False),
+         created_at=dt(SATURDAY, 10, 30), archived=False),
 
     dict(text="Send thank-you email to sprint demo attendees",
          created_at=dt(day(-1), 17), archived=False),
