@@ -33,11 +33,11 @@
 }
 .brand:hover { background: var(--bg-hover); }
 .brand:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
-.collapsed .brand { width: 40px; justify-content: center; padding: 0; }
+.collapsed .brand { width: var(--control-h-lg); justify-content: center; padding: 0; }
 
 .logo {
-  width: 24px;
-  height: 24px;
+  width: var(--space-6);
+  height: var(--space-6);
   border-radius: var(--radius-sm);
   object-fit: contain;
   display: block;
@@ -80,7 +80,7 @@
 .searchKbd { display: inline-flex; }
 
 .railBtn,
-.railPrimary { width: 40px; }
+.railPrimary { width: var(--control-h-lg); }
 .railPrimary { padding: 0; }
 
 /* ── Groups ──────────────────────────────────────────────────────────────── */
@@ -98,7 +98,7 @@
 .collapsed .groups { gap: var(--space-4); align-items: center; width: 100%; }
 
 .group { display: flex; flex-direction: column; gap: var(--space-1); }
-.collapsed .group { align-items: center; padding-top: var(--space-3); border-top: 1px solid var(--border); width: 40px; }
+.collapsed .group { align-items: center; padding-top: var(--space-3); border-top: 1px solid var(--border); width: var(--control-h-lg); }
 .collapsed .group:first-child { border-top: none; padding-top: 0; }
 
 .groupLabel {
@@ -143,7 +143,7 @@
 .itemKbd { display: inline-flex; margin-left: auto; opacity: 0; transition: opacity var(--motion-fast) var(--ease-standard); }
 .item:hover .itemKbd,
 .item:focus-visible .itemKbd { opacity: 1; }
-.collapsed .item { width: 40px; height: 36px; padding: 0; justify-content: center; }
+.collapsed .item { width: var(--control-h-lg); height: var(--control-h-md); padding: 0; justify-content: center; }
 
 /* The current page is a neutral pill: fill and ink, no hue. */
 .itemActive,
@@ -196,7 +196,7 @@
   border-top: 1px solid var(--border);
   flex-shrink: 0;
 }
-.collapsed .bottom { align-items: center; width: 40px; }
+.collapsed .bottom { align-items: center; width: var(--control-h-lg); }
 
 .footer { display: flex; flex-direction: column; }
 
