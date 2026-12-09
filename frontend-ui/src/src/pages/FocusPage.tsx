@@ -5,11 +5,12 @@ import { KanbanBoard } from '../components/focus/KanbanBoard';
 import { ListView } from '../components/focus/ListView';
 import { PomodoroPanel } from '../components/focus/PomodoroPanel';
 import { ContextSidebar } from '../components/sidebar/ContextSidebar';
-import { Page, Toolbar, ToolbarSpacer, Button, Segmented, Badge, Skeleton, Icons } from '../components/ui';
+import { Page, Toolbar, ToolbarSpacer, Button, Segmented, Badge, EmptyState, Input, Skeleton, Icons } from '../components/ui';
 import { useShortcuts } from '../hooks/useShortcuts';
 import { listTasks, listCalendars, listEvents } from '../api';
 import type { Task, Calendar, Event } from '../types';
 import { useActiveTaskId, setActiveTaskId, useFocusVersion, doneTodayCount } from '../components/focus/focusStore';
+import { matchesSearch, taskEvent } from '../components/tasks/taskUtils';
 
 type FocusViewMode = 'kanban' | 'list';
 
@@ -69,6 +70,7 @@ export function FocusPage() {
   const boardWidth = useWidth(boardAreaRef);
   const viewMode: FocusViewMode = viewChoice ?? (boardWidth == null || boardWidth >= BOARD_MIN_WIDTH ? 'kanban' : 'list');
   const [onlyIncomplete, setOnlyIncomplete] = useState(false);
+  const [query, setQuery] = useState('');
   const activeTaskId = useActiveTaskId();
   const focusVersion = useFocusVersion();
 
@@ -124,9 +126,11 @@ export function FocusPage() {
   }, []);
 
   const filteredTasks = useMemo(
-    () => (onlyIncomplete ? tasks.filter(t => !t.is_complete) : tasks),
-    [tasks, onlyIncomplete],
+    () => tasks.filter(t => (!onlyIncomplete || !t.is_complete) && matchesSearch(t, taskEvent(t, events), query)),
+    [tasks, events, onlyIncomplete, query],
   );
+  // Tasks exist but the filters hide all of them: say why instead of showing empty columns.
+  const filteredEmpty = tasks.length > 0 && filteredTasks.length === 0;
 
   const doneToday = useMemo(() => doneTodayCount(tasks), [tasks, focusVersion]); // eslint-disable-line react-hooks/exhaustive-deps -- store read keyed on its version
 
@@ -172,6 +176,16 @@ export function FocusPage() {
               { value: 'list',   label: 'List',  icon: Icons.list },
             ]}
           />
+          <div className={styles.search}>
+            <Input
+              size="sm"
+              icon={Icons.search}
+              placeholder="Search tasks"
+              aria-label="Search tasks"
+              value={query}
+              onChange={e => setQuery(e.target.value)}
+            />
+          </div>
           {!loading && !error && (
             <span className={styles.meta}>
               {filteredTasks.length} {filteredTasks.length === 1 ? 'task' : 'tasks'} · {doneToday} done today
@@ -207,6 +221,24 @@ export function FocusPage() {
                   </div>
                 ))}
               </div>
+            ) : filteredEmpty ? (
+              query.trim() ? (
+                <EmptyState
+                  icon={Icons.search}
+                  title="No tasks match"
+                  description={`Nothing matches "${query.trim()}".`}
+                  action={{ label: 'Clear search', onClick: () => setQuery('') }}
+                  actionVariant="secondary"
+                />
+              ) : (
+                <EmptyState
+                  icon={Icons.check}
+                  title="Everything here is done"
+                  description="Only incomplete is on and every task is finished."
+                  action={{ label: 'Show finished tasks', onClick: () => setOnlyIncomplete(false) }}
+                  actionVariant="secondary"
+                />
+              )
             ) : viewMode === 'kanban' ? (
               <KanbanBoard {...boardProps} />
             ) : (

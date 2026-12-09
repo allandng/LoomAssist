@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, act, waitFor } from '@testing-library/react';
+import { render, screen, act, waitFor, fireEvent } from '@testing-library/react';
 
 vi.mock('../../../api', () => ({
   listTasks: vi.fn(),
@@ -87,5 +87,43 @@ describe('FocusPage layout', () => {
     localStorage.setItem('loom:panel:focus', '0');
     await renderLoaded();
     expect(screen.getByRole('button', { name: 'Collapse panel' })).toBeInTheDocument();
+  });
+});
+
+describe('FocusPage filters', () => {
+  beforeEach(() => {
+    localStorage.clear();
+    observers.length = 0;
+    vi.stubGlobal('ResizeObserver', FakeResizeObserver);
+    window.innerWidth = 1600;
+  });
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    vi.clearAllMocks();
+  });
+
+  it('explains an empty board when every task is hidden as finished', async () => {
+    await renderLoaded([task({ id: 1, is_complete: true, status: 'done' })]);
+    fireEvent.click(screen.getByLabelText('Only incomplete'));
+    expect(screen.getByText('Everything here is done')).toBeInTheDocument();
+    expect(screen.queryByText('Write the report')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Show finished tasks' }));
+    expect(screen.getByText('Write the report')).toBeInTheDocument();
+  });
+
+  it('searches tasks and offers to clear a search that matches nothing', async () => {
+    await renderLoaded([task({ id: 1 }), task({ id: 2, note: 'Buy groceries' })]);
+    const search = screen.getByRole('textbox', { name: 'Search tasks' });
+
+    fireEvent.change(search, { target: { value: 'report' } });
+    expect(screen.getByText('Write the report')).toBeInTheDocument();
+    expect(screen.queryByText('Buy groceries')).not.toBeInTheDocument();
+
+    fireEvent.change(search, { target: { value: 'zzz' } });
+    expect(screen.getByText('No tasks match')).toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'Clear search' }));
+    expect(search).toHaveValue('');
+    expect(screen.getByText('Buy groceries')).toBeInTheDocument();
   });
 });
