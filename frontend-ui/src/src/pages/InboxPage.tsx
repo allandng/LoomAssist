@@ -151,6 +151,9 @@ export function InboxPage() {
                 onOpenEvent={actions.openEvent}
                 onArchive={actions.archive}
                 onRestore={actions.restore}
+                target={actions.target}
+                timelines={timelines}
+                onTargetChange={actions.setTarget}
               />
             ))}
           </ul>

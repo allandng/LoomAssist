@@ -42,6 +42,28 @@
 }
 .captured { white-space: nowrap; }
 
+/* The timeline Schedule writes to; opens a menu to change it. */
+.target {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  cursor: pointer;
+  transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
+}
+.target:hover { background: var(--bg-hover); border-color: var(--border-strong); color: var(--text-main); }
+.target:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
+.targetStatic { display: inline-flex; align-items: center; gap: var(--space-2); min-width: 0; max-width: 100%; }
+.targetName { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.targetOption { display: inline-flex; align-items: center; gap: var(--space-2); }
+
 .rationale {
   margin: 0;
   font-size: var(--text-sm);

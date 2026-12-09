@@ -2,6 +2,7 @@ import { useModal } from '../../contexts/ModalContext';
 import { useNotifications } from '../../store/notifications';
 import type { Calendar, InboxItem } from '../../types';
 import { effectiveProposal, findScheduledEvent, type useInbox } from './useInbox';
+import { useInboxTimeline } from './inboxTimeline';
 
 interface Options {
   timelines: Calendar[];
@@ -16,6 +17,7 @@ interface Options {
 export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines, beforeOpenEditor }: Options) {
   const { openEventEditor } = useModal();
   const { addNotification } = useNotifications();
+  const { target, setTarget } = useInboxTimeline(timelines);
 
   async function propose(item: InboxItem) {
     try {
@@ -31,14 +33,13 @@ export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines,
   }
 
   async function schedule(item: InboxItem) {
-    const calId = timelines[0]?.id;
-    if (calId == null) {
+    if (!target) {
       addNotification({ type: 'warning', title: 'No timeline yet', message: 'Create a timeline before scheduling inbox items.', autoRemoveMs: 6000 });
       return;
     }
     try {
-      await inbox.schedule(item, calId);
-      addNotification({ type: 'success', title: 'Scheduled', message: item.text, autoRemoveMs: 4000 });
+      await inbox.schedule(item, target.id);
+      addNotification({ type: 'success', title: `Scheduled on ${target.name}`, message: item.text, autoRemoveMs: 4000 });
     } catch {
       addNotification({ type: 'error', title: 'Could not schedule', message: 'The event was not created.', autoRemoveMs: 6000 });
     }
@@ -49,7 +50,7 @@ export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines,
     if (!p.start) return;
     const end = new Date(new Date(p.start).getTime() + p.duration * 60_000).toISOString();
     beforeOpenEditor?.();
-    openEventEditor(null, undefined, undefined, p.start, end, { title: item.text });
+    openEventEditor(null, undefined, undefined, p.start, end, { title: item.text, calendarId: target?.id });
   }
 
   async function openEvent(item: InboxItem) {
@@ -79,5 +80,5 @@ export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines,
     }
   }
 
-  return { propose, schedule, adjust, openEvent, archive, restore };
+  return { propose, schedule, adjust, openEvent, archive, restore, target, setTarget };
 }

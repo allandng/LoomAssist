@@ -148,6 +148,9 @@ export function InboxPanel({ onClose, timelines }: Props) {
                   onEdit={actions.adjust}
                   onOpenEvent={actions.openEvent}
                   onArchive={actions.archive}
+                  target={actions.target}
+                  timelines={timelines}
+                  onTargetChange={actions.setTarget}
                 />
               ))}
             </ul>
