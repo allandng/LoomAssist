@@ -16,7 +16,7 @@ export interface MoodMeta {
 
 export const MOODS: MoodMeta[] = [
   { value: 'great', label: 'Great', hint: 'Energised, on top of things', icon: Icons.smile, tone: 'success', level: 3 },
-  { value: 'ok',    label: 'Okay',  hint: 'Steady, nothing special',    icon: Icons.meh,   tone: 'neutral', level: 2 },
+  { value: 'ok',    label: 'Okay',  hint: 'Steady, nothing special',    icon: Icons.meh,   tone: 'info', level: 2 },
   { value: 'rough', label: 'Rough', hint: 'Drained or stressed',        icon: Icons.frown, tone: 'warning', level: 1 },
 ];
 
