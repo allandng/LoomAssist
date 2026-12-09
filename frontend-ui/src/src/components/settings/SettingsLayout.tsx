@@ -3,7 +3,7 @@
 // content column. Mirrors the "page with its own left panel" grammar used by
 // Calendar and Focus. Until the user picks, the rail is icons below 1200px.
 
-import { useEffect, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useState, type ReactNode } from 'react';
 import { Page, IconButton, Icons } from '../ui';
 import { SettingsNav } from './SettingsNav';
 import styles from './SettingsLayout.module.css';
@@ -42,11 +42,17 @@ export function SettingsLayout({ children }: { children: ReactNode }) {
   const narrow = useNarrowWindow();
   const collapsed = stored ? stored === 'collapsed' : narrow;
 
-  function toggle() {
+  const toggle = useCallback(() => {
     const next: Stored = collapsed ? 'open' : 'collapsed';
     setStored(next);
     try { localStorage.setItem(PANEL_KEY, next); } catch { /* ignore */ }
-  }
+  }, [collapsed]);
+
+  // The shell's B toggles the open page's panel.
+  useEffect(() => {
+    window.addEventListener('loom-panel-toggle', toggle);
+    return () => window.removeEventListener('loom-panel-toggle', toggle);
+  }, [toggle]);
 
   return (
     <Page bare>

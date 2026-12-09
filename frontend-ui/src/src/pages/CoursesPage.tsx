@@ -136,13 +136,19 @@ export function CoursesPage() {
   );
 
   /* ── Actions ─────────────────────────────────────────────────────────── */
-  function toggleCollapsed() {
+  const toggleCollapsed = useCallback(() => {
     setCollapsed(v => {
       const next = !v;
       try { localStorage.setItem(PANEL_KEY, next ? '1' : '0'); } catch { /* storage unavailable */ }
       return next;
     });
-  }
+  }, []);
+
+  // The shell's B toggles the open page's panel.
+  useEffect(() => {
+    window.addEventListener('loom-panel-toggle', toggleCollapsed);
+    return () => window.removeEventListener('loom-panel-toggle', toggleCollapsed);
+  }, [toggleCollapsed]);
 
   async function selectCourse(id: number) {
     if (!(await confirmDiscard())) return;
