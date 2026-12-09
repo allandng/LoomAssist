@@ -156,11 +156,6 @@
   background: color-mix(in srgb, var(--text-main) 3%, transparent);
 }
 
-:global(body:not(.loom-no-weekend-wash) .fc .fc-col-header-cell.fc-day-sat .fc-col-header-cell-cushion),
-:global(body:not(.loom-no-weekend-wash) .fc .fc-col-header-cell.fc-day-sun .fc-col-header-cell-cushion) {
-  opacity: 0.6;
-}
-
 /* ── Column headers: weekday small caps + day number; today in an accent disc ── */
 :global(.fc .fc-col-header-cell) {
   background: var(--bg-panel);
@@ -175,7 +170,7 @@
   gap: var(--space-1);
   padding: var(--space-2) var(--space-3);
   text-decoration: none;
-  color: var(--text-dim);
+  color: var(--text-muted);
 }
 
 .colDow {
@@ -183,7 +178,7 @@
   font-weight: 600;
   letter-spacing: 0.06em;
   text-transform: uppercase;
-  color: var(--text-dim);
+  color: var(--text-muted);
   line-height: 1;
 }
 
@@ -559,8 +554,8 @@
 
 .deadlineChipUrgent {
   background: var(--error);
-  color: var(--text-on-accent);
-  animation: chipPulse calc(var(--motion-slow) * 4) ease-in-out infinite;
+  color: var(--bg-main);
+  animation: chipPulse var(--motion-pulse) var(--ease-in-out) infinite;
 }
 
 /* Clamped floor of 0.75 — a critical (deadline) chip must never dip below its
@@ -604,7 +599,7 @@
   border-radius: var(--radius-full);
   background: var(--success);
   flex-shrink: 0;
-  animation: clockPulse calc(var(--motion-slow) * 4) ease-in-out infinite;
+  animation: clockPulse var(--motion-pulse) var(--ease-in-out) infinite;
 }
 
 @keyframes clockPulse {
