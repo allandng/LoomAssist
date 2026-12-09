@@ -17,7 +17,7 @@ import { GradesTab, type GradeResult } from '../components/courses/GradesTab';
 import { SyllabusTab } from '../components/courses/SyllabusTab';
 import type { AssignmentPayload } from '../components/courses/AssignmentForm';
 import { notGradedCount, pastDueCount } from '../components/courses/courseUtils';
-import { serviceError } from '../components/inbox/serviceError';
+import { serviceError } from '../lib/serviceError';
 import { confirmDiscard } from '../components/courses/discardGuard';
 
 type Tab = 'assignments' | 'grades' | 'syllabus';

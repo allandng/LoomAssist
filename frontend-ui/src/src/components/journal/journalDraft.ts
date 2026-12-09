@@ -1,5 +1,5 @@
 import { transcribeJournal } from '../../api';
-import { serviceError } from '../inbox/serviceError';
+import { serviceError } from '../../lib/serviceError';
 import type { Mood } from './moods';
 
 /** A recording that is not saved yet. It stays until the entry is saved or discarded. */

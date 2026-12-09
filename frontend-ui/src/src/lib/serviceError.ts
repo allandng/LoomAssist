@@ -1,4 +1,4 @@
-import type { ApiError } from '../../api';
+import type { ApiError } from '../api';
 
 function isApiError(err: unknown): err is ApiError {
   return err instanceof Error && err.name === 'ApiError' && typeof (err as ApiError).status === 'number';

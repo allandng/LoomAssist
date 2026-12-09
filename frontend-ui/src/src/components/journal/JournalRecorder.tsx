@@ -4,7 +4,7 @@ import { Button, Card, CardBody, CardFooter, CardHeader, Field, Icon, Icons, Pro
 import { createJournalEntry, createJournalText, updateJournalEntry } from '../../api';
 import type { JournalEntry } from '../../types';
 import { isMac, modLabel } from '../../lib/platform';
-import { serviceError } from '../inbox/serviceError';
+import { serviceError } from '../../lib/serviceError';
 import { MoodPicker } from './MoodPicker';
 import { journalDraft, type Take } from './journalDraft';
 

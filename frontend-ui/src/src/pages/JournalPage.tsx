@@ -10,7 +10,7 @@ import { JournalRecorder, RECORD_BUTTON_ID } from '../components/journal/Journal
 import { JournalEntryRow } from '../components/journal/JournalEntryRow';
 import { MoodTimeline } from '../components/journal/MoodTimeline';
 import { dayHeading } from '../components/inbox/timeFormat';
-import { serviceError } from '../components/inbox/serviceError';
+import { serviceError } from '../lib/serviceError';
 
 const SAVE_AUDIO_KEY = 'loom_journal_save_audio';
 

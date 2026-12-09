@@ -4,7 +4,7 @@ import {
   scheduleInboxItem, deleteInboxItem, patchInboxItem, listEvents,
 } from '../../api';
 import type { Event, InboxItem, InboxProposal } from '../../types';
-import { serviceError } from './serviceError';
+import { serviceError } from '../../lib/serviceError';
 
 /** Resolve the calendar event an inbox item was scheduled into (null if gone). */
 export async function findScheduledEvent(item: InboxItem): Promise<Event | null> {
