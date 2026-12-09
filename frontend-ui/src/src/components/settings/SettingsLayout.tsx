@@ -1,26 +1,51 @@
 // Shared frame for every /settings route: a collapsible left rail with the
 // section nav (state under `loom:panel:settings`) and a narrow, scrollable
 // content column. Mirrors the "page with its own left panel" grammar used by
-// Calendar and Focus.
+// Calendar and Focus. Until the user picks, the rail is icons below 1200px.
 
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 import { Page, IconButton, Icons } from '../ui';
 import { SettingsNav } from './SettingsNav';
 import styles from './SettingsLayout.module.css';
 
 const PANEL_KEY = 'loom:panel:settings';
+const NARROW = '(max-width: 1199px)';
 
-function readCollapsed(): boolean {
-  try { return localStorage.getItem(PANEL_KEY) === 'collapsed'; } catch { return false; }
+type Stored = 'collapsed' | 'open' | null;
+
+function readStored(): Stored {
+  try {
+    const v = localStorage.getItem(PANEL_KEY);
+    return v === 'collapsed' || v === 'open' ? v : null;
+  } catch { return null; }
+}
+
+function narrowQuery(): MediaQueryList | null {
+  return typeof window.matchMedia === 'function' ? window.matchMedia(NARROW) : null;
+}
+
+/** True while the window is narrower than 1200px. */
+function useNarrowWindow(): boolean {
+  const [narrow, setNarrow] = useState(() => narrowQuery()?.matches ?? false);
+  useEffect(() => {
+    const mq = narrowQuery();
+    if (!mq) return;
+    const onChange = (e: MediaQueryListEvent) => setNarrow(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+  return narrow;
 }
 
 export function SettingsLayout({ children }: { children: ReactNode }) {
-  const [collapsed, setCollapsed] = useState<boolean>(readCollapsed);
+  const [stored, setStored] = useState<Stored>(readStored);
+  const narrow = useNarrowWindow();
+  const collapsed = stored ? stored === 'collapsed' : narrow;
 
   function toggle() {
-    const next = !collapsed;
-    setCollapsed(next);
-    try { localStorage.setItem(PANEL_KEY, next ? 'collapsed' : 'open'); } catch { /* ignore */ }
+    const next: Stored = collapsed ? 'open' : 'collapsed';
+    setStored(next);
+    try { localStorage.setItem(PANEL_KEY, next); } catch { /* ignore */ }
   }
 
   return (
