@@ -80,7 +80,7 @@
 .weightInput input { padding-right: 22px; }
 .weightUnit {
   position: absolute;
-  right: 8px;
+  right: var(--space-3);
   font-size: var(--text-xs);
   color: var(--text-muted);
   pointer-events: none;
