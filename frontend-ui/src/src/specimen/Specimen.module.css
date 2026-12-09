@@ -1,0 +1,160 @@
+/* The specimen frame stays quiet so the kit is what you see. Tokens only. */
+
+/* ── Frame ───────────────────────────────────────────────────────────────── */
+.head {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-6);
+  padding-bottom: var(--space-4);
+  margin-bottom: var(--space-6);
+  border-bottom: 1px solid var(--border);
+}
+.title { margin: 0; font-size: var(--text-lg); font-weight: 600; color: var(--text-main); }
+.nav { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+.navLink { font-size: var(--text-sm); color: var(--text-muted); }
+.navLink:hover { color: var(--text-main); }
+.navLink[aria-current='page'] { color: var(--text-main); font-weight: 600; }
+
+.index { display: flex; flex-direction: column; max-width: var(--sheet-w); }
+.indexLink { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4) 0; border-bottom: 1px solid var(--border); }
+.indexLink:hover .indexName { color: var(--accent-text); }
+.indexName { font-size: var(--text-md); font-weight: 600; color: var(--text-main); }
+.indexSummary { font-size: var(--text-sm); color: var(--text-muted); }
+
+/* ── Grid and labels ─────────────────────────────────────────────────────── */
+.cols {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  gap: var(--space-6) var(--space-7);
+  align-items: start;
+}
+.span3 { grid-column: span 3; }
+.span4 { grid-column: span 4; }
+.span5 { grid-column: span 5; }
+.span6 { grid-column: span 6; }
+.span7 { grid-column: span 7; }
+.span8 { grid-column: span 8; }
+.span12 { grid-column: span 12; }
+
+.block { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+.label { font-size: var(--text-xs); font-weight: 500; color: var(--text-dim); }
+.token {
+  font-family: var(--font-mono);
+  font-size: var(--text-xs);
+  color: var(--text-dim);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.value { font-family: var(--font-mono); font-size: var(--text-xs); color: var(--text-dim); overflow-wrap: anywhere; }
+.row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--space-3); }
+.stack { display: flex; flex-direction: column; gap: var(--space-3); min-width: 0; }
+
+/* ── Type ────────────────────────────────────────────────────────────────── */
+.step {
+  display: grid;
+  grid-template-columns: calc(var(--space-8) * 3) minmax(0, 1fr);
+  gap: var(--space-4);
+  align-items: center;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--border);
+}
+.meta { display: flex; flex-direction: column; min-width: 0; }
+.sample { color: var(--text-main); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.weightRow { display: grid; grid-template-columns: calc(var(--space-8) + var(--space-5)) minmax(0, 1fr); align-items: baseline; gap: var(--space-4); }
+.weightSample { font-size: var(--text-lg); color: var(--text-main); }
+.leadingRow { display: flex; flex-direction: column; gap: var(--space-1); }
+.leadingSample { font-size: var(--text-base); color: var(--text-main); }
+.mono { font-family: var(--font-mono); color: var(--text-main); }
+.figures { display: flex; gap: var(--space-7); }
+.figureTable { border-collapse: collapse; font-size: var(--text-base); color: var(--text-main); }
+.figureTable th { padding: 0 0 var(--space-2) var(--space-5); font-size: var(--text-xs); font-weight: 500; color: var(--text-dim); text-align: right; }
+.figureTable td { padding: 0 0 0 var(--space-5); text-align: right; }
+.figureTable th:first-child, .figureTable td:first-child { padding-left: 0; }
+
+/* Font roles. These three fallbacks are the only var() fallbacks on the page:
+   a candidate's tokens.css that defines the role token restyles its row. */
+.role { display: flex; flex-direction: column; gap: var(--space-2); padding: var(--space-3) 0; border-top: 1px solid var(--border); }
+.roleHead { display: flex; align-items: baseline; gap: var(--space-4); }
+.roleName { font-size: var(--text-sm); font-weight: 600; color: var(--text-main); }
+.roleLine { display: grid; grid-template-columns: calc(var(--space-8) * 3) minmax(0, 1fr); gap: var(--space-4); align-items: baseline; }
+.roleSamples { display: flex; flex-wrap: wrap; align-items: baseline; gap: var(--space-2) var(--space-7); line-height: var(--leading-tight); color: var(--text-main); }
+.roleDisplay { font-family: var(--font-display, var(--font-sans)); white-space: nowrap; }
+.roleNumeric { font-family: var(--font-numeric, var(--font-mono)); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.roleReading { margin: 0; max-width: var(--sheet-w); font-family: var(--font-reading, var(--font-sans)); line-height: var(--leading-body); color: var(--text-main); }
+.readings { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: var(--space-7); }
+
+/* ── Color ───────────────────────────────────────────────────────────────── */
+.swatches { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.swatch {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  background: var(--bg-main);
+}
+.swatchFill { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-3) var(--space-4); min-height: calc(var(--space-8) * 2); }
+.swatchCaption { display: flex; flex-direction: column; padding: var(--space-2) var(--space-4); border-top: 1px solid var(--border); background: var(--bg-main); }
+.ink { font-size: var(--text-sm); }
+.note { font-size: var(--text-xs); color: var(--ink-on-light); }
+
+.rule { display: grid; grid-template-columns: calc(var(--space-8) * 2) minmax(0, 1fr); align-items: center; gap: var(--space-4); }
+.ruleLine { height: 0; border-top: 1px solid; }
+
+.fills { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-3); }
+.fill { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.fillBox { display: flex; align-items: center; height: var(--space-7); padding: 0 var(--space-4); border-radius: var(--radius-md); font-size: var(--text-base); font-weight: 600; }
+
+.semantic { display: flex; flex-direction: column; gap: var(--space-2); }
+.semanticRow { display: grid; grid-template-columns: var(--space-6) minmax(0, 1fr) minmax(0, 1fr); align-items: center; gap: var(--space-4); }
+.chipSwatch { width: var(--space-6); height: var(--space-6); border-radius: var(--radius-sm); }
+.softBox { display: inline-flex; align-items: center; height: var(--space-6); padding: 0 var(--space-3); border-radius: var(--radius-sm); font-size: var(--text-sm); font-weight: 600; }
+
+.hues { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-3); }
+.hue { display: flex; flex-direction: column; gap: var(--space-1); min-width: 0; }
+.hueBox { height: var(--space-7); border-radius: var(--radius-sm); }
+
+.rings { display: flex; gap: var(--space-4); }
+.ringStage { display: grid; place-items: center; flex: 1; padding: var(--space-5); border: 1px solid var(--border); border-radius: var(--radius-md); }
+.ringTarget { padding: var(--space-2) var(--space-4); border-radius: var(--radius-sm); outline: var(--focus-ring); outline-offset: 2px; font-size: var(--text-sm); color: var(--text-main); }
+
+/* ── Form ────────────────────────────────────────────────────────────────── */
+.radii { display: flex; flex-wrap: wrap; gap: var(--space-5); }
+.radius { display: flex; flex-direction: column; gap: var(--space-2); }
+.radiusBox {
+  width: calc(var(--space-8) + var(--space-5));
+  height: calc(var(--space-8) + var(--space-5));
+  background: var(--bg-subtle);
+  border: 1px solid var(--border-strong);
+}
+.shadows { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-6) var(--space-5); padding: var(--space-2); }
+.shadowCard { display: flex; flex-direction: column; gap: var(--space-1); padding: var(--space-4); border-radius: var(--radius-lg); background: var(--bg-elevated); min-width: 0; }
+.shadowName { font-size: var(--text-sm); font-weight: 600; color: var(--text-main); }
+.scrimStage { position: relative; padding: var(--space-5); border-radius: var(--radius-md); background: var(--bg-panel); border: 1px solid var(--border); overflow: hidden; }
+.scrim { position: absolute; inset: 0; background: var(--overlay-scrim); }
+.scrimText { font-size: var(--text-base); color: var(--text-main); }
+.spaces { display: flex; flex-direction: column; gap: var(--space-2); }
+.space { display: grid; grid-template-columns: calc(var(--space-8) * 2) minmax(0, 1fr); align-items: center; gap: var(--space-4); }
+.spaceBar { height: var(--space-4); background: var(--accent-soft); border-left: 1px solid var(--accent); border-right: 1px solid var(--accent); }
+.motion { border-collapse: collapse; width: 100%; }
+.motion td { padding: var(--space-1) var(--space-4) var(--space-1) 0; border-bottom: 1px solid var(--border); }
+.motion td:last-child { padding-right: 0; }
+
+/* ── Controls and display ────────────────────────────────────────────────── */
+.buttons { display: grid; grid-template-columns: repeat(4, max-content); align-items: center; gap: var(--space-3) var(--space-4); }
+.narrow { max-width: var(--panel-w); }
+.stage { padding: var(--space-5) var(--space-6); border: 1px solid var(--border); border-radius: var(--radius-lg); background: var(--bg-main); }
+.stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--space-4); }
+.listRow { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-3) var(--space-5); border-top: 1px solid var(--border); font-size: var(--text-base); color: var(--text-main); }
+.listRow:first-child { border-top: none; }
+.listTitle { flex: 1; min-width: 0; }
+.listTime { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-muted); }
+.ringValue { font-size: var(--text-md); font-weight: 600; color: var(--text-main); }
+.cardText { margin: 0; font-size: var(--text-base); color: var(--text-muted); line-height: var(--leading-body); }
+.glyphs { display: flex; flex-wrap: wrap; gap: var(--space-4); color: var(--text-muted); }
+
+/* ── Overlays ────────────────────────────────────────────────────────────── */
+.popoverBody { display: flex; flex-direction: column; gap: var(--space-4); padding: var(--space-4) var(--space-5); }
+.popoverFoot { display: flex; justify-content: flex-end; gap: var(--space-2); }
