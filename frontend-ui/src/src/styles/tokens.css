@@ -14,6 +14,11 @@
      --tl-*       timeline swatch palette (mirrors lib/colors.ts)
    Scales:
      --space-N, --radius-*, --text-*, --motion-*, --ease-*, --shadow-*, --z-*
+
+   Contrast (checked by styles/__tests__/tokens.test.ts in all three themes):
+     --text-main, --text-muted, --text-dim, --accent-text   ≥ 4.5:1 on every --bg-*
+     --text-on-accent                                       ≥ 4.5:1 on --accent, -hover, -strong
+     --focus-ring                                           ≥ 3:1 on main, panel, elevated
    ═══════════════════════════════════════════════════════════════════════════ */
 
 :root {
@@ -32,33 +37,24 @@
   /* ── Borders ─────────────────────────────────────────────────────────── */
   --border:        #262932;
   --border-strong: #353947;
-  --border-focus:  var(--accent);
 
   /* ── Text ────────────────────────────────────────────────────────────── */
   --text-main:      #EEEFF4;
   --text-muted:     #9DA3B5;
-  --text-dim:       #6B7186;
-  --text-on-accent: #FFFFFF;
+  --text-dim:       #878D9F;
+  --text-on-accent: #000000;   /* the accent fill is light on dark: ink is dark */
 
   /* ── Accent (indigo-violet) ──────────────────────────────────────────── */
   --accent:        #7B7EF6;
   --accent-strong: #6366F1;
   --accent-hover:  #9295FA;
   --accent-text:   #A6A8FF;                                   /* accent used as ink on dark */
-  --accent-soft:   color-mix(in srgb, var(--accent) 14%, transparent);
-  --accent-softer: color-mix(in srgb, var(--accent) 8%, transparent);
 
   /* ── Semantic ────────────────────────────────────────────────────────── */
   --success:  #34C38F;
   --warning:  #F0A33A;
   --error:    #F26B6B;
   --info:     #4F9CF9;
-  --progress: var(--accent);
-
-  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
-  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
-  --error-soft:   color-mix(in srgb, var(--error) 14%, transparent);
-  --info-soft:    color-mix(in srgb, var(--info) 14%, transparent);
 
   /* ── Timeline swatches (keep in sync with lib/colors.ts) ─────────────── */
   --tl-school:   #6366F1;
@@ -67,10 +63,6 @@
   --tl-health:   #EC4899;
   --tl-family:   #06B6D4;
   --tl-errands:  #8B5CF6;
-
-  /* ── Drag shader ─────────────────────────────────────────────────────── */
-  --drag-free:     color-mix(in srgb, var(--success) 14%, transparent);
-  --drag-conflict: color-mix(in srgb, var(--error) 18%, transparent);
 
   /* ── Typography ──────────────────────────────────────────────────────── */
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', system-ui, sans-serif;
@@ -121,14 +113,8 @@
 
   /* ── Elevation ───────────────────────────────────────────────────────── */
   --shadow-sm:      0 1px 2px rgba(0, 0, 0, 0.35);
-  --shadow-card:    0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--border);
-  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-strong);
-  --shadow-modal:   0 28px 72px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-strong);
   --shadow-toast:   0 10px 28px rgba(0, 0, 0, 0.5);
   --overlay-scrim:  rgba(4, 6, 12, 0.66);
-
-  /* ── Focus ───────────────────────────────────────────────────────────── */
-  --focus-ring: 2px solid var(--accent);
 
   /* ── Layout ──────────────────────────────────────────────────────────── */
   --sidebar-w:  228px;   /* expanded app sidebar */
@@ -149,6 +135,35 @@
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   Tokens built from other tokens
+   ---------------------------------------------------------------------------
+   The theme class sits on <body>, and a custom property is inherited with its
+   var() already resolved. Declaring these on body as well as :root makes them
+   resolve against the theme's hues instead of inheriting the dark result.
+   Every token whose value uses var() belongs in this block.
+   ═══════════════════════════════════════════════════════════════════════════ */
+:root,
+body {
+  --accent-soft:   color-mix(in srgb, var(--accent) 14%, transparent);
+  --accent-softer: color-mix(in srgb, var(--accent) 8%, transparent);
+
+  --success-soft: color-mix(in srgb, var(--success) 14%, transparent);
+  --warning-soft: color-mix(in srgb, var(--warning) 14%, transparent);
+  --error-soft:   color-mix(in srgb, var(--error) 14%, transparent);
+  --info-soft:    color-mix(in srgb, var(--info) 14%, transparent);
+
+  /* Drag shader */
+  --drag-free:     color-mix(in srgb, var(--success) 14%, transparent);
+  --drag-conflict: color-mix(in srgb, var(--error) 18%, transparent);
+
+  --shadow-card:    0 1px 2px rgba(0, 0, 0, 0.3), 0 0 0 1px var(--border);
+  --shadow-popover: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px var(--border-strong);
+  --shadow-modal:   0 28px 72px rgba(0, 0, 0, 0.6), 0 0 0 1px var(--border-strong);
+
+  --focus-ring: 2px solid var(--accent);
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    Light theme
    ═══════════════════════════════════════════════════════════════════════════ */
 body.light-mode {
@@ -166,9 +181,10 @@ body.light-mode {
   --border:        #E4E6EC;
   --border-strong: #C9CDD8;
 
-  --text-main:  #15171E;
-  --text-muted: #5B6173;
-  --text-dim:   #8B90A2;
+  --text-main:      #15171E;
+  --text-muted:     #5B6173;
+  --text-dim:       #666B7F;
+  --text-on-accent: #FFFFFF;
 
   --accent:        #5B5EEA;
   --accent-strong: #4F52DE;
@@ -213,6 +229,7 @@ body.high-contrast {
   --text-main:   #FFFFFF;
   --text-muted:  #E0E0E0;
   --text-dim:    #B4B4B4;
+  --text-on-accent: #000000;
   --accent:        #C7B6FF;
   --accent-strong: #B39DFF;
   --accent-hover:  #D9CDFF;
