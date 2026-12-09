@@ -12,9 +12,10 @@
 }
 .identityText { display: flex; flex-direction: column; gap: var(--space-2); min-width: 0; }
 .identityName {
+  font-family: var(--font-display);
   font-size: var(--text-lg);
-  font-weight: 600;
-  letter-spacing: -0.01em;
+  font-weight: 400;
+  line-height: var(--leading-tight);
   color: var(--text-main);
   overflow: hidden;
   text-overflow: ellipsis;
@@ -34,7 +35,7 @@
 .inlineForm { display: flex; align-items: center; gap: var(--space-3); flex-wrap: wrap; }
 .nameInput { width: 220px; max-width: 100%; }
 
-.mono { font-family: var(--font-mono); font-size: var(--text-sm); color: var(--text-muted); }
+.email { font-size: var(--text-sm); color: var(--text-muted); }
 .providerCell { display: inline-flex; align-items: center; gap: var(--space-2); font-size: var(--text-base); color: var(--text-main); }
 
 .alert {

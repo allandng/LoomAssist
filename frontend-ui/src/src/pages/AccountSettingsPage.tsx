@@ -202,7 +202,7 @@ function SignedInProfile() {
             </form>
           </Row>
           <Row label="Email" description="Managed by your sign-in provider.">
-            <span className={styles.mono}>{account.email}</span>
+            <span className={styles.email}>{account.email}</span>
           </Row>
           <Row label="Signed in with" divider={false}>
             <span className={styles.providerCell}>
