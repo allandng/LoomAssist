@@ -164,8 +164,8 @@
       "steps": [
         { "press": "4" },
         { "expect": "visible", "target": { "role": "radiogroup", "name": "Year layout" }, "label": "4 switches to year view" },
-        { "expect": "visible", "target": { "css": "[title='{{TUE}} · 3 events']" }, "ids": ["CA4"], "label": "the seeded Tuesday counts the standup occurrence (standup, 1:1, run)" },
-        { "expect": "contrast", "target": { "role": "button", "name": "January" }, "label": "month names are readable" }
+        { "expect": "js", "expr": "(() => { const want = new Date('{{TUE}}T00:00').toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' }) + ', 3 events'; return [...document.querySelectorAll('button[aria-label]')].some((b) => b.getAttribute('aria-label') === want && b.getBoundingClientRect().width > 0); })()", "ids": ["CA4"], "label": "the seeded Tuesday counts the standup occurrence (standup, 1:1, run)" },
+        { "expect": "contrast", "target": { "role": "button", "name": "/^january$/i" }, "label": "month names are readable (CSS upper-cases them, and Chrome names the button JANUARY)" }
       ]
     },
     {

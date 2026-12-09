@@ -44,6 +44,15 @@ if (process.platform !== 'darwin') {
   scenario('sh5-mac-glyphs', { body: sheet(['⌘', 'Z']), steps: sh5(), fails: sh5().map((s) => s.label) });
 }
 
+// ---- CA4: the year view counts every occurrence; month names are found whatever their case
+const year = (n) => `<div class="month"><button type="button" style="text-transform:uppercase;background:none;border:0;color:#333"
+    title="Open January 2026 in Month view">January</button>
+  <button type="button" aria-label="Tuesday, December 8, 2026, ${n} events" title="Tuesday, December 8, 2026, ${n} events">8</button></div>`;
+const ca4 = () => fromPlan('screens', 'calendar-year', 'the seeded Tuesday counts the standup occurrence (standup, 1:1, run)',
+  'month names are readable (CSS upper-cases them, and Chrome names the button JANUARY)');
+scenario('ca4-fixed', { body: year(3), steps: ca4() });
+scenario('ca4-series-counted-once', { body: year(2), steps: ca4(), fails: [ca4()[0].label] });
+
 // ---------------------------------------------------------------- run
 let server, outDir, report;
 

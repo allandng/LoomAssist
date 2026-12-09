@@ -35,6 +35,7 @@ The FullCalendar surface at /calendar with month, week, day, a custom year view 
 - Event chips are role button, named "Title, 9:00 AM to 9:30 AM, Timeline, recurring". Chrome puts a narrow no-break space before AM and PM, so match times with `\W?` as in `/^Team Standup, 10:\d\d\W?AM/`.
 - A slot lane sits under the day columns. Click it with `"through": true` and the column underneath takes the click. A lane's center is the middle column, which is Wednesday in a Sunday-first week.
 - Event pills are `draggable="true"` for the task board. A pointer drag may start a native HTML drag instead of FullCalendar's drag. The driver finishes such a drag with drag events, as Chrome would for a user.
+- Year view day cells are buttons named like "Tuesday, December 8, 2026, 3 events" (`aria-label` and `title`). Month headers are buttons whose text CSS upper-cases, and Chrome names them by the shown text (JANUARY), so match month names with `/^january$/i`.
 - Drags snap to 15 minutes, so a dropped time is checked by its hour.
 - The page clock is moved to the seed day. The backend clock is not, so backend checks that use "now" (missed events, procrastination radar) follow the real date.
 - A seed_demo.py older than 40900b9 ignores LOOM_SEED_TODAY. `doctor` reports it as "seed laid out on the seeded week".
