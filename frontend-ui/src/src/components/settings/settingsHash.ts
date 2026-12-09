@@ -22,8 +22,26 @@ export function resolveSettingsHash(hash: string): string {
   return HASH_ALIASES[h] ?? h;
 }
 
+/** Gap left above a section after scrolling to it (--space-6). */
+const SCROLL_GAP = 24;
+
+function scrollParent(el: HTMLElement): HTMLElement | null {
+  for (let p = el.parentElement; p; p = p.parentElement) {
+    const { overflowY } = getComputedStyle(p);
+    if (overflowY === 'auto' || overflowY === 'scroll') return p;
+  }
+  return null;
+}
+
+/**
+ * Scrolls only the settings page's own container. scrollIntoView also scrolls
+ * every ancestor, including the app frame, which hid the top bar.
+ */
 export function scrollToSettingsHash(hash: string): void {
   const id = resolveSettingsHash(hash);
-  if (!id) return;
-  document.getElementById(id)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  const el = id ? document.getElementById(id) : null;
+  const scroller = el && scrollParent(el);
+  if (!el || !scroller) return;
+  const top = el.getBoundingClientRect().top - scroller.getBoundingClientRect().top + scroller.scrollTop - SCROLL_GAP;
+  scroller.scrollTo({ top: Math.max(0, top), behavior: 'smooth' });
 }
