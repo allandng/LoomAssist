@@ -4,8 +4,7 @@ import { Button, IconButton, Field, Select, Switch, Checkbox, Badge, Icon, Icons
 import { useModal } from '../../contexts/ModalContext';
 import { useUndo } from '../../contexts/UndoContext';
 import { useNotifications } from '../../store/notifications';
-import { getStudyBlockPreview, confirmStudyBlocks, listAssignments, listEvents, deleteEvent } from '../../api';
-import { toNaiveLocalISO } from '../../lib/time';
+import { getStudyBlockPreview, confirmStudyBlocks, listAssignments, deleteEvent } from '../../api';
 import type { Event, StudyBlockPreview } from '../../types';
 import styles from './StudyBlockModal.module.css';
 
@@ -28,20 +27,9 @@ function formatBlockDate(iso: string): string {
     ' · ' + d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
 }
 
-/**
- * Creates the blocks and returns the new event ids. The backend answers
- * `{created_count, events}`; the typed client keeps only the count, so read
- * `events` when present and otherwise find the new rows by title and start.
- */
+/** Creates the blocks and returns the new event ids. */
 async function createBlocks(blocks: StudyBlockPreview[]): Promise<number[]> {
-  const res = await confirmStudyBlocks(blocks) as { created_count: number; events?: Pick<Event, 'id'>[] };
-  if (res.events?.length) return res.events.map(e => e.id);
-  const key = (title: string, start: string) => {
-    try { return `${title}|${toNaiveLocalISO(start)}`; } catch { return `${title}|${start}`; }
-  };
-  const wanted = new Set(blocks.map(b => key(b.title, b.start_time)));
-  const all = await listEvents();
-  return all.filter(e => wanted.has(key(e.title, e.start_time))).map(e => e.id);
+  return (await confirmStudyBlocks(blocks)).events.map(e => e.id);
 }
 
 function formatDeadline(ds: string): string {

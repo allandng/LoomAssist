@@ -21,7 +21,7 @@ vi.mock('../../../api', async orig => ({
   confirmStudyBlocks: vi.fn(),
 }));
 vi.mock('../../shared/SourceBadge', () => ({ SourceBadge: () => null }));
-import { createEvent, deleteEvent, getStudyBlockPreview, confirmStudyBlocks, listEvents } from '../../../api';
+import { createEvent, deleteEvent, getStudyBlockPreview, confirmStudyBlocks } from '../../../api';
 
 let nextId = 100;
 beforeEach(() => {
@@ -81,8 +81,8 @@ describe('study block undo and redo', () => {
 
   it('undo deletes the blocks it created, and redo makes new ones', async () => {
     vi.mocked(confirmStudyBlocks)
-      .mockResolvedValueOnce({ created_count: 2, events: [makeEvent({ id: 11 }), makeEvent({ id: 12 })] } as never)
-      .mockResolvedValueOnce({ created_count: 2, events: [makeEvent({ id: 21 }), makeEvent({ id: 22 })] } as never);
+      .mockResolvedValueOnce({ created_count: 2, events: [makeEvent({ id: 11 }), makeEvent({ id: 12 })] })
+      .mockResolvedValueOnce({ created_count: 2, events: [makeEvent({ id: 21 }), makeEvent({ id: 22 })] });
     await schedule();
 
     await act(() => probe.undo.undo());
@@ -91,16 +91,6 @@ describe('study block undo and redo', () => {
     expect(confirmStudyBlocks).toHaveBeenCalledTimes(2);
     await act(() => probe.undo.undo());
     expect(deletedIds()).toEqual([11, 12, 21, 22]);
-  });
-
-  it('finds the new blocks by title and start when the response has no ids', async () => {
-    vi.mocked(confirmStudyBlocks).mockResolvedValueOnce({ created_count: 2 });
-    vi.mocked(listEvents).mockResolvedValue([
-      makeEvent({ id: 31, ...blocks[0] }), makeEvent({ id: 32, ...blocks[1] }), makeEvent({ id: 33, title: 'Other' }),
-    ]);
-    await schedule();
-    await act(() => probe.undo.undo());
-    expect(deletedIds()).toEqual([31, 32]);
   });
 });
 

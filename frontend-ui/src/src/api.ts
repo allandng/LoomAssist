@@ -395,7 +395,7 @@ export async function restoreDatabase(file: File): Promise<{ status: string; mes
 export const getStudyBlockPreview = (body: StudyBlockRequest): Promise<StudyBlockPreview[]> =>
   req('POST', '/study/generate-preview', body);
 
-export const confirmStudyBlocks = (blocks: StudyBlockPreview[]): Promise<{ created_count: number }> =>
+export const confirmStudyBlocks = (blocks: StudyBlockPreview[]): Promise<{ created_count: number; events: Event[] }> =>
   req('POST', '/study/confirm-blocks', blocks.map(b => naiveTimes(b, 'start_time', 'end_time')));
 
 // ---- Inbox (Phase 4) ----
