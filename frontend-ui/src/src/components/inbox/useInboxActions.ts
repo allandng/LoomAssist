@@ -1,0 +1,81 @@
+import { useModal } from '../../contexts/ModalContext';
+import { useNotifications } from '../../store/notifications';
+import type { Calendar, InboxItem } from '../../types';
+import { effectiveProposal, findScheduledEvent, type useInbox } from './useInbox';
+
+interface Options {
+  timelines: Calendar[];
+  /** Runs before the event editor opens, e.g. to close the quick-capture panel. */
+  beforeOpenEditor?: () => void;
+}
+
+/**
+ * The row actions shared by the Inbox page and the quick-capture panel, so
+ * both surfaces propose, schedule, adjust and archive the same way.
+ */
+export function useInboxActions(inbox: ReturnType<typeof useInbox>, { timelines, beforeOpenEditor }: Options) {
+  const { openEventEditor } = useModal();
+  const { addNotification } = useNotifications();
+
+  async function propose(item: InboxItem) {
+    try {
+      const res = await inbox.propose(item.id);
+      if (res && !res.proposed_start) {
+        addNotification({ type: 'warning', title: 'No slot found', message: res.rationale || 'Nothing free in the next 7 days.', autoRemoveMs: 6000 });
+      }
+    } catch {
+      addNotification({ type: 'error', title: 'Could not propose a time', message: 'The local AI did not respond.', autoRemoveMs: 6000 });
+    }
+  }
+
+  async function schedule(item: InboxItem) {
+    const calId = timelines[0]?.id;
+    if (calId == null) {
+      addNotification({ type: 'warning', title: 'No timeline yet', message: 'Create a timeline before scheduling inbox items.', autoRemoveMs: 6000 });
+      return;
+    }
+    try {
+      await inbox.schedule(item, calId);
+      addNotification({ type: 'success', title: 'Scheduled', message: item.text, autoRemoveMs: 4000 });
+    } catch {
+      addNotification({ type: 'error', title: 'Could not schedule', message: 'The event was not created.', autoRemoveMs: 6000 });
+    }
+  }
+
+  function adjust(item: InboxItem) {
+    const p = effectiveProposal(item, inbox.proposals[item.id]);
+    if (!p.start) return;
+    const end = new Date(new Date(p.start).getTime() + p.duration * 60_000).toISOString();
+    beforeOpenEditor?.();
+    openEventEditor(null, undefined, undefined, p.start, end, { title: item.text });
+  }
+
+  async function openEvent(item: InboxItem) {
+    const ev = await findScheduledEvent(item).catch(() => null);
+    if (!ev) {
+      addNotification({ type: 'warning', title: 'Event not found', message: 'It may have been deleted.', autoRemoveMs: 5000 });
+      return;
+    }
+    beforeOpenEditor?.();
+    openEventEditor(ev);
+  }
+
+  async function archive(item: InboxItem) {
+    try {
+      await inbox.archive(item.id);
+    } catch {
+      addNotification({ type: 'error', title: 'Could not archive', autoRemoveMs: 5000 });
+    }
+  }
+
+  async function restore(item: InboxItem) {
+    try {
+      await inbox.restore(item.id);
+      addNotification({ type: 'success', title: 'Restored to open', message: item.text, autoRemoveMs: 3500 });
+    } catch {
+      addNotification({ type: 'error', title: 'Could not restore', autoRemoveMs: 5000 });
+    }
+  }
+
+  return { propose, schedule, adjust, openEvent, archive, restore };
+}

@@ -3,12 +3,12 @@ import { createPortal } from 'react-dom';
 import { useNavigate } from 'react-router-dom';
 import styles from './InboxPanel.module.css';
 import { Badge, Button, EmptyState, IconButton, Icons, Input, Skeleton } from '../ui';
-import { useModal } from '../../contexts/ModalContext';
 import { useNotifications } from '../../store/notifications';
 import { pushEscapeHandler } from '../../lib/escapeStack';
-import type { Calendar, InboxItem } from '../../types';
+import type { Calendar } from '../../types';
 import { InboxItemRow } from './InboxItemRow';
-import { effectiveProposal, findScheduledEvent, useInbox } from './useInbox';
+import { useInbox } from './useInbox';
+import { useInboxActions } from './useInboxActions';
 
 interface Props {
   onClose: () => void;
@@ -24,9 +24,9 @@ const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), [tabindex]:not
  */
 export function InboxPanel({ onClose, timelines }: Props) {
   const navigate = useNavigate();
-  const { openEventEditor } = useModal();
   const { addNotification } = useNotifications();
   const inbox = useInbox();
+  const actions = useInboxActions(inbox, { timelines, beforeOpenEditor: onClose });
   const [text, setText] = useState('');
   const [saving, setSaving] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
@@ -66,57 +66,6 @@ export function InboxPanel({ onClose, timelines }: Props) {
       addNotification({ type: 'error', title: 'Could not capture', message: 'The inbox did not accept the item. Try again.', autoRemoveMs: 6000 });
     } finally {
       setSaving(false);
-    }
-  }
-
-  async function handlePropose(item: InboxItem) {
-    try {
-      const res = await inbox.propose(item.id);
-      if (res && !res.proposed_start) {
-        addNotification({ type: 'warning', title: 'No slot found', message: res.rationale || 'Nothing free in the next 7 days.', autoRemoveMs: 6000 });
-      }
-    } catch {
-      addNotification({ type: 'error', title: 'Could not propose a time', message: 'The local AI did not respond.', autoRemoveMs: 6000 });
-    }
-  }
-
-  async function handleSchedule(item: InboxItem) {
-    const calId = timelines[0]?.id;
-    if (calId == null) {
-      addNotification({ type: 'warning', title: 'No timeline yet', message: 'Create a timeline before scheduling inbox items.', autoRemoveMs: 6000 });
-      return;
-    }
-    try {
-      await inbox.schedule(item, calId);
-      addNotification({ type: 'success', title: 'Scheduled', message: item.text, autoRemoveMs: 4000 });
-    } catch {
-      addNotification({ type: 'error', title: 'Could not schedule', message: 'The event was not created.', autoRemoveMs: 6000 });
-    }
-  }
-
-  function handleEdit(item: InboxItem) {
-    const p = effectiveProposal(item, inbox.proposals[item.id]);
-    if (!p.start) return;
-    const end = new Date(new Date(p.start).getTime() + p.duration * 60_000).toISOString();
-    onClose();
-    openEventEditor(null, undefined, undefined, p.start, end, { title: item.text });
-  }
-
-  async function handleOpenEvent(item: InboxItem) {
-    const ev = await findScheduledEvent(item).catch(() => null);
-    if (!ev) {
-      addNotification({ type: 'warning', title: 'Event not found', message: 'It may have been deleted.', autoRemoveMs: 5000 });
-      return;
-    }
-    onClose();
-    openEventEditor(ev);
-  }
-
-  async function handleArchive(item: InboxItem) {
-    try {
-      await inbox.archive(item.id);
-    } catch {
-      addNotification({ type: 'error', title: 'Could not archive', autoRemoveMs: 5000 });
     }
   }
 
@@ -194,11 +143,11 @@ export function InboxPanel({ onClose, timelines }: Props) {
                   proposal={inbox.proposals[item.id]}
                   proposing={inbox.proposingId === item.id}
                   busy={inbox.busyId === item.id}
-                  onPropose={handlePropose}
-                  onSchedule={handleSchedule}
-                  onEdit={handleEdit}
-                  onOpenEvent={handleOpenEvent}
-                  onArchive={handleArchive}
+                  onPropose={actions.propose}
+                  onSchedule={actions.schedule}
+                  onEdit={actions.adjust}
+                  onOpenEvent={actions.openEvent}
+                  onArchive={actions.archive}
                 />
               ))}
             </ul>
