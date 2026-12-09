@@ -1,13 +1,16 @@
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent, waitFor } from '@testing-library/react';
+import { render, screen, fireEvent, waitFor, act } from '@testing-library/react';
 import { TimelineEditorModal } from '../TimelineEditorModal';
 import { Providers } from './harness';
+import { probe } from './fixtures';
 
 vi.mock('../../../api', async orig => ({
   ...(await orig<typeof import('../../../api')>()),
   listCalendars: vi.fn(async () => []),
+  createCalendar: vi.fn(),
+  deleteCalendar: vi.fn(async () => {}),
 }));
-import { listCalendars } from '../../../api';
+import { listCalendars, createCalendar, deleteCalendar } from '../../../api';
 
 function glyph() {
   const g = screen.getByLabelText('Custom color').parentElement!.querySelector('[aria-hidden="true"]') as HTMLElement;
@@ -53,5 +56,22 @@ describe('TimelineEditorModal custom color glyph', () => {
 
     fireEvent.input(picker, { target: { value: '#1a1a2e' } });
     expect(glyph()).toBe('var(--ink-on-dark)');
+  });
+});
+
+describe('TimelineEditorModal undo', () => {
+  it('undo after redo removes the timeline the redo created', async () => {
+    vi.mocked(createCalendar)
+      .mockResolvedValueOnce({ id: 7, name: 'Physics', description: '', color: '#6366F1' })
+      .mockResolvedValueOnce({ id: 8, name: 'Physics', description: '', color: '#6366F1' });
+    render(<Providers><TimelineEditorModal onSaved={vi.fn()} /></Providers>);
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Physics' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Create timeline' }));
+    await waitFor(() => expect(probe.undo.canUndo).toBe(true));
+
+    await act(() => probe.undo.undo());
+    await act(() => probe.undo.redo());
+    await act(() => probe.undo.undo());
+    expect(vi.mocked(deleteCalendar).mock.calls.map(c => c[0])).toEqual([7, 8]);
   });
 });

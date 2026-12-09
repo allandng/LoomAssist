@@ -91,12 +91,14 @@ export function TimelineEditorModal({ timelineId, onSaved }: TimelineEditorModal
         await updateCalendar(tl.id, payload);
       } else {
         // Keep timeline creation undoable (plan hard constraint: no mutation
-        // path may lose undo coverage). Undo deletes the just-created row.
+        // path may lose undo coverage). Redo creates the row under a new id;
+        // undo deletes whichever copy is live.
         const created = await createCalendar(payload);
+        let liveId = created.id;
         pushUndo({
           label: `Create timeline "${created.name}"`,
-          undo: async () => { await deleteCalendar(created.id); onSaved(); },
-          redo: async () => { await createCalendar(payload); onSaved(); },
+          undo: async () => { await deleteCalendar(liveId); onSaved(); },
+          redo: async () => { liveId = (await createCalendar(payload)).id; onSaved(); },
         });
       }
       addNotification({ type: 'success', title: 'Timeline saved', autoRemoveMs: 2500 });
