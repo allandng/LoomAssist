@@ -1,0 +1,178 @@
+from datetime import date, datetime, timedelta
+
+import pytest
+
+from loom_mcp import calendar_ops as ops
+from loom_mcp.models import Event, EventDraft, Recurrence, Task
+
+
+def dt(text: str) -> datetime:
+    return datetime.fromisoformat(text)
+
+
+def ev(id: str, start: str, end: str, title: str = "Meeting", calendar_id: str = "1", **kwargs) -> Event:
+    return Event(id=id, title=title, start=dt(start), end=dt(end), calendar_id=calendar_id, **kwargs)
+
+
+STANDUP = ev("7", "2026-12-07T09:00:00", "2026-12-07T09:15:00", title="Standup",
+             repeats=Recurrence(days=("monday", "wednesday", "friday"), until=date(2026, 12, 31)))
+DENTIST = ev("3", "2026-12-10T14:00:00", "2026-12-10T15:00:00", title="Dentist",
+             location="Main St", description="Bring the insurance card")
+LUNCH = ev("5", "2026-12-11T12:00:00", "2026-12-11T13:00:00", title="Lunch with Sam", calendar_id="2")
+EVENTS = [STANDUP, DENTIST, LUNCH]
+
+
+class TestExpand:
+    def test_occurrences_in_time_order_across_events(self):
+        rows = ops.expand(EVENTS, dt("2026-12-09T00:00:00"), dt("2026-12-12T00:00:00"))
+        assert [(r.event_id, r.start.isoformat()) for r in rows] == [
+            ("7", "2026-12-09T09:00:00"),
+            ("3", "2026-12-10T14:00:00"),
+            ("7", "2026-12-11T09:00:00"),
+            ("5", "2026-12-11T12:00:00"),
+        ]
+
+    def test_repeating_rows_carry_their_date(self):
+        rows = ops.expand([STANDUP], dt("2026-12-11T00:00:00"), dt("2026-12-12T00:00:00"))
+        assert len(rows) == 1
+        assert rows[0].repeating and rows[0].date == date(2026, 12, 11)
+
+    def test_filter_by_calendar(self):
+        rows = ops.expand(EVENTS, dt("2026-12-01T00:00:00"), dt("2027-01-01T00:00:00"), calendar_id="2")
+        assert [r.event_id for r in rows] == ["5"]
+
+    def test_long_descriptions_are_cut_to_500_characters(self):
+        long = ev("9", "2026-12-11T08:00:00", "2026-12-11T08:30:00", description="x" * 2000)
+        [row] = ops.expand([long], dt("2026-12-11T00:00:00"), dt("2026-12-12T00:00:00"))
+        assert row.description == "x" * 500
+
+
+class TestSearch:
+    @pytest.mark.parametrize("query", ["dentist", "DENTIST", "main st", "insurance"])
+    def test_matches_title_description_and_location_ignoring_case(self, query):
+        rows = ops.search(EVENTS, query, dt("2026-12-01T00:00:00"), dt("2027-01-01T00:00:00"))
+        assert {r.event_id for r in rows} == {"3"}
+
+    def test_no_match_is_empty(self):
+        assert ops.search(EVENTS, "zebra", dt("2026-12-01T00:00:00"), dt("2027-01-01T00:00:00")) == []
+
+
+class TestFindSame:
+    def test_same_calendar_title_start_and_end(self):
+        draft = EventDraft(title="Lunch with Sam", start=dt("2026-12-11T12:00:00"),
+                           end=dt("2026-12-11T13:00:00"), calendar_id="2")
+        assert ops.find_same(EVENTS, draft) == LUNCH
+
+    @pytest.mark.parametrize("change", [
+        {"calendar_id": "1"}, {"title": "Lunch with Kim"},
+        {"start": dt("2026-12-11T12:30:00")}, {"end": dt("2026-12-11T13:30:00")},
+    ])
+    def test_any_difference_is_a_new_event(self, change):
+        fields = dict(title="Lunch with Sam", start=dt("2026-12-11T12:00:00"),
+                      end=dt("2026-12-11T13:00:00"), calendar_id="2") | change
+        assert ops.find_same(EVENTS, EventDraft(**fields)) is None
+
+
+class TestMergeUpdate:
+    def test_moving_the_start_keeps_the_duration(self):
+        moved = ops.merge_update(DENTIST, {"start": dt("2026-12-10T16:00:00")})
+        assert (moved.start, moved.end) == (dt("2026-12-10T16:00:00"), dt("2026-12-10T17:00:00"))
+
+    def test_start_and_end_together(self):
+        moved = ops.merge_update(DENTIST, {"start": dt("2026-12-10T16:00:00"), "end": dt("2026-12-10T16:30:00")})
+        assert (moved.start, moved.end) == (dt("2026-12-10T16:00:00"), dt("2026-12-10T16:30:00"))
+
+    def test_other_fields_survive(self):
+        renamed = ops.merge_update(DENTIST, {"title": "Dentist (cleaning)"})
+        assert renamed.title == "Dentist (cleaning)"
+        assert (renamed.location, renamed.description, renamed.start) == (DENTIST.location, DENTIST.description,
+                                                                          DENTIST.start)
+
+    def test_end_before_start_is_refused(self):
+        with pytest.raises(ops.ChangeError) as caught:
+            ops.merge_update(DENTIST, {"end": dt("2026-12-10T13:00:00")})
+        assert "end" in str(caught.value)
+
+    def test_repeating_event_keeps_its_first_date(self):
+        moved = ops.merge_update(STANDUP, {"start": dt("2026-12-07T10:00:00")})
+        assert (moved.start, moved.end) == (dt("2026-12-07T10:00:00"), dt("2026-12-07T10:15:00"))
+
+    def test_repeating_event_refuses_a_new_first_date(self):
+        with pytest.raises(ops.ChangeError) as caught:
+            ops.merge_update(STANDUP, {"start": dt("2026-12-09T10:00:00")})
+        message = str(caught.value)
+        assert "2026-12-07" in message and "2026-12-07T10:00:00" in message
+
+
+class TestFreeSlots:
+    NOW = dt("2026-12-01T08:00:00")
+
+    def slots(self, events, start, end, **kwargs):
+        options = dict(duration=timedelta(minutes=60), day_start_hour=9, day_end_hour=18, max_slots=5,
+                       now=self.NOW) | kwargs
+        return [(s.isoformat(), e.isoformat()) for s, e in ops.free_slots(events, dt(start), dt(end), **options)]
+
+    def test_empty_day_gives_the_first_hour(self):
+        assert self.slots([], "2026-12-10T00:00:00", "2026-12-11T00:00:00") == [
+            ("2026-12-10T09:00:00", "2026-12-10T10:00:00")]
+
+    def test_one_slot_per_free_gap_around_busy_time(self):
+        busy = [ev("1", "2026-12-10T09:30:00", "2026-12-10T12:00:00"),
+                ev("2", "2026-12-10T13:00:00", "2026-12-10T17:30:00")]
+        assert self.slots(busy, "2026-12-10T00:00:00", "2026-12-11T00:00:00") == [
+            ("2026-12-10T12:00:00", "2026-12-10T13:00:00")]
+
+    def test_slots_start_on_quarter_hours(self):
+        busy = [ev("1", "2026-12-10T09:00:00", "2026-12-10T10:07:00")]
+        assert self.slots(busy, "2026-12-10T00:00:00", "2026-12-11T00:00:00")[0] == (
+            "2026-12-10T10:15:00", "2026-12-10T11:15:00")
+
+    def test_repeating_occurrences_are_busy(self):
+        daily = ev("1", "2026-12-07T09:00:00", "2026-12-07T12:00:00",
+                   repeats=Recurrence(days=("monday", "tuesday", "wednesday", "thursday", "friday")))
+        assert self.slots([daily], "2026-12-10T00:00:00", "2026-12-11T00:00:00") == [
+            ("2026-12-10T12:00:00", "2026-12-10T13:00:00")]
+
+    def test_travel_and_prep_time_are_busy(self):
+        lecture = ev("1", "2026-12-10T10:30:00", "2026-12-10T17:00:00", travel_minutes=30, prep_minutes=30)
+        assert self.slots([lecture], "2026-12-10T00:00:00", "2026-12-11T00:00:00", duration=timedelta(minutes=30)) == [
+            ("2026-12-10T09:00:00", "2026-12-10T09:30:00"), ("2026-12-10T17:00:00", "2026-12-10T17:30:00")]
+
+    def test_all_day_events_do_not_block(self):
+        holiday = ev("1", "2026-12-10T00:00:00", "2026-12-10T23:59:59", all_day=True)
+        assert self.slots([holiday], "2026-12-10T00:00:00", "2026-12-11T00:00:00")[0][0] == "2026-12-10T09:00:00"
+
+    def test_never_in_the_past(self):
+        found = self.slots([], "2026-12-01T00:00:00", "2026-12-02T00:00:00", now=dt("2026-12-01T10:20:00"))
+        assert found[0] == ("2026-12-01T10:30:00", "2026-12-01T11:30:00")
+
+    def test_stops_at_max_slots_and_spans_days(self):
+        found = self.slots([], "2026-12-07T00:00:00", "2026-12-14T00:00:00", max_slots=3)
+        assert [s for s, _ in found] == ["2026-12-07T09:00:00", "2026-12-08T09:00:00", "2026-12-09T09:00:00"]
+
+    def test_a_full_day_has_no_slot(self):
+        busy = [ev("1", "2026-12-10T08:00:00", "2026-12-10T19:00:00")]
+        assert self.slots(busy, "2026-12-10T00:00:00", "2026-12-11T00:00:00") == []
+
+    def test_day_end_24_reaches_midnight(self):
+        busy = [ev("1", "2026-12-10T00:00:00", "2026-12-10T23:00:00")]
+        assert self.slots(busy, "2026-12-10T00:00:00", "2026-12-11T00:00:00", day_start_hour=0, day_end_hour=24) == [
+            ("2026-12-10T23:00:00", "2026-12-11T00:00:00")]
+
+
+class TestTasks:
+    OPEN = Task(id="1", title="Write report")
+    DONE = Task(id="2", title="Write report", status="done", completed=True)
+    PINNED = Task(id="3", title="Prep slides", event_id="3")
+
+    def test_find_open_task_by_title_and_event(self):
+        tasks = [self.DONE, self.OPEN, self.PINNED]
+        assert ops.find_open_task(tasks, "Write report", None) == self.OPEN
+        assert ops.find_open_task(tasks, "Prep slides", "3") == self.PINNED
+        assert ops.find_open_task(tasks, "Prep slides", None) is None
+
+    def test_filter_by_status(self):
+        tasks = [self.OPEN, self.DONE, self.PINNED]
+        assert [t.id for t in ops.filter_tasks(tasks, "open")] == ["1", "3"]
+        assert [t.id for t in ops.filter_tasks(tasks, "done")] == ["2"]
+        assert [t.id for t in ops.filter_tasks(tasks, "all")] == ["1", "2", "3"]

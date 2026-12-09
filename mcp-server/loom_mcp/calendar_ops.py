@@ -1,0 +1,144 @@
+"""Calendar logic with no I/O: list, search, find a duplicate, merge an update, find free time."""
+
+from __future__ import annotations
+
+from collections.abc import Iterable, Mapping
+from datetime import date, datetime, time, timedelta
+from typing import Any, Literal
+
+from loom_mcp.models import Event, EventDraft, Occurrence, Task
+from loom_mcp.recurrence import Span, occurrences
+from loom_mcp.timeutil import format_local
+
+DESCRIPTION_LIMIT = 500
+SLOT_STEP = timedelta(minutes=15)
+
+
+class ChangeError(ValueError):
+    """An update the model asked for that cannot be applied. The message says what to send instead."""
+
+
+def _row(event: Event, span: Span) -> Occurrence:
+    description = event.description[:DESCRIPTION_LIMIT] if event.description else event.description
+    return Occurrence(event_id=event.id, title=event.title, start=span[0], end=span[1], date=span[0].date(),
+                      all_day=event.all_day, calendar_id=event.calendar_id, repeating=event.repeats is not None,
+                      location=event.location, description=description)
+
+
+def expand(events: Iterable[Event], start: datetime, end: datetime, calendar_id: str | None = None) -> list[Occurrence]:
+    """Every occurrence overlapping [start, end), in time order."""
+    rows = [_row(event, span)
+            for event in events if calendar_id is None or event.calendar_id == calendar_id
+            for span in occurrences(event, start, end)]
+    return sorted(rows, key=lambda row: (row.start, row.end, row.event_id))
+
+
+def matches(event: Event, query: str) -> bool:
+    needle = query.casefold()
+    return any(needle in field.casefold() for field in (event.title, event.description, event.location) if field)
+
+
+def search(events: Iterable[Event], query: str, start: datetime, end: datetime,
+           calendar_id: str | None = None) -> list[Occurrence]:
+    return expand((event for event in events if matches(event, query)), start, end, calendar_id)
+
+
+def find_same(events: Iterable[Event], draft: EventDraft) -> Event | None:
+    """The event a repeated create_event would duplicate: same calendar, title, start and end."""
+    for event in events:
+        if (event.calendar_id, event.title, event.start, event.end) == (
+                draft.calendar_id, draft.title, draft.start, draft.end):
+            return event
+    return None
+
+
+def merge_update(event: Event, changes: Mapping[str, Any]) -> Event:
+    """Apply changed fields. A new start without a new end keeps the event's duration."""
+    if "start" in changes and "end" not in changes:
+        changes = {**changes, "end": changes["start"] + (event.end - event.start)}
+    updated = event.model_copy(update=dict(changes))
+    if updated.end <= updated.start:
+        raise ChangeError(f"end must be after start. The event would run from {format_local(updated.start)} "
+                          f"to {format_local(updated.end)}.")
+    if event.repeats is not None and updated.start.date() != event.start.date():
+        first = event.start.date().isoformat()
+        example = format_local(datetime.combine(event.start.date(), updated.start.time()))
+        raise ChangeError(
+            f"Event {event.id} repeats, and its start and end are those of its first occurrence, on {first}. "
+            f"Changing them moves every occurrence, so the date must stay {first}. "
+            f"To move every occurrence to {updated.start:%H:%M}, pass start={example}.")
+    return updated
+
+
+def _busy(events: Iterable[Event], start: datetime, end: datetime) -> list[Span]:
+    spans = []
+    for event in events:
+        if event.all_day:
+            continue
+        lead = timedelta(minutes=event.travel_minutes + event.prep_minutes)
+        for first, last in occurrences(event, start - timedelta(days=1), end + lead + timedelta(days=1)):
+            spans.append((first - lead, last))
+    return sorted(spans)
+
+
+def _ceil_to_step(moment: datetime) -> datetime:
+    rounded = moment.replace(second=0, microsecond=0)
+    if rounded < moment:
+        rounded += timedelta(minutes=1)
+    return rounded + timedelta(minutes=-rounded.minute % 15)
+
+
+def _gaps(lo: datetime, hi: datetime, busy: list[Span]) -> list[Span]:
+    gaps, cursor = [], lo
+    for first, last in busy:
+        if last <= cursor:
+            continue
+        if first >= hi:
+            break
+        if first > cursor:
+            gaps.append((cursor, first))
+        cursor = max(cursor, last)
+    if cursor < hi:
+        gaps.append((cursor, hi))
+    return gaps
+
+
+def free_slots(events: Iterable[Event], start: datetime, end: datetime, *, duration: timedelta,
+               day_start_hour: int, day_end_hour: int, max_slots: int, now: datetime) -> list[Span]:
+    """The earliest free slot in each free gap, inside the daily hours, never before `now`.
+
+    Timed occurrences are busy, plus their travel and lecture prep time.
+    All-day events are not busy.
+    """
+    busy = _busy(events, start, end)
+    start = max(start, now)
+    slots: list[Span] = []
+    day: date = start.date()
+    while day < end.date() or (day == end.date() and end.time() > time()):
+        lo = max(datetime.combine(day, time()) + timedelta(hours=day_start_hour), start)
+        hi = min(datetime.combine(day, time()) + timedelta(hours=day_end_hour), end)
+        for gap_start, gap_end in _gaps(lo, hi, busy):
+            slot_start = _ceil_to_step(gap_start)
+            if slot_start + duration <= gap_end:
+                slots.append((slot_start, slot_start + duration))
+                if len(slots) == max_slots:
+                    return slots
+        day += timedelta(days=1)
+    return slots
+
+
+TaskFilter = Literal["open", "done", "all"]
+
+
+def filter_tasks(tasks: Iterable[Task], status: TaskFilter) -> list[Task]:
+    if status == "all":
+        return list(tasks)
+    want_done = status == "done"
+    return [task for task in tasks if task.completed == want_done]
+
+
+def find_open_task(tasks: Iterable[Task], title: str, event_id: str | None) -> Task | None:
+    for task in tasks:
+        if not task.completed and task.title == title and task.event_id == event_id:
+            return task
+    return None

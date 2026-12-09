@@ -65,6 +65,24 @@ class Event(Frozen):
     """Lecture prep time, blocked before each occurrence."""
 
 
+Day = date
+
+
+class Occurrence(Frozen):
+    """One appearance of an event in a window. A repeating event has one per date."""
+
+    event_id: str
+    title: str
+    start: LocalTime
+    end: LocalTime
+    date: Day
+    all_day: bool
+    calendar_id: str
+    repeating: bool
+    location: str | None = None
+    description: str | None = None
+
+
 class EventDraft(Frozen):
     title: str
     start: datetime
