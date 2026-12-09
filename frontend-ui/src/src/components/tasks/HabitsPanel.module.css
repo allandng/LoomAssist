@@ -72,7 +72,6 @@
 .day:hover:not(:disabled) { border-color: var(--border-strong); color: var(--text-main); }
 .day:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 .day:disabled { opacity: 0.35; cursor: default; }
-.dayDone { color: var(--text-on-accent); }
 .dayToday { box-shadow: 0 0 0 1px var(--accent); }
 
 .skeleton {

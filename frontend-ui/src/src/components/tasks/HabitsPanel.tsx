@@ -7,7 +7,7 @@ import {
   Section, IconButton, Menu, Badge, ProgressBar, Skeleton, EmptyState, TLDot, Icons,
   confirm, prompt,
 } from '../ui';
-import { DEFAULT_TIMELINE_COLOR } from '../../lib/colors';
+import { DEFAULT_TIMELINE_COLOR, inkOn } from '../../lib/colors';
 import { startOfWeek, addDays, isoDate, todayISO } from './taskUtils';
 
 const DAY_SHORT = ['M', 'T', 'W', 'T', 'F', 'S', 'S'] as const;
@@ -141,6 +141,7 @@ export function HabitsPanel() {
           title="No habits yet"
           description="Track small daily wins alongside your tasks."
           action={{ label: 'Add habit', onClick: addHabit }}
+          actionVariant="secondary"
         />
       ) : (
         <ul className={styles.list}>
@@ -192,8 +193,9 @@ export function HabitsPanel() {
                       <button
                         key={ds}
                         type="button"
-                        className={[styles.day, done ? styles.dayDone : '', ds === today ? styles.dayToday : ''].join(' ')}
-                        style={done ? { background: color, borderColor: color } : undefined}
+                        className={[styles.day, ds === today ? styles.dayToday : ''].join(' ')}
+                        // A done day takes the habit's fill, with whichever ink reads on it.
+                        style={done ? { background: color, borderColor: color, color: inkOn(color) } : undefined}
                         disabled={future}
                         aria-pressed={done}
                         aria-label={`${d.toLocaleDateString([], { weekday: 'long', month: 'short', day: 'numeric' })}${done ? ', done' : ''}`}
