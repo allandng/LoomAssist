@@ -37,21 +37,34 @@ module. If a value you want isn't on a scale, pick the nearest token.
 |---|---|
 | Window / canvas / panel / popover / chip fill / well | `--bg-app` `--bg-main` `--bg-panel` `--bg-elevated` `--bg-subtle` `--bg-inset` |
 | Hover / pressed fills | `--bg-hover` `--bg-active` |
+| Switch thumb | `--bg-knob` (white in every theme) |
 | Hairlines | `--border` (default), `--border-strong` (inputs, emphasis) |
-| Ink | `--text-main` `--text-muted` `--text-dim` `--text-on-accent` |
+| Ink | `--text-main` `--text-muted` `--text-dim` `--text-on-accent` (ink on an `--accent` fill: dark in dark and high contrast, white in light) |
 | Accent | `--accent` (fills), `--accent-text` (ink), `--accent-soft` / `--accent-softer` (tints), `--accent-hover` |
 | Semantic | `--success` `--warning` `--error` `--info` + `-soft` tints |
 | Type | `--text-2xs` 10 · `--text-xs` 11 · `--text-sm` 12 · `--text-base` 13 · `--text-md` 14 · `--text-lg` 16 · `--text-xl` 20 · `--text-2xl` 24 · `--text-3xl` 32 · `--text-display` 56 |
 | Space | `--space-1` 2 · `2` 4 · `3` 8 · `4` 12 · `5` 16 · `6` 24 · `7` 32 · `8` 48 |
 | Radius | `--radius-xs` 3 · `sm` 5 · `md` 8 · `lg` 12 · `xl` 16 · `full` |
-| Motion | `--motion-fast` 100 · `base` 160 · `modal` 240 · `slow` 360; eases `--ease-standard` `--ease-decel` `--ease-accel` `--ease-spring` |
-| Elevation | `--shadow-sm` `--shadow-card` `--shadow-popover` `--shadow-modal` `--shadow-toast`; scrim `--overlay-scrim` |
+| Motion | `--motion-fast` 100 · `base` 160 · `modal` 240 · `slow` 360; eases `--ease-standard` `--ease-decel` `--ease-accel` `--ease-spring` `--ease-in-out` |
+| Loops (one cycle) | `--motion-spin` 800 (with `linear`) · `--motion-pulse` 1200 · `--motion-shimmer` 1400 |
+| Elevation | `--shadow-sm` `--shadow-card` `--shadow-popover` `--shadow-modal` `--shadow-toast` `--shadow-knob`; scrim `--overlay-scrim` |
 | Layout | `--sidebar-w` 228 · `--rail-w` 64 · `--topbar-h` 52 · `--panel-w` 272 · `--sheet-w` 440 · `--content-max` 1120 |
 | Z | `--z-sticky` `--z-panel` `--z-popover` `--z-sheet` `--z-modal` `--z-toast` `--z-palette` |
 | Fonts | `--font-sans` (Inter), `--font-mono` (JetBrains Mono, for times/kbd) |
 
 Light mode and high-contrast override the same names; **never** branch on
 `body.light-mode` in a component.
+
+Contrast holds in all three themes, so any of these pairs is safe:
+`--text-main`, `--text-muted`, `--text-dim` and `--accent-text` on every
+`--bg-*` surface at 4.5:1 or better; `--text-on-accent` on `--accent`,
+`--accent-hover` and `--accent-strong` at 4.5:1 or better; `--focus-ring` on
+main, panel and elevated at 3:1 or better. `styles/__tests__/tokens.test.ts`
+checks every pair and prints the figures.
+
+In `tokens.css`, a token whose value uses `var()` goes in the `:root, body`
+block. The theme class sits on `<body>`, so a `:root`-only declaration
+resolves against the dark values and every theme inherits that result.
 
 ## 3. Primitives (`components/ui/`) — use these, don't re-implement
 
@@ -63,12 +76,12 @@ import { Button, IconButton, Field, Input, Textarea, Select, Switch, Checkbox,
          Menu, Popover, confirm, prompt, Icon, Icons, Kbd, Chip, TLDot } from '../components/ui';
 ```
 
-- **Button** `variant="primary|secondary|ghost|subtle|danger"` `size="sm|md|lg"` `icon` `iconRight` `kbd` `loading` `block`. One primary per surface.
+- **Button** `variant="primary|secondary|ghost|subtle|danger"` `size="sm|md|lg"` `icon` `iconRight` `kbd` `loading` `block`. One primary per surface. The `kbd` hint is visible but not part of the accessible name.
 - **IconButton** `icon` `label` (required — it's the a11y name + tooltip) `active` `size`.
 - **Field** wraps a control with `label` / `hint` / `error`; `inline` for settings rows. **Input** (`icon`, `size="sm"`), **Textarea**, **Select** (native, styled), **Switch** (`label`, `description`), **Checkbox** (`round` for task-done circles, `color` for timeline hue).
 - **Card** + **CardHeader** (`title`, `description`, `actions`, `icon`, `compact`) + **CardBody** / **CardFooter**. `flush` for edge-to-edge lists.
-- **Page** (`narrow` for centered columns, `bare` for full-bleed layouts), **PageHeader** (`title`, `description`, `eyebrow`, `actions`, children = tabs/filters), **Section** (`small` → caps label), **EmptyState**, **Toolbar**, **StatTile**, **Row** (label / description / control — the settings row).
-- **Segmented** (view switchers, group-by), **Tabs** (sub-views with counts), **Badge** (`tone` or `color`, `dot`, `outline`), **Avatar**, **ProgressRing**, **ProgressBar**, **Spinner**, **Skeleton**, **Tooltip**.
+- **Page** (`narrow` for centered columns, `bare` for full-bleed layouts), **PageHeader** (`title`, `description`, `eyebrow`, `actions`, children = tabs/filters), **Section** (`small` → caps label), **EmptyState** (`action`, `actionVariant="primary|secondary"`, default primary; pass `secondary` when the surface already shows a primary button), **Toolbar**, **StatTile** (label in sentence case), **Row** (label / description / control — the settings row).
+- **Segmented** (view switchers, group-by; an option's `kbd` becomes `aria-keyshortcuts`, so the name stays "Month", not "Month1"), **Tabs** (sub-views with counts), **Badge** (`tone` or `color`, `dot`, `outline`), **Avatar**, **ProgressRing** (children such as an icon are centered over the ring), **ProgressBar**, **Spinner**, **Skeleton**, **Tooltip**.
 - **Menu** (dropdown with keyboard nav; `trigger={({toggle, ref, ...a}) => <IconButton ref={ref} onClick={toggle} {...a} />}`), **Popover** (anchored panel).
 - **confirm()** / **prompt()** — `await confirm({ title, description, destructive, confirmLabel })`. `DialogHost` is mounted in App.
 - Existing atoms stay: `Icon`/`Icons` (now ~110 glyphs — check before adding), `Kbd`, `Chip`, `TLDot`, `SectionLabel`.
