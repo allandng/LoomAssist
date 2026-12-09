@@ -29,6 +29,7 @@ import { SelectionBar } from '../components/calendar/SelectionBar';
 import { DayHeader } from '../components/calendar/DayHeader';
 import { deadlineChip } from '../components/calendar/deadlineChip';
 import { templateWeek, weekTemplateBlocks } from '../components/calendar/weekTemplate';
+import { emptyStateCopy } from '../components/calendar/emptyState';
 import { TodayLineFreshness } from '../components/calendar/TodayLineFreshness';
 import {
   filterCounts as countFilters, keepThisWeek, localDay, occurrencesOf, occurrenceWithRow, type Occurrence,
@@ -1505,11 +1506,7 @@ export function CalendarPage() {
   }, [nav]);
 
   const filtersHidingEvents = hiddenTimelineIds.size > 0 || activeFilters.size > 0;
-  const emptyTitle =
-    nav.view === 'Month' ? 'No events this month'
-    : nav.view === 'Day' ? 'No events this day'
-    : nav.view === 'Year' ? 'No events this year'
-    : 'No events this week';
+  const emptyCopy = emptyStateCopy(nav.view, filtersHidingEvents);
   const overlay = gridOverlay({ loaded, load: loadState, emptyDismissed, rangeHasEvents });
   const showEmpty = overlay === 'empty';
   const showLoadError = overlay === 'error';
@@ -1710,10 +1707,8 @@ export function CalendarPage() {
             <div className={styles.emptyCard}>
               <EmptyState
                 icon={Icons.calendar}
-                title={emptyTitle}
-                description={filtersHidingEvents
-                  ? 'Timelines or filters are hiding events. Clear them in the panel, or create a new one.'
-                  : 'Drag on the grid or press N to create one.'}
+                title={emptyCopy.title}
+                description={emptyCopy.description}
                 action={{ label: 'New event', icon: Icons.plus, kbd: 'N', onClick: () => openEventEditor(null) }}
                 secondary={{ label: 'Dismiss', onClick: dismissEmpty }}
               />
