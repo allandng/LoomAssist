@@ -3,6 +3,9 @@
 A write checks the calendar, then changes it. Two Claude clients each run their own
 server process, so a thread lock alone lets both pass the duplicate check and create
 the same event twice. The lock file lives in the user's temp directory.
+
+The lock is not tied to a thread: the server takes it in the caller's thread and the
+thread running the write releases it once the write's outcome is known.
 """
 
 from __future__ import annotations
@@ -26,7 +29,9 @@ def lock_path(api_url: str) -> Path:
 
 
 class ProcessLock:
-    def __init__(self, path: Path, timeout: float = 30.0):
+    """`path=None` locks this process only."""
+
+    def __init__(self, path: Path | None, timeout: float = 30.0):
         self._path, self._timeout = path, timeout
         self._thread = threading.Lock()
         self._fd: int | None = None
@@ -34,6 +39,8 @@ class ProcessLock:
     def __enter__(self) -> ProcessLock:
         if not self._thread.acquire(timeout=self._timeout):
             raise WriteLockTimeout("Another change is still running. Try again in a moment.")
+        if self._path is None:
+            return self
         try:
             self._fd = os.open(self._path, os.O_RDWR | os.O_CREAT, 0o600)
             self._lock_file()

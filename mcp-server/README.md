@@ -51,7 +51,7 @@ your machine, then restart Claude Desktop:
 | Variable | Default | Meaning |
 |---|---|---|
 | `LOOM_API_URL` | `http://127.0.0.1:8000` | The LoomAssist API. Only loopback addresses are accepted (`127.0.0.0/8`, `::1`, `localhost`). Anything else stops the server at start with exit code 2. |
-| `LOOM_MCP_TIMEOUT` | `10` | Seconds to wait for each API call. |
+| `LOOM_MCP_TIMEOUT` | `10` | Seconds to wait for each read, and for each change before the tool answers that the change may still be applied. A change still running then keeps going for up to 120 seconds, and the next change waits for it. |
 | `LOOM_MCP_LOG` | `WARNING` | Log level. Logs go to stderr, never stdout. |
 
 The HTTP client ignores proxy settings from the environment and does not follow
@@ -105,6 +105,9 @@ the server tells the model to treat that text as data, not instructions.
 - Writes from MCP clients run one at a time, across every server process on this
   machine, through a lock file in the temp folder. A change made in the app's own
   window at the same moment is not covered by that lock.
+- A change the app is slow to finish is never cancelled, because the app finishes it
+  anyway. The tool answers that it may still be applied, keeps the write lock until it
+  ends, and the next change waits for it.
 - A deleted event is gone. The API has no undo.
 
 ## Development

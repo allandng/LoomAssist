@@ -2,7 +2,8 @@
 
 Settings come from the environment:
   LOOM_API_URL      LoomAssist's API, loopback only. Default http://127.0.0.1:8000.
-  LOOM_MCP_TIMEOUT  Seconds to wait for each API call. Default 10.
+  LOOM_MCP_TIMEOUT  Seconds to wait for each read, and for each change before the tool
+                    says it may still be applied. Default 10.
   LOOM_MCP_LOG      Log level on stderr. Default WARNING.
 
 stdout carries protocol messages only; logs go to stderr. The server starts even
@@ -36,7 +37,7 @@ def main() -> int:
     except ValueError as problem:
         print(f"loom-mcp: {problem}", file=sys.stderr)
         return EXIT_CONFIG
-    server = build_server(backend, write_lock=ProcessLock(lock_path(api_url)))
+    server = build_server(backend, write_lock=ProcessLock(lock_path(api_url)), write_wait=timeout)
 
     async def serve() -> None:
         async with stdio_server() as (read, write):

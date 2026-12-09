@@ -266,6 +266,23 @@ class TestConcurrent:
             assert sorted(statuses) == ["already_exists", "created"]
 
 
+class TestSlowChange:
+    async def test_a_create_that_outlives_the_wait_is_made_once(self, stub):
+        """The app keeps working on a create after its caller hangs up (it infers a reminder before it commits).
+        Before the fix the timeout said "try again", the retry went out while the first create was in flight,
+        and the store ended with two events."""
+        stub.slow[("POST", "/events/")] = 3.0
+        async with Client(params(stub.url, LOOM_MCP_TIMEOUT="1")) as connected:
+            first = await connected.call_tool("create_event", NEW)
+            second = await connected.call_tool("create_event", NEW)
+            await anyio.sleep(4)  # every create still in flight lands by now
+        assert len([e for e in events(stub).values() if e["title"] == "Team lunch"]) == 1
+        assert [r for r in stub.requests if r == ("POST", "/events/")] == [("POST", "/events/")]
+        text = first.content[0].text
+        assert first.is_error and "may still be applied" in text and "try again" not in text.lower()
+        assert second.is_error or second.structured_content["status"] == "already_exists"
+
+
 class TestOrder:
     async def test_a_task_for_an_event_that_does_not_exist(self, client, stub):
         message = await err(client, "create_task", {"title": "Prep", "event_id": "9999"})

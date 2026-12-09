@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import logging
 import threading
+import time as clock
 from contextlib import AbstractContextManager
 from collections.abc import Callable
 from dataclasses import dataclass, field
@@ -25,8 +26,8 @@ from pydantic import BaseModel, ValidationError
 
 from loom_mcp import __version__, timeutil
 from loom_mcp import calendar_ops as ops
-from loom_mcp.backend import Backend, BackendError, NotFound
-from loom_mcp.locking import WriteLockTimeout
+from loom_mcp.backend import UNCONFIRMED, Backend, BackendError, NotFound
+from loom_mcp.locking import ProcessLock, WriteLockTimeout
 from loom_mcp.models import (
     Args,
     CalendarList,
@@ -76,12 +77,18 @@ class ToolFailure(Exception):
     """A mistake the model can fix. The message says what to change."""
 
 
+class StillRunning(Exception):
+    """The caller's wait ran out while a change was in flight. The change goes on in the background."""
+
+
 @dataclass(frozen=True)
 class Deps:
     backend: Backend
     now: Callable[[], datetime]
-    writing: AbstractContextManager = field(default_factory=threading.Lock)
+    writing: AbstractContextManager = field(default_factory=lambda: ProcessLock(None))
     """Writes check, then change. One at a time, so two calls in flight cannot both pass the check."""
+    write_wait: float = 10.0
+    """Seconds a tool call waits for its change. A change still running after that keeps the lock until it ends."""
 
 
 Outcome = tuple[str, BaseModel]
@@ -509,15 +516,46 @@ def _error(message: str) -> types.CallToolResult:
     return types.CallToolResult(content=[types.TextContent(type="text", text=message)], is_error=True)
 
 
+def _change(spec: Spec, deps: Deps, parsed: Args) -> Outcome:
+    """Run a write in its own thread, which holds the write lock until the write's outcome is known.
+
+    The app finishes a request after its caller hangs up, so giving up on the request would not stop the
+    change. It would only free the lock for a retry whose duplicate check cannot see the change yet.
+    """
+    deps.writing.__enter__()
+    finished = threading.Event()
+    began = clock.monotonic()
+    box: dict[str, Any] = {}
+
+    def work() -> None:
+        try:
+            box["outcome"] = spec.handler(deps, parsed)
+        except Exception as problem:
+            box["problem"] = problem
+        finally:
+            deps.writing.__exit__(None, None, None)
+            finished.set()
+            if clock.monotonic() - began > deps.write_wait:
+                log.warning("%s finished after its caller stopped waiting: %s", spec.name,
+                            box.get("problem") or box["outcome"][0])
+
+    threading.Thread(target=work, name=f"loom-mcp {spec.name}", daemon=True).start()
+    if not finished.wait(deps.write_wait):
+        raise StillRunning(f"LoomAssist has not finished this change after {deps.write_wait:g} seconds, "
+                           f"{UNCONFIRMED} A call made now waits until this change is done.")
+    if "problem" in box:
+        raise box["problem"]
+    return box["outcome"]
+
+
 def _run(spec: Spec, deps: Deps, arguments: dict[str, Any]) -> types.CallToolResult:
     try:
         parsed = _parse(spec, arguments)
         if spec.hints.read_only_hint:
             summary, result = spec.handler(deps, parsed)
         else:
-            with deps.writing:
-                summary, result = spec.handler(deps, parsed)
-    except (ToolFailure, TimeInputError, ops.ChangeError, BackendError, WriteLockTimeout) as problem:
+            summary, result = _change(spec, deps, parsed)
+    except (ToolFailure, TimeInputError, ops.ChangeError, BackendError, WriteLockTimeout, StillRunning) as problem:
         return _error(str(problem))
     except Exception:
         log.exception("tool %s failed", spec.name)
@@ -536,9 +574,10 @@ def _now() -> datetime:
 
 
 def build_server(backend: Backend, now: Callable[[], datetime] = _now,
-                 write_lock: AbstractContextManager | None = None) -> Server:
-    """`write_lock` serializes writes; the default covers this process only."""
-    deps = Deps(backend=backend, now=now, writing=write_lock or threading.Lock())
+                 write_lock: AbstractContextManager | None = None, write_wait: float = 10.0) -> Server:
+    """`write_lock` serializes writes; the default covers this process only. `write_wait` is how long a
+    tool call waits for its change before it says the change may still be applied."""
+    deps = Deps(backend=backend, now=now, writing=write_lock or ProcessLock(None), write_wait=write_wait)
     by_name = {spec.name: spec for spec in SPECS}
     listing = types.ListToolsResult(tools=[spec.tool() for spec in SPECS], ttl_ms=LIST_TTL_MS, cache_scope="public")
 

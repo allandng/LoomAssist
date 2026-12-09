@@ -414,6 +414,26 @@ class TestConcurrency:
         assert sorted(r.structured_content["status"] for r in results) == ["already_exists", "created"]
 
 
+class SlowCreate(FakeBackend):
+    """Takes a second to create, like the app inferring a reminder before it commits."""
+
+    def create_event(self, draft):
+        time_module.sleep(1.0)
+        return super().create_event(draft)
+
+
+class TestSlowChange:
+    async def test_a_write_that_outlives_the_wait_keeps_the_retry_out_until_it_lands(self):
+        store = SlowCreate()
+        store.add_calendar("1", "Personal")
+        async with Client(build_server(store, now=lambda: NOW, write_wait=0.2)) as connected:
+            first = await call(connected, "create_event", LUNCH_FRIDAY)
+            assert first.is_error and "may still be applied" in first.content[0].text
+            assert "try again" not in first.content[0].text.lower()
+            second = await ok(connected, "create_event", LUNCH_FRIDAY)
+        assert len(store.events) == 1 and second["status"] == "already_exists"
+
+
 class TestFailures:
     async def test_a_stopped_backend_is_reported_and_the_server_stays_up(self, client, store):
         store.fail_with = BackendUnavailable("LoomAssist is not running. Ask the user to open the app, then try again.")

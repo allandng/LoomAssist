@@ -5,6 +5,7 @@ import httpx
 import pytest
 
 from loom_mcp.backend import (
+    BackendError,
     BackendFailed,
     BackendUnavailable,
     HttpBackend,
@@ -13,6 +14,7 @@ from loom_mcp.backend import (
     loopback_url,
 )
 from loom_mcp.models import DayTimes, Event, EventDraft, TaskDraft
+from tests.stub_api import StubApi
 
 
 def raw_event(id: int, **fields) -> dict:
@@ -271,6 +273,30 @@ class TestErrors:
         with pytest.raises(BackendUnavailable) as caught:
             HttpBackend("http://127.0.0.1:8000", transport=httpx.MockTransport(slow)).list_calendars()
         assert "did not answer" in str(caught.value)
+
+    @pytest.mark.parametrize("failure", [httpx.ReadTimeout, httpx.ReadError, httpx.RemoteProtocolError])
+    def test_a_write_cut_off_mid_request_may_still_be_applied(self, failure):
+        def cut(request):
+            raise failure("cut off", request=request)
+        backend = HttpBackend("http://127.0.0.1:8000", transport=httpx.MockTransport(cut))
+        with pytest.raises(BackendError) as caught:
+            backend.create_event(EventDraft(title="x", start=datetime(2026, 1, 1), end=datetime(2026, 1, 1, 1),
+                                            calendar_id="1"))
+        message = str(caught.value)
+        assert "may still be applied" in message and "try again" not in message.lower()
+
+    def test_a_write_outlasts_the_read_timeout(self):
+        stub = StubApi().start()
+        try:
+            backend = HttpBackend(stub.url, timeout=0.3)
+            stub.slow = {("POST", "/events/"): 1.0, ("GET", "/calendars/"): 1.0}
+            created = backend.create_event(EventDraft(title="Slow", start=datetime(2026, 12, 14, 9),
+                                                      end=datetime(2026, 12, 14, 10), calendar_id="1"))
+            assert any(e["id"] == int(created.id) for e in stub.snapshot()["events"])
+            with pytest.raises(BackendUnavailable, match="did not answer"):
+                backend.list_calendars()
+        finally:
+            stub.stop()
 
     def test_a_rejection_carries_the_app_message(self):
         api = FakeApi()

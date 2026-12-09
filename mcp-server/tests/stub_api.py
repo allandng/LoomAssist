@@ -19,6 +19,7 @@ import json
 import re
 import sys
 import threading
+import time
 from datetime import datetime, timedelta
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import parse_qs, urlsplit
@@ -81,6 +82,8 @@ class StubApi:
         self.requests: list[tuple[str, str]] = []
         self.fail_status: int | None = None
         self.garbage = False
+        self.slow: dict[tuple[str, str], float] = {}
+        """Seconds to wait before handling a route, like the app inferring a reminder before it commits."""
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), self._handler())
         self.thread = threading.Thread(target=self.httpd.serve_forever, daemon=True)
 
@@ -102,6 +105,7 @@ class StubApi:
             self.requests.clear()
             self.fail_status = None
             self.garbage = False
+            self.slow = {}
 
     def snapshot(self) -> dict:
         with self.lock:
@@ -225,6 +229,7 @@ class StubApi:
                 parts = urlsplit(self.path)
                 length = int(self.headers.get("Content-Length") or 0)
                 raw = self.rfile.read(length) if length else b""
+                time.sleep(api.slow.get((self.command, parts.path), 0))
                 with api.lock:
                     api.requests.append((self.command, parts.path))
                     try:

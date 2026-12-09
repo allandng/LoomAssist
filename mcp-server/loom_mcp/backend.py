@@ -33,6 +33,11 @@ log = logging.getLogger("loom_mcp.backend")
 
 PAGE = 500
 MAX_PAGES = 200
+CHANGE_CAP = 120.0
+"""Seconds a change may take before the server stops waiting for its reply. The app finishes a change
+whose caller hung up, so this bounds how long the write lock is held, not whether the change happens."""
+UNCONFIRMED = ("so it may still be applied. Before you call again, check with get_event, list_events, "
+               "search_events or list_tasks whether it was.")
 
 
 class BackendError(Exception):
@@ -53,6 +58,10 @@ class Rejected(BackendError):
 
 class BackendFailed(BackendError):
     pass
+
+
+class Unconfirmed(BackendError):
+    """A change was sent and no reply came back. It may have been applied."""
 
 
 class Backend(Protocol):
@@ -184,14 +193,28 @@ class HttpBackend:
     def __init__(self, base_url: str, timeout: float = 10.0, transport: httpx.BaseTransport | None = None):
         self._http = httpx.Client(base_url=loopback_url(base_url), timeout=timeout, transport=transport,
                                   trust_env=False, follow_redirects=False)
+        self._change_timeout = max(CHANGE_CAP, timeout)
 
-    def _call(self, method: str, path: str, body: Any = None, params: dict | None = None) -> Any:
+    def _call(self, method: str, path: str, body: Any = None, params: dict | None = None,
+              change: bool = False) -> Any:
+        """`change` marks a request that writes. Once it is sent, a lost reply means the outcome is unknown."""
+        timeout = self._change_timeout if change else httpx.USE_CLIENT_DEFAULT
         try:
-            response = self._http.request(method, path, json=body, params=params)
+            response = self._http.request(method, path, json=body, params=params, timeout=timeout)
+        except httpx.ConnectError:
+            raise BackendUnavailable("LoomAssist is not running. Ask the user to open the app, then try again.") from None
+        except httpx.ConnectTimeout:
+            raise BackendUnavailable("LoomAssist did not answer in time. Ask the user to check that the app "
+                                     "is running, then try again.") from None
         except httpx.TimeoutException:
+            if change:
+                raise Unconfirmed(f"LoomAssist did not finish the change within {self._change_timeout:g} seconds, "
+                                  f"{UNCONFIRMED}") from None
             raise BackendUnavailable("LoomAssist did not answer in time. Ask the user to check that the app "
                                      "is running, then try again.") from None
         except httpx.TransportError:
+            if change:
+                raise Unconfirmed(f"LoomAssist stopped answering during the change, {UNCONFIRMED}") from None
             raise BackendUnavailable("LoomAssist is not running. Ask the user to open the app, then try again.") from None
         if response.status_code == 404:
             raise NotFound(_rejection(response))
@@ -236,20 +259,20 @@ class HttpBackend:
         return _event(raw) if raw else None
 
     def create_event(self, draft: EventDraft) -> Event:
-        return _event(self._call("POST", "/events/", _event_fields(draft))["event"])
+        return _event(self._call("POST", "/events/", _event_fields(draft), change=True)["event"])
 
     def replace_event(self, event: Event) -> Event:
         stored = self._find_raw(event.id) if _id(event.id) is not None else None
         if stored is None:
             raise NotFound(f"Event {event.id} no longer exists.")
         body = {key: value for key, value in stored.items() if key != "id"} | _event_fields(event)
-        return _event(self._call("PUT", f"/events/{event.id}", body)["event"])
+        return _event(self._call("PUT", f"/events/{event.id}", body, change=True)["event"])
 
     def delete_event(self, event_id: str) -> bool:
         if _id(event_id) is None:
             return False
         try:
-            self._call("DELETE", f"/events/{event_id}")
+            self._call("DELETE", f"/events/{event_id}", change=True)
         except NotFound:
             return False
         return True
@@ -257,7 +280,7 @@ class HttpBackend:
     def skip_occurrence(self, event_id: str, day: date) -> Event:
         if _id(event_id) is None:
             raise NotFound(f"Event {event_id} does not exist.")
-        self._call("POST", f"/events/{event_id}/skip-date", {"date": day.isoformat()})
+        self._call("POST", f"/events/{event_id}/skip-date", {"date": day.isoformat()}, change=True)
         event = self.get_event(event_id)
         if event is None:
             raise NotFound(f"Event {event_id} no longer exists.")
@@ -280,10 +303,10 @@ class HttpBackend:
         body = {"event_id": _id(draft.event_id) if draft.event_id else 0, "note": draft.title,
                 "priority": draft.priority, "estimated_minutes": draft.estimated_minutes,
                 "due_date": draft.due_date.isoformat() if draft.due_date else None}
-        return _task(self._call("POST", "/tasks/", body))
+        return _task(self._call("POST", "/tasks/", body, change=True))
 
     def set_task_completed(self, task_id: str, completed: bool) -> Task:
         if _id(task_id) is None:
             raise NotFound(f"Task {task_id} does not exist.")
         body = {"is_complete": True, "status": "done"} if completed else {"is_complete": False, "status": "backlog"}
-        return _task(self._call("PUT", f"/tasks/{task_id}", body))
+        return _task(self._call("PUT", f"/tasks/{task_id}", body, change=True))
