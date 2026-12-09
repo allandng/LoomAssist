@@ -66,6 +66,25 @@
   max-width: 100%;
 }
 
+/* Inline new / edit form, in place of a row. */
+.form {
+  flex: 1;
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+.formGrid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-3);
+}
+.formActions {
+  display: flex;
+  justify-content: flex-end;
+  gap: var(--space-2);
+}
+
 .itemActions {
   display: flex;
   align-items: center;
