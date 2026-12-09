@@ -69,8 +69,9 @@ redirects, so calendar data cannot be routed off the machine.
 LoomAssist calls calendars "timelines". All times are local wall-clock time on this
 computer, `YYYY-MM-DDTHH:MM:SS`, with no offset. A time sent with an offset or `Z` is
 converted to local time before it is stored. An argument that names a day (a due date,
-the date to cancel, an all-day event's days) keeps the date as written, and any time
-after it is ignored. A time the computer's clock skips when it springs forward (02:30 on
+the date to cancel) keeps the date as written, and any time after it is ignored. An
+all-day event's days also keep the date as written, but a time of day other than
+midnight is refused, since the event has none. A time the computer's clock skips when it springs forward (02:30 on
 a US spring-forward night) is refused, and `find_free_time` never offers a slot that
 starts, ends or runs across a change of the clocks. Each slot `find_free_time` offers is the
 earliest start in a free gap, and its `free_from` and `free_until` give the whole gap within
