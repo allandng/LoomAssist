@@ -9,7 +9,7 @@
 import { useState, useEffect, useMemo, useCallback } from 'react';
 import { ModalShell, ModalFooter, ModalNotice } from './ModalShell';
 import { modLabel } from '../../lib/platform';
-import { Button, Badge, Skeleton, Icon, Icons } from '../ui';
+import { Button, Badge, Skeleton, Icon, Icons, confirm as confirmDialog } from '../ui';
 import { useModal } from '../../contexts/ModalContext';
 import { useSync } from '../../contexts/SyncContext';
 import { useNotifications } from '../../store/notifications';
@@ -103,6 +103,12 @@ export function SyncMergeModal({ itemId }: { itemId: string }) {
 
   const run = useCallback(async (kind: 'save' | 'approve' | 'replace') => {
     if (!item || busy) return;
+    if (kind === 'replace' && !await confirmDialog({
+      title: 'Replace your local event?',
+      description: 'Your local version is overwritten by the incoming one.',
+      destructive: true,
+      confirmLabel: 'Replace',
+    })) return;
     setBusy(kind); setErr(null);
     try {
       if (kind === 'save')         { await mergeReview(item.id, result);   addNotification({ type: 'success', title: 'Merge saved', autoRemoveMs: 3000 }); }
