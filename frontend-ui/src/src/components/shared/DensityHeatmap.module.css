@@ -59,11 +59,12 @@
   outline-offset: 1px;
 }
 
-/* Intensity scale — shared with the Energy map widget. */
+/* Intensity scale — shared with the Energy map widget. Each level's day
+   number reads at 4.5:1 or better in all three themes. */
 .hmL0 { background: var(--bg-subtle); color: var(--text-dim); }
 .hmL1 { background: color-mix(in srgb, var(--accent) 22%, transparent); color: var(--text-main); }
-.hmL2 { background: color-mix(in srgb, var(--accent) 42%, transparent); color: var(--text-main); }
-.hmL3 { background: color-mix(in srgb, var(--accent) 66%, transparent); color: var(--text-on-accent); }
+.hmL2 { background: color-mix(in srgb, var(--accent) 38%, transparent); color: var(--text-main); }
+.hmL3 { background: color-mix(in srgb, var(--accent) 55%, transparent); color: var(--text-main); }
 .hmL4 { background: var(--accent); color: var(--text-on-accent); font-weight: 700; }
 
 /* Legend bar */
@@ -92,7 +93,13 @@
   border-radius: var(--radius-xs);
 }
 
-/* Trailing 12 weeks variant */
+/* Trailing 12 weeks variant. Cells stop growing at --tw12-cell so the
+   7-row grid stays short in a wide card. */
+.tw12 {
+  --tw12-cell: 20px;
+  max-width: calc(12 * var(--tw12-cell) + 11 * var(--space-1));
+}
+
 .tw12MonthRow {
   display: grid;
   grid-template-columns: repeat(12, minmax(0, 1fr));

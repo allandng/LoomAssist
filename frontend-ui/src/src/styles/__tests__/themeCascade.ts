@@ -87,6 +87,11 @@ export function bodyTokensReevaluated(css: string, theme: Theme): Props {
   return computeElement(own, {});
 }
 
+/** A component's declared value with its var() references filled from `tokens`. */
+export function withTokens(value: string, tokens: Props): string {
+  return value.replace(/var\(\s*(--[\w-]+)\s*(?:,[^)]*)?\)/g, (_, ref: string) => tokens[ref] ?? '');
+}
+
 /* ── Color math (sRGB, WCAG 2.x) ─────────────────────────────────────────── */
 
 export type Rgba = { r: number; g: number; b: number; a: number };

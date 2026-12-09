@@ -1,6 +1,7 @@
 import { useState, useMemo } from 'react';
 import styles from './DensityHeatmap.module.css';
 import type { Event } from '../../types';
+import { toFCEvents } from '../../lib/eventUtils';
 import { IconButton } from '../ui/Button';
 import { Icons } from './Icon';
 
@@ -14,6 +15,37 @@ interface DensityHeatmapProps {
   events: Event[];
   onDayClick?: (date: Date) => void;
   range?: HeatmapRange;
+}
+
+/** Occurrences per local calendar day, keyed by `dayKey`. */
+type DayCounts = Map<string, number>;
+
+function dayKey(d: Date): string {
+  return `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
+}
+
+/** An all-day occurrence starts as a bare `YYYY-MM-DD`, which is a local date, not UTC midnight. */
+function parseLocal(start: string): Date {
+  const date = /^(\d{4})-(\d{2})-(\d{2})$/.exec(start);
+  return date ? new Date(+date[1], +date[2] - 1, +date[3]) : new Date(start);
+}
+
+/** Recurring series are expanded exactly as the calendar draws them; prep blocks are not events. */
+function countOccurrences(events: Event[]): DayCounts {
+  const counts: DayCounts = new Map();
+  for (const occ of events.flatMap(ev => toFCEvents(ev, []))) {
+    if (occ.extendedProps?.isPrepBlock) continue;
+    const d = parseLocal(String(occ.start));
+    if (isNaN(d.getTime())) continue;
+    const key = dayKey(d);
+    counts.set(key, (counts.get(key) ?? 0) + 1);
+  }
+  return counts;
+}
+
+/** 0 only for an empty day, so a single event never disappears beside a busy one. */
+function level(count: number, max: number): number {
+  return count === 0 ? 0 : Math.min(4, Math.ceil((count / max) * 4));
 }
 
 function eventsLabel(n: number): string {
@@ -30,9 +62,15 @@ function dayLabel(d: Date): string {
  * Level classes `hmL0`–`hmL4` are shared with the Energy map widget.
  */
 export function DensityHeatmap({ events, onDayClick, range = 'month' }: DensityHeatmapProps) {
+  const counts = useMemo(() => countOccurrences(events), [events]);
   return range === 'trailing12w'
-    ? <Trailing12W events={events} onDayClick={onDayClick} />
-    : <MonthHeatmap events={events} onDayClick={onDayClick} />;
+    ? <Trailing12W counts={counts} onDayClick={onDayClick} />
+    : <MonthHeatmap counts={counts} onDayClick={onDayClick} />;
+}
+
+interface ViewProps {
+  counts: DayCounts;
+  onDayClick?: (date: Date) => void;
 }
 
 function Legend() {
@@ -49,7 +87,7 @@ function Legend() {
   );
 }
 
-function MonthHeatmap({ events, onDayClick }: Omit<DensityHeatmapProps, 'range'>) {
+function MonthHeatmap({ counts, onDayClick }: ViewProps) {
   const [offset, setOffset] = useState(0);
 
   const view = useMemo(() => {
@@ -68,18 +106,11 @@ function MonthHeatmap({ events, onDayClick }: Omit<DensityHeatmapProps, 'range'>
   }, [offset]);
   const { year, month, todayDate, daysInMonth, startDow, monthLabel } = view;
 
-  const countByDay = useMemo(() => {
-    const counts: Record<number, number> = {};
-    for (const ev of events) {
-      const d = new Date(ev.start_time);
-      if (d.getFullYear() === year && d.getMonth() === month) {
-        counts[d.getDate()] = (counts[d.getDate()] ?? 0) + 1;
-      }
-    }
-    return counts;
-  }, [events, year, month]);
-
-  const maxCount = Math.max(...Object.values(countByDay), 1);
+  const days = Array.from({ length: daysInMonth }, (_, i) => {
+    const date = new Date(year, month, i + 1);
+    return { date, count: counts.get(dayKey(date)) ?? 0 };
+  });
+  const maxCount = Math.max(...days.map(d => d.count), 1);
   const isNow    = offset === 0;
 
   return (
@@ -96,17 +127,14 @@ function MonthHeatmap({ events, onDayClick }: Omit<DensityHeatmapProps, 'range'>
         {Array.from({ length: startDow }, (_, i) => (
           <div key={`pad${i}`} className={styles.heatmapEmpty} aria-hidden="true" />
         ))}
-        {Array.from({ length: daysInMonth }, (_, i) => {
-          const day     = i + 1;
-          const date    = new Date(year, month, day);
-          const count   = countByDay[day] ?? 0;
-          const level   = Math.min(4, Math.round((count / maxCount) * 4));
+        {days.map(({ date, count }) => {
+          const day     = date.getDate();
           const isToday = isNow && day === todayDate;
           return (
             <button
               key={day}
               type="button"
-              className={[styles.heatmapCell, INTENSITY[level], isToday ? styles.heatmapToday : ''].join(' ')}
+              className={[styles.heatmapCell, INTENSITY[level(count, maxCount)], isToday ? styles.heatmapToday : ''].join(' ')}
               onClick={() => onDayClick?.(date)}
               aria-label={`${dayLabel(date)}: ${eventsLabel(count)}${isToday ? ' (today)' : ''}`}
               title={`${dayLabel(date)}: ${eventsLabel(count)}`}
@@ -122,7 +150,7 @@ function MonthHeatmap({ events, onDayClick }: Omit<DensityHeatmapProps, 'range'>
   );
 }
 
-function Trailing12W({ events, onDayClick }: Omit<DensityHeatmapProps, 'range'>) {
+function Trailing12W({ counts, onDayClick }: ViewProps) {
   const today = new Date();
   today.setHours(0, 0, 0, 0);
 
@@ -131,19 +159,6 @@ function Trailing12W({ events, onDayClick }: Omit<DensityHeatmapProps, 'range'>)
   anchorEnd.setDate(anchorEnd.getDate() + (6 - today.getDay()));
   const anchorStart = new Date(anchorEnd);
   anchorStart.setDate(anchorStart.getDate() - (12 * 7 - 1));
-
-  const countByDay = useMemo(() => {
-    const counts: Record<string, number> = {};
-    for (const ev of events) {
-      const d = new Date(ev.start_time);
-      if (isNaN(d.getTime())) continue;
-      const key = `${d.getFullYear()}-${d.getMonth()}-${d.getDate()}`;
-      counts[key] = (counts[key] ?? 0) + 1;
-    }
-    return counts;
-  }, [events]);
-
-  const maxCount = Math.max(...Object.values(countByDay), 1);
 
   const weeks: Date[][] = [];
   for (let w = 0; w < 12; w++) {
@@ -155,6 +170,7 @@ function Trailing12W({ events, onDayClick }: Omit<DensityHeatmapProps, 'range'>)
     }
     weeks.push(week);
   }
+  const maxCount = Math.max(...weeks.flat().map(day => counts.get(dayKey(day)) ?? 0), 1);
 
   const monthLabels: { col: number; label: string }[] = [];
   let lastMonth = -1;
@@ -167,7 +183,7 @@ function Trailing12W({ events, onDayClick }: Omit<DensityHeatmapProps, 'range'>)
   });
 
   return (
-    <div className={styles.heatmap}>
+    <div className={`${styles.heatmap} ${styles.tw12}`}>
       <div className={styles.tw12MonthRow} aria-hidden="true">
         {monthLabels.map(({ col, label }) => (
           <span key={col} className={styles.tw12MonthLabel} style={{ gridColumnStart: col + 1 }}>
@@ -178,9 +194,7 @@ function Trailing12W({ events, onDayClick }: Omit<DensityHeatmapProps, 'range'>)
       <div className={styles.tw12Grid} role="grid" aria-label="Events per day, last 12 weeks">
         {weeks.map((week, w) =>
           week.map((day, d) => {
-            const key = `${day.getFullYear()}-${day.getMonth()}-${day.getDate()}`;
-            const count = countByDay[key] ?? 0;
-            const level = count === 0 ? 0 : Math.min(4, Math.round((count / maxCount) * 4));
+            const count = counts.get(dayKey(day)) ?? 0;
             const isToday = day.getTime() === today.getTime();
             const isFuture = day.getTime() > today.getTime();
             return (
@@ -189,7 +203,7 @@ function Trailing12W({ events, onDayClick }: Omit<DensityHeatmapProps, 'range'>)
                 type="button"
                 className={[
                   styles.tw12Cell,
-                  INTENSITY[level],
+                  INTENSITY[level(count, maxCount)],
                   isToday ? styles.heatmapToday : '',
                   isFuture ? styles.cellFuture : '',
                 ].join(' ')}
