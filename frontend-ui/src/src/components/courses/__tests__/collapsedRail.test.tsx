@@ -39,6 +39,6 @@ describe('collapsed course rail', () => {
     renderCoursesPage();
     const rail = await screen.findByRole('complementary', { name: 'Courses' });
     fireEvent.click(await within(rail).findByRole('button', { name: 'Add course' }));
-    expect(screen.getByRole('textbox', { name: /Name/ })).toBeInTheDocument();
+    expect(await screen.findByRole('textbox', { name: /Name/ })).toBeInTheDocument();
   });
 });

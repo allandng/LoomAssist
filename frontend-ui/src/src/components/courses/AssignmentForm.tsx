@@ -3,6 +3,7 @@ import styles from './courses.module.css';
 import { Button, Card, CardBody, CardFooter, CardHeader, Field, Input, Select } from '../ui';
 import type { Assignment } from '../../types';
 import { todayYMD } from '../inbox/timeFormat';
+import { confirmDiscard, useDiscardGuard } from './discardGuard';
 
 export interface AssignmentPayload {
   title: string;
@@ -27,12 +28,27 @@ const num = (s: string): number | null => (s.trim() === '' ? null : Number(s));
 export function AssignmentForm({ initial, categories, submitting, onSubmit, onCancel }: Props) {
   const editing = !!initial;
   const ids = { title: useId(), due: useId(), cat: useId(), score: useId(), max: useId() };
-  const [title, setTitle] = useState(initial?.title ?? '');
-  const [due, setDue] = useState(initial?.due_date?.slice(0, 10) ?? todayYMD());
-  const [category, setCategory] = useState(initial?.weight_category ?? '');
-  const [score, setScore] = useState(initial?.score != null ? String(initial.score) : '');
-  const [maxScore, setMaxScore] = useState(initial?.max_score != null ? String(initial.max_score) : '');
+  const [start] = useState(() => ({
+    title: initial?.title ?? '',
+    due: initial?.due_date?.slice(0, 10) ?? todayYMD(),
+    category: initial?.weight_category ?? '',
+    score: initial?.score != null ? String(initial.score) : '',
+    maxScore: initial?.max_score != null ? String(initial.max_score) : '',
+  }));
+  const [title, setTitle] = useState(start.title);
+  const [due, setDue] = useState(start.due);
+  const [category, setCategory] = useState(start.category);
+  const [score, setScore] = useState(start.score);
+  const [maxScore, setMaxScore] = useState(start.maxScore);
   const [touched, setTouched] = useState(false);
+  useDiscardGuard(
+    title !== start.title || due !== start.due || category !== start.category
+    || score !== start.score || maxScore !== start.maxScore,
+  );
+
+  async function cancel() {
+    if (await confirmDiscard()) onCancel();
+  }
 
   const options = category && !categories.includes(category) ? [...categories, category] : categories;
 
@@ -90,7 +106,7 @@ export function AssignmentForm({ initial, categories, submitting, onSubmit, onCa
           </div>
         </CardBody>
         <CardFooter className={styles.formFooterEnd}>
-          <Button variant="ghost" onClick={onCancel} disabled={submitting}>Cancel</Button>
+          <Button variant="ghost" onClick={cancel} disabled={submitting}>Cancel</Button>
           <Button type="submit" variant="primary" loading={submitting} disabled={blocked}>
             {editing ? 'Save changes' : 'Add assignment'}
           </Button>

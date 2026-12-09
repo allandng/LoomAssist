@@ -3,6 +3,7 @@ import styles from './courses.module.css';
 import { Badge, Button, Card, EmptyState, Icon, IconButton, Icons, Skeleton, Toolbar, ToolbarSpacer, confirm } from '../ui';
 import type { Assignment, Course } from '../../types';
 import { AssignmentForm, type AssignmentPayload } from './AssignmentForm';
+import { confirmDiscard } from './discardGuard';
 import { assignmentStatus, isGraded, parseWeights, scoreLabel, scorePercent, sortByDue } from './courseUtils';
 
 interface Props {
@@ -139,7 +140,7 @@ export function AssignmentsTab({ course, assignments, loading, error, onReload, 
                     {pct != null && <span className={styles.pct}>{pct}%</span>}
                   </span>
                   <span role="cell" className={[styles.rowActions, styles.cellActions].join(' ')}>
-                    <IconButton size="sm" icon={Icons.pencil} label="Edit assignment" onClick={() => setForm({ mode: 'edit', assignment: a })} />
+                    <IconButton size="sm" icon={Icons.pencil} label="Edit assignment" onClick={async () => { if (await confirmDiscard()) setForm({ mode: 'edit', assignment: a }); }} />
                     <IconButton size="sm" icon={Icons.trash} label="Delete assignment" disabled={deletingId === a.id} onClick={() => handleDelete(a)} />
                   </span>
                 </div>

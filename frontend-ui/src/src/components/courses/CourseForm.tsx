@@ -4,6 +4,7 @@ import { Badge, Button, Card, CardBody, CardFooter, CardHeader, Field, IconButto
 import type { Calendar, Course, GradeWeight } from '../../types';
 import { TIMELINE_PALETTE, DEFAULT_TIMELINE_COLOR } from '../../lib/colors';
 import { PALETTE_NAMES, parseWeights, serializeWeights, weightsTotal } from './courseUtils';
+import { confirmDiscard, useDiscardGuard } from './discardGuard';
 
 export type CoursePayload = Omit<Course, 'id'>;
 
@@ -27,6 +28,8 @@ function toRows(weights: GradeWeight[]): WeightRow[] {
   return weights.map(w => ({ key: nextKey(), name: w.name, weight: String(w.weight) }));
 }
 
+const rowsSignature = (rows: WeightRow[]) => JSON.stringify(rows.map(r => [r.name, r.weight]));
+
 /** Create / edit a course: identity, timeline, colour and the grade-weight table. */
 export function CourseForm({ initial, timelines, submitting, onSubmit, onCancel, onDelete }: Props) {
   const editing = !!initial;
@@ -38,6 +41,17 @@ export function CourseForm({ initial, timelines, submitting, onSubmit, onCancel,
   const [color, setColor] = useState(initial?.color ?? DEFAULT_TIMELINE_COLOR);
   const [rows, setRows] = useState<WeightRow[]>(() => toRows(parseWeights(initial?.grade_weights)));
   const [touched, setTouched] = useState(false);
+  const [startRows] = useState(() => rowsSignature(rows));
+  useDiscardGuard(
+    name !== (initial?.name ?? '') || code !== (initial?.code ?? '') || instructor !== (initial?.instructor ?? '')
+    || timelineId !== (initial?.timeline_id != null ? String(initial.timeline_id) : '')
+    || color !== (initial?.color ?? DEFAULT_TIMELINE_COLOR)
+    || rowsSignature(rows) !== startRows,
+  );
+
+  async function cancel() {
+    if (await confirmDiscard()) onCancel();
+  }
 
   const parsedWeights = useMemo<GradeWeight[]>(
     () => rows.map(r => ({ name: r.name.trim(), weight: Number(r.weight) })),
@@ -180,7 +194,7 @@ export function CourseForm({ initial, timelines, submitting, onSubmit, onCancel,
             <Button variant="danger" icon={Icons.trash} onClick={onDelete} disabled={submitting}>Delete course</Button>
           ) : <span />}
           <div className={styles.formFooterRight}>
-            <Button variant="ghost" onClick={onCancel} disabled={submitting}>Cancel</Button>
+            <Button variant="ghost" onClick={cancel} disabled={submitting}>Cancel</Button>
             <Button type="submit" variant="primary" loading={submitting} disabled={weightErrors}>
               {editing ? 'Save changes' : 'Create course'}
             </Button>

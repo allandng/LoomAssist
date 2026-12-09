@@ -18,6 +18,7 @@ import { SyllabusTab } from '../components/courses/SyllabusTab';
 import type { AssignmentPayload } from '../components/courses/AssignmentForm';
 import { notGradedCount, pastDueCount } from '../components/courses/courseUtils';
 import { serviceError } from '../components/inbox/serviceError';
+import { confirmDiscard } from '../components/courses/discardGuard';
 
 type Tab = 'assignments' | 'grades' | 'syllabus';
 type Mode = { kind: 'view' } | { kind: 'create' } | { kind: 'edit' };
@@ -142,16 +143,24 @@ export function CoursesPage() {
     });
   }
 
-  function selectCourse(id: number) {
+  async function selectCourse(id: number) {
+    if (!(await confirmDiscard())) return;
     setSelectedPref(id);
     setMode({ kind: 'view' });
     setAssumedPct(80);
     setAddOnOpen(false);
   }
 
-  function changeTab(next: Tab) {
+  async function changeTab(next: Tab) {
+    if (next === tab || !(await confirmDiscard())) return;
     setAddOnOpen(false);
     setTab(next);
+  }
+
+  /** Switch the detail to the course form, asking first if another form has unsaved edits. */
+  async function openCourseForm(kind: 'create' | 'edit') {
+    if (mode.kind === kind || !(await confirmDiscard())) return;
+    setMode({ kind });
   }
 
   async function handleCreateCourse(payload: CoursePayload) {
@@ -262,7 +271,7 @@ export function CoursesPage() {
           )}
           <div className={styles.panelActions}>
             {!collapsed && (
-              <IconButton icon={Icons.plus} label="Add course" size="sm" onClick={() => setMode({ kind: 'create' })} active={mode.kind === 'create'} />
+              <IconButton icon={Icons.plus} label="Add course" size="sm" onClick={() => openCourseForm('create')} active={mode.kind === 'create'} />
             )}
             <IconButton
               icon={collapsed ? Icons.chevronsRight : Icons.chevronsLeft}
@@ -301,7 +310,7 @@ export function CoursesPage() {
 
           {!loadingCourses && !coursesError && list.length === 0 && collapsed && (
             <div className={styles.railState}>
-              <IconButton icon={Icons.plus} label="Add course" size="sm" onClick={() => setMode({ kind: 'create' })} />
+              <IconButton icon={Icons.plus} label="Add course" size="sm" onClick={() => openCourseForm('create')} />
             </div>
           )}
 
@@ -311,7 +320,7 @@ export function CoursesPage() {
               icon={Icons.graduation}
               title="No courses yet"
               description="Add a course or scan a syllabus."
-              action={{ label: 'Add course', icon: Icons.plus, onClick: () => setMode({ kind: 'create' }) }}
+              action={{ label: 'Add course', icon: Icons.plus, onClick: () => openCourseForm('create') }}
               secondary={{ label: 'Scan syllabus', onClick: openSyllabus }}
             />
           )}
@@ -385,7 +394,7 @@ export function CoursesPage() {
               description={list.length === 0
                 ? 'Add a course by hand, or scan a syllabus to set one up with its due dates.'
                 : 'Choose a course on the left to see its assignments, grades and syllabus.'}
-              action={{ label: 'Add course', icon: Icons.plus, onClick: () => setMode({ kind: 'create' }) }}
+              action={{ label: 'Add course', icon: Icons.plus, onClick: () => openCourseForm('create') }}
               secondary={{ label: 'Scan syllabus', onClick: openSyllabus }}
             />
           ) : mode.kind === 'edit' ? (
@@ -412,7 +421,7 @@ export function CoursesPage() {
                   </p>
                 </div>
                 <div className={styles.detailActions}>
-                  <Button variant="ghost" icon={Icons.pencil} onClick={() => setMode({ kind: 'edit' })}>Edit</Button>
+                  <Button variant="ghost" icon={Icons.pencil} onClick={() => openCourseForm('edit')}>Edit</Button>
                 </div>
               </header>
 
@@ -453,7 +462,7 @@ export function CoursesPage() {
                     onReload={() => { setGradeState(null); fetchGrade(selected.id); }}
                     assumedPct={assumedPct}
                     onAssumedPct={setAssumedPct}
-                    onEditWeights={() => setMode({ kind: 'edit' })}
+                    onEditWeights={() => openCourseForm('edit')}
                     onAddAssignment={() => { setAddOnOpen(true); setTab('assignments'); }}
                   />
                 )}
@@ -465,7 +474,7 @@ export function CoursesPage() {
                     eventsError={eventsError}
                     onReloadEvents={loadEvents}
                     onScan={openSyllabus}
-                    onEdit={() => setMode({ kind: 'edit' })}
+                    onEdit={() => openCourseForm('edit')}
                   />
                 )}
               </div>
