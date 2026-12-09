@@ -134,9 +134,15 @@ class TestFreeSlots:
             ("2026-12-10T12:00:00", "2026-12-10T13:00:00")]
 
     def test_travel_and_prep_time_are_busy(self):
+        # Busy from 09:30: 30 minutes prep before 30 minutes travel before 10:30.
         lecture = ev("1", "2026-12-10T10:30:00", "2026-12-10T17:00:00", travel_minutes=30, prep_minutes=30)
-        assert self.slots([lecture], "2026-12-10T00:00:00", "2026-12-11T00:00:00", duration=timedelta(minutes=30)) == [
-            ("2026-12-10T09:00:00", "2026-12-10T09:30:00"), ("2026-12-10T17:00:00", "2026-12-10T17:30:00")]
+        assert self.slots([lecture], "2026-12-10T00:00:00", "2026-12-11T00:00:00", duration=timedelta(minutes=45)) == [
+            ("2026-12-10T17:00:00", "2026-12-10T17:45:00")]
+
+    def test_travel_time_alone_is_busy(self):
+        lecture = ev("1", "2026-12-10T10:00:00", "2026-12-10T17:00:00", travel_minutes=30)
+        assert self.slots([lecture], "2026-12-10T00:00:00", "2026-12-11T00:00:00", duration=timedelta(minutes=45)) == [
+            ("2026-12-10T17:00:00", "2026-12-10T17:45:00")]
 
     def test_all_day_events_do_not_block(self):
         holiday = ev("1", "2026-12-10T00:00:00", "2026-12-10T23:59:59", all_day=True)
