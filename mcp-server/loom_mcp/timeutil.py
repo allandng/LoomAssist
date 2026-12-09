@@ -79,8 +79,10 @@ def timed(value: str, field: str, other: str = "") -> datetime:
 
 
 def day(value: str, field: str) -> date:
-    parsed = parse_input(value, field)
-    return parsed.date() if isinstance(parsed, datetime) else parsed
+    """The calendar date written in `value`. A time after it, and its offset, are ignored: a date argument names a
+    day on the user's calendar, so 2026-12-11T00:00:00Z is 11 December wherever the computer is."""
+    parse_input(value, field)
+    return date.fromisoformat(value.strip()[:10])
 
 
 def all_day_bounds(first: date, last: date) -> tuple[datetime, datetime]:

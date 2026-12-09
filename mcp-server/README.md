@@ -61,7 +61,9 @@ redirects, so calendar data cannot be routed off the machine.
 
 LoomAssist calls calendars "timelines". All times are local wall-clock time on this
 computer, `YYYY-MM-DDTHH:MM:SS`, with no offset. A time sent with an offset or `Z` is
-converted to local time before it is stored. Dates from 1970-01-02 to 2999-12-31 are
+converted to local time before it is stored. An argument that names a day (a due date,
+the date to cancel, an all-day event's days) keeps the date as written, and any time
+after it is ignored. Dates from 1970-01-02 to 2999-12-31 are
 accepted; the app itself stores events only from 1970 to 2100.
 
 | Tool | Changes | API call |

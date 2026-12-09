@@ -640,6 +640,24 @@ class AnswerLost(FakeBackend):
         raise Applied(f"LoomAssist cancelled the {day} occurrence of event {event_id}, but it could not be read back")
 
 
+class TestDatesWithATime:
+    """A date argument sent as a timestamp keeps the date written, wherever the computer is."""
+
+    async def test_cancel_occurrence(self, client, store):
+        await ok(client, "cancel_occurrence", {"event_id": "7", "date": "2026-12-14T00:00:00+14:00"})
+        assert store.events["7"].repeats.skipped_dates == (date(2026, 12, 14),)
+
+    async def test_create_task_due_date(self, client, store):
+        made = await ok(client, "create_task", {"title": "File taxes", "due_date": "2027-04-15T00:00:00+14:00"})
+        assert made["task"]["due_date"] == "2027-04-15"
+
+    async def test_an_all_day_event(self, client, store):
+        made = await ok(client, "create_event", {"title": "Trip", "start": "2027-04-10T00:00:00+14:00",
+                                                 "end": "2027-04-10T00:00:00+14:00", "calendar_id": "1",
+                                                 "all_day": True})
+        assert (made["event"]["start"], made["event"]["end"]) == ("2027-04-10T00:00:00", "2027-04-10T23:59:59")
+
+
 class TestAppliedChanges:
     """An error result means nothing changed. A change that was made is never reported as an error."""
 

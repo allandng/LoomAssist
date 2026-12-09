@@ -59,6 +59,12 @@ class TestHelpers:
     def test_window_end_of_a_timestamp_is_that_moment(self):
         assert timeutil.window_end("2026-12-11T09:30:00", "end") == datetime(2026, 12, 11, 9, 30)
 
+    @pytest.mark.parametrize("text", ["2026-12-11T00:00:00+14:00", "2026-12-11T23:59:59-12:00", "2026-12-11T00:00:00Z",
+                                      "2026-12-11 08:30", "2026-12-11"])
+    def test_a_date_argument_keeps_the_date_written(self, text):
+        """Before the fix a time with an offset was moved to local time first, so it could land a day off."""
+        assert timeutil.day(text, "date") == date(2026, 12, 11)
+
     def test_timed_requires_a_time(self):
         with pytest.raises(TimeInputError) as caught:
             timeutil.timed("2026-12-11", "start")
