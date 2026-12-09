@@ -36,9 +36,9 @@ function monthGrid(year: number, month: number): Date[] {
 
 /**
  * "Jump to date" (G). A small month grid plus a date field that also accepts
- * natural language ("next Monday", "Aug 12") — native parse first, backend
- * /parse/datetime as the fallback. Hands the date up so the calendar can
- * navigate while preserving its current view.
+ * natural language ("next Monday", "Aug 12"): YYYY-MM-DD is read here, any
+ * other text by the backend's /parse/datetime. Hands the date up so the
+ * calendar can navigate while preserving its current view.
  */
 export function JumpToDate({ onPick, onClose, initialDate }: JumpToDateProps) {
   const today = useMemo(() => new Date(), []);
@@ -72,10 +72,17 @@ export function JumpToDate({ onPick, onClose, initialDate }: JumpToDateProps) {
     if (!raw) { onPick(selected); return; }
     setError(null);
     // ISO date → local midnight (avoid the UTC shift of `new Date('YYYY-MM-DD')`).
+    // Date rolls a day the month lacks into the next month, so check it held.
     const iso = raw.match(/^(\d{4})-(\d{2})-(\d{2})$/);
-    if (iso) { onPick(new Date(+iso[1], +iso[2] - 1, +iso[3])); return; }
-    const native = new Date(raw);
-    if (!isNaN(native.getTime())) { onPick(native); return; }
+    if (iso) {
+      const [y, m, d] = [+iso[1], +iso[2] - 1, +iso[3]];
+      const date = new Date(y, m, d);
+      if (date.getFullYear() !== y || date.getMonth() !== m || date.getDate() !== d) { setError(`${raw} is not a date.`); return; }
+      onPick(date);
+      return;
+    }
+    // Other text goes to the parser, never to `new Date(text)`, which reads
+    // "7" as July 2001 and "Aug 12" as 12 August 2001.
     setBusy(true);
     try {
       const { iso: parsed } = await parseDateTime(raw);
