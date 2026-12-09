@@ -1738,7 +1738,7 @@ export function CalendarPage() {
 
         {scopeDialog}
 
-        {quickCreate && timelines.length > 0 && (
+        {quickCreate && (
           <QuickCreatePopover
             start={quickCreate.start}
             end={quickCreate.end}
@@ -1750,6 +1750,7 @@ export function CalendarPage() {
             onSubmit={handleQuickCreateSubmit}
             onMoreOptions={handleQuickCreateMore}
             onDiscard={discardQuickCreate}
+            onNewTimeline={() => { discardQuickCreate(); handleNewTimeline(); }}
           />
         )}
 

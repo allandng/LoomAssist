@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './QuickCreatePopover.module.css';
-import { Button, Kbd, Select, TLDot } from '../ui';
+import { Button, Icons, Kbd, Select, TLDot } from '../ui';
 import { DEFAULT_TIMELINE_COLOR } from '../../lib/colors';
 import { pushEscapeHandler } from '../../lib/escapeStack';
 import { isMac } from '../../lib/platform';
@@ -28,6 +28,8 @@ interface QuickCreatePopoverProps {
   onMoreOptions: (title: string, calendarId: number, end: Date) => void;
   /** Discard + unselect (Esc / click-outside / Discard). */
   onDiscard: () => void;
+  /** With no timelines the card offers this instead of the event form. */
+  onNewTimeline: () => void;
 }
 
 const OFFSET = 10;
@@ -40,7 +42,8 @@ function fmtTime(d: Date): string {
  * The two-tier creation entry point. A drag (or click) on the empty grid mounts
  * this anchored inline card with a focused title input; Enter creates
  * immediately, "More options" escalates to the full editor. The DragShader
- * selection tint keeps running underneath.
+ * selection tint keeps running underneath. With no timeline to put the event
+ * on, the card says so and offers New timeline instead.
  */
 export function QuickCreatePopover({
   start,
@@ -53,9 +56,12 @@ export function QuickCreatePopover({
   onSubmit,
   onMoreOptions,
   onDiscard,
+  onNewTimeline,
 }: QuickCreatePopoverProps) {
   const ref = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const newTimelineRef = useRef<HTMLButtonElement>(null);
+  const noTimelines = timelines.length === 0;
   const [title, setTitle] = useState('');
   const [calendarId, setCalendarId] = useState<number>(
     defaultTimelineId || timelines[0]?.id || 0,
@@ -83,7 +89,7 @@ export function QuickCreatePopover({
   }, [anchor]);
 
   useEffect(() => {
-    inputRef.current?.focus();
+    (inputRef.current ?? newTimelineRef.current)?.focus();
   }, []);
 
   // Click-outside closes (discard). mousedown so it beats the input blur.
@@ -136,6 +142,36 @@ export function QuickCreatePopover({
   const timeLabel = allDay ? 'All day' : `${fmtTime(start)} – ${fmtTime(endDate)}`;
   const templateChips = templates.slice(0, 4);
   const activeColor = timelines.find(t => t.id === calendarId)?.color ?? DEFAULT_TIMELINE_COLOR;
+
+  if (noTimelines) {
+    return createPortal(
+      <div
+        ref={ref}
+        className={styles.popover}
+        style={{ top: pos.top, left: pos.left }}
+        role="dialog"
+        aria-labelledby="loom-qc-no-tl"
+        aria-describedby="loom-qc-no-tl-desc"
+      >
+        <div className={styles.noTlText}>
+          <div id="loom-qc-no-tl" className={styles.noTlTitle}>Create a timeline first</div>
+          <p id="loom-qc-no-tl-desc" className={styles.noTlDesc}>
+            Every event sits on a timeline, such as Work or Classes. Make one, then drag across the grid again.
+          </p>
+        </div>
+        <div className={styles.footer}>
+          <span />
+          <div className={styles.footerRight}>
+            <Button size="sm" variant="ghost" onClick={onDiscard}>Cancel</Button>
+            <Button ref={newTimelineRef} size="sm" variant="primary" icon={Icons.plus} onClick={onNewTimeline}>
+              New timeline
+            </Button>
+          </div>
+        </div>
+      </div>,
+      document.body,
+    );
+  }
 
   return createPortal(
     <div
