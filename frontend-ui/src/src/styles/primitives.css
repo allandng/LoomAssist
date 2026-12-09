@@ -24,7 +24,7 @@
   align-items: center;
   justify-content: center;
   gap: var(--space-2);
-  height: var(--space-control-md);
+  height: var(--control-h-md);
   padding: 0 var(--space-4);
   border-radius: var(--radius-md);
   font-size: var(--text-base);
@@ -74,14 +74,14 @@
 }
 .loom-btn-danger:hover { background: var(--error-soft); border-color: var(--error); }
 
-.loom-btn-sm { height: var(--space-control-sm); padding: 0 var(--space-3); font-size: var(--text-sm); border-radius: var(--radius-sm); }
-.loom-btn-lg { height: var(--space-control-lg); padding: 0 var(--space-5); font-size: var(--text-md); border-radius: var(--radius-md); }
+.loom-btn-sm { height: var(--control-h-sm); padding: 0 var(--space-3); font-size: var(--text-sm); border-radius: var(--radius-sm); }
+.loom-btn-lg { height: var(--control-h-lg); padding: 0 var(--space-5); font-size: var(--text-md); border-radius: var(--radius-md); }
 
 .loom-btn-icon {
   display: inline-grid;
   place-items: center;
-  width: var(--space-control-md);
-  height: var(--space-control-md);
+  width: var(--control-h-md);
+  height: var(--control-h-md);
   padding: 0;
   border-radius: var(--radius-md);
   color: var(--text-muted);
@@ -118,7 +118,7 @@
 /* ── Fields ──────────────────────────────────────────────────────────────── */
 .loom-field {
   width: 100%;
-  height: var(--space-control-md);
+  height: var(--control-h-md);
   padding: 0 var(--space-4);
   font-size: var(--text-base);
   font-family: inherit;

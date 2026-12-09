@@ -12,7 +12,7 @@
 /* ── Input / Textarea / Select ───────────────────────────────────────────── */
 .input {
   width: 100%;
-  height: var(--space-control-md);
+  height: var(--control-h-md);
   padding: 0 10px;
   font-size: var(--text-base);
   font-family: inherit;
@@ -33,7 +33,7 @@
 .input:disabled { opacity: 0.55; cursor: not-allowed; }
 .input[aria-invalid="true"] { border-color: var(--error); }
 .input[aria-invalid="true"]:focus { box-shadow: 0 0 0 3px var(--error-soft); }
-.sm { height: var(--space-control-sm); font-size: var(--text-sm); padding: 0 var(--space-3); border-radius: var(--radius-sm); }
+.sm { height: var(--control-h-sm); font-size: var(--text-sm); padding: 0 var(--space-3); border-radius: var(--radius-sm); }
 
 .textarea {
   height: auto;

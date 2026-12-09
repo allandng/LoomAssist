@@ -105,7 +105,7 @@ def declarations(css: str):
 def scales() -> tuple[set[float], dict[float, str]]:
     tokens = json.loads((HERE / "tokens.json").read_text(encoding="utf-8"))
     names: dict[float, str] = {}
-    for group in ("space", "font-size", "radius", "layout"):
+    for group in ("space", "size", "font-size", "radius", "layout"):
         for name, token in tokens[group].items():
             value = token["$value"]
             if value["unit"] == "px":

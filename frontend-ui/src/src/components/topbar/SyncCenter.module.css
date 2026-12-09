@@ -3,8 +3,8 @@
   position: relative;
   display: inline-grid;
   place-items: center;
-  width: var(--space-control-md);
-  height: var(--space-control-md);
+  width: var(--control-h-md);
+  height: var(--control-h-md);
   border: none;
   border-radius: var(--radius-md);
   background: transparent;
@@ -113,8 +113,8 @@
 .connKindIcon {
   display: inline-grid;
   place-items: center;
-  width: var(--space-control-sm);
-  height: var(--space-control-sm);
+  width: var(--control-h-sm);
+  height: var(--control-h-sm);
   border-radius: var(--radius-sm);
   background: var(--bg-subtle);
   color: var(--text-muted);
@@ -165,7 +165,7 @@
 }
 
 .connError {
-  padding-left: calc(var(--space-control-sm) + var(--space-3));
+  padding-left: calc(var(--control-h-sm) + var(--space-3));
   font-size: var(--text-xs);
   color: var(--error);
   overflow-wrap: anywhere;
@@ -174,7 +174,7 @@
 /* Indeterminate progress while a first sync runs. */
 .progressTrack {
   height: var(--space-1);
-  margin-left: calc(var(--space-control-sm) + var(--space-3));
+  margin-left: calc(var(--control-h-sm) + var(--space-3));
   background: var(--bg-subtle);
   border-radius: var(--radius-full);
   overflow: hidden;

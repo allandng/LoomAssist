@@ -100,6 +100,17 @@ describe('specimen sheets', () => {
     expect(role('reading')).toHaveTextContent(/Łukasz.*Zoë.*Río.*Győr/);
   });
 
+  it('the form sheet lists control and row heights under their own heading, not under spacing', () => {
+    const { container } = visit('?sheet=form');
+    const tokensIn = (label: string) =>
+      [...container.querySelectorAll(`[aria-label="${label}"] [data-token]`)].map(e => e.getAttribute('data-token'));
+    const sizes = declared(/(--(?:control-h-[\w-]+|row-h))\s*:/g);
+    expect(sizes).toEqual(['--control-h-sm', '--control-h-md', '--control-h-lg', '--row-h']);
+    expect(tokensIn('Control and row heights')).toEqual(sizes);
+    expect(tokensIn('Spacing')).toEqual(declared(/(--space-[\w-]+)\s*:/g));
+    expect(tokensIn('Spacing').every(t => /^--space-\d$/.test(t ?? ''))).toBe(true);
+  });
+
   it('the color sheet shows every surface, and the four inks on each one that carries text', () => {
     visit('?sheet=color');
     const surfaces = declared(/(--bg-[\w-]+)\s*:/g);

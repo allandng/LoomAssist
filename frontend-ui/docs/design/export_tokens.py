@@ -230,6 +230,7 @@ GROUPS: list[tuple[str, str, str, Callable[[str], object]]] = [
     (r"--shadow-.+", "shadow", "shadow", shadow),
     (r"--z-.+", "z-index", "number", number),
     (r"--(sidebar-w|rail-w|topbar-h|panel-w|sheet-w|content-max)", "layout", "dimension", length),
+    (r"--(control-h-(sm|md|lg)|row-h)", "size", "dimension", length),
     (r"--focus-ring", "focus", "border", border),
     (r"--.+", "color", "color", color),
 ]

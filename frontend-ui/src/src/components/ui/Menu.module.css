@@ -20,7 +20,7 @@
   align-items: center;
   gap: var(--space-3);
   width: 100%;
-  height: var(--space-control-md);
+  height: var(--control-h-md);
   padding: 0 var(--space-3);
   border-radius: var(--radius-sm);
   border: none;

@@ -88,10 +88,10 @@
   --space-8: 48px;
 
   /* ── Control and row heights ─────────────────────────────────────────── */
-  --space-control-sm: 28px;
-  --space-control-md: 32px;
-  --space-control-lg: 40px;
-  --space-row:        34px;   /* list, search and shortcut rows */
+  --control-h-sm: 28px;
+  --control-h-md: 32px;
+  --control-h-lg: 40px;
+  --row-h:        34px;   /* list, search and shortcut rows */
 
   /* ── Radius ──────────────────────────────────────────────────────────── */
   --radius-xs: 4px;

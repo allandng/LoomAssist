@@ -68,7 +68,7 @@
 .rowIcon {
   display: grid;
   place-items: center;
-  height: var(--space-control-md);
+  height: var(--control-h-md);
   color: var(--text-muted);
 }
 
@@ -208,7 +208,7 @@
 
 .dow {
   flex: 1;
-  height: var(--space-control-sm);
+  height: var(--control-h-sm);
   border-radius: var(--radius-sm);
   border: 1px solid var(--border-strong);
   background: transparent;
@@ -287,7 +287,7 @@
   display: flex;
   align-items: center;
   gap: var(--space-3);
-  min-height: var(--space-control-md);
+  min-height: var(--control-h-md);
 }
 
 .checkText {

@@ -1,8 +1,8 @@
 .btn {
   display: inline-grid;
   place-items: center;
-  width: var(--space-control-md);
-  height: var(--space-control-md);
+  width: var(--control-h-md);
+  height: var(--control-h-md);
   padding: 0;
   border: none;
   border-radius: var(--radius-full);

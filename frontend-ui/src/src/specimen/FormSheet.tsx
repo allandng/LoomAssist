@@ -59,6 +59,18 @@ export function FormSheet() {
           </tbody>
         </table>
       </section>
+
+      <section className={[s.block, s.span5].join(' ')} aria-label="Control and row heights">
+        <span className={s.label}>Control and row heights</span>
+        <div className={s.sizes}>
+          {[...tokenNames('--control-h-'), ...tokenNames('--row-h')].map(t => (
+            <div key={t} className={s.size} data-token={t}>
+              <div className={s.sizeBox} style={{ height: v(t) }} />
+              <span className={s.token}>{t} {tokenValue(t)}</span>
+            </div>
+          ))}
+        </div>
+      </section>
     </div>
   );
 }
