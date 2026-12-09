@@ -13,8 +13,16 @@ const INPUT_KEYS = new Map<string, ReadonlySet<string>>([
   ['button', PRESS], ['submit', PRESS], ['reset', PRESS], ['image', PRESS], ['color', PRESS], ['file', PRESS],
 ]);
 
-/** True when the focused element acts on this key by itself. */
-function focusUsesKey(key: string): boolean {
+/**
+ * Keydowns a shortcut ran for. Its preventDefault must not hide the key from
+ * another hook's binding of the same key: the shell and Focus both bind F.
+ */
+const ranShortcut = new WeakSet<KeyboardEvent>();
+
+/** True when the focused control uses this key: its own handler cancelled it, or it acts on it natively. */
+function focusUsesKey(e: KeyboardEvent): boolean {
+  if (e.defaultPrevented && !ranShortcut.has(e)) return true;
+  const { key } = e;
   const el = document.activeElement as HTMLElement | null;
   if (!el) return false;
   if (el.isContentEditable || el.tagName === 'TEXTAREA' || el.tagName === 'SELECT') return true;
@@ -31,9 +39,10 @@ function modalOpen(): boolean {
 
 /**
  * Register global keyboard shortcuts. Handlers receive the KeyboardEvent.
- * A shortcut is skipped when the focused control acts on its key (every key
- * in a text field, Space on a checkbox, Enter and Space on a button) or a
- * modal surface is open; the surface handles its own keys.
+ * A shortcut is skipped when the focused control uses its key (every key in
+ * a text field, Space on a checkbox, Enter and Space on a button, the arrows
+ * the view switcher's own handler cancels) or a modal surface is open; the
+ * surface handles its own keys.
  * Pass `force: true` per entry to bypass both guards (used for Ctrl+Z etc.).
  *
  * WS4 shell audit #5/#10 — negative-modifier matching. A binding declared
@@ -76,13 +85,14 @@ export function useShortcuts(
         // `shift: true` entries listed first.
         if (!s.shift && e.shiftKey && /^[a-z0-9]$/i.test(e.key)) continue;
 
-        if (!s.force && (focusUsesKey(e.key) || modalOpen())) continue;
+        if (!s.force && (focusUsesKey(e) || modalOpen())) continue;
 
         s.handler(e);
         // A matched shortcut owns the key: stop the browser's default so a
         // handler that focuses or opens a text field (N → new event, / →
         // search) doesn't also type the character into it.
         e.preventDefault();
+        ranShortcut.add(e);
         break;
       }
     }

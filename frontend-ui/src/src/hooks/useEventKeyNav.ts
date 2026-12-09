@@ -227,6 +227,9 @@ export function useEventKeyNav(opts: UseEventKeyNavOptions) {
       const isArrow = e.key.startsWith('Arrow');
 
       if (cmd && isArrow) {
+        // The focused view switcher cancels the arrows it uses. Enter is not
+        // asked: FullCalendar cancels Enter on the chip this hook drives.
+        if (e.defaultPrevented) return;
         if (!entryOf(focusedIdRef.current) && !moveRef.current) return;
         e.preventDefault();
         stepMove(e.key);

@@ -5,7 +5,7 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
-import { useEffect, useMemo } from 'react';
+import { useEffect, useMemo, type ReactNode } from 'react';
 import type { CalendarApi } from '@fullcalendar/core';
 import type { Calendar, Event } from '../../types';
 
@@ -48,6 +48,7 @@ import { CalendarNavProvider, useCalendarNav } from '../../contexts/CalendarNavC
 import { UndoProvider } from '../../contexts/UndoContext';
 import { ModalProvider, useModal } from '../../contexts/ModalContext';
 import { DialogHost } from '../../components/ui';
+import { TopBar } from '../../components/shared/TopBar';
 import { useShortcuts } from '../../hooks/useShortcuts';
 import { wireSprintPlanning } from '../../components/calendar/__tests__/fixtures';
 
@@ -99,13 +100,20 @@ function WeekView() {
   return null;
 }
 
-async function openWeek(events: Event[], timelines: Calendar[] = [work]) {
+/** The top bar's view switcher, wired to the nav the way App.tsx wires it. */
+function CalendarTopBar() {
+  const nav = useCalendarNav();
+  return <TopBar kind="calendar" view={nav.view} onView={nav.setView} dateLabel={nav.dateLabel} />;
+}
+
+async function openWeek(events: Event[], timelines: Calendar[] = [work], around?: ReactNode) {
   vi.mocked(api.listEvents).mockResolvedValue(events);
   vi.mocked(api.listCalendars).mockResolvedValue(timelines);
   render(
     <MemoryRouter>
       <UndoProvider><ModalProvider><CalendarNavProvider>
         <WeekView />
+        {around}
         <CalendarPage />
         <DialogHost />
       </CalendarNavProvider></ModalProvider></UndoProvider>
@@ -686,5 +694,41 @@ describe('a shortcut pressed while a question is open', () => {
     expect(api.createEvent).not.toHaveBeenCalled();
     expect(api.skipEventDate).not.toHaveBeenCalled();
     expect(screen.getByRole('alertdialog', { name: /^Delete/ })).toBeInTheDocument();
+  });
+});
+
+describe('an arrow pressed on the focused view switcher', () => {
+  function focusWeekSwitch() {
+    const week = screen.getByRole('radio', { name: 'Week' });
+    act(() => { week.focus(); });
+    fireEvent.click(week);
+  }
+
+  it('moves Week to Day and does not snooze the selected date', async () => {
+    await openWeek([daily], [work], <CalendarTopBar />);
+    render(<CalendarKeys />);
+    const event = fc.api!.getEventById(`8_${day}`)!;
+    const el = document.querySelector<HTMLElement>(`[data-fc-id="8_${day}"]`)!;
+    call('eventClick', { el, event, jsEvent: new MouseEvent('click'), view: fc.api!.view });
+    focusWeekSwitch();
+
+    key('ArrowRight');
+    await settle();
+
+    expect(document.querySelector('.fc-timeGridDay-view')).not.toBeNull();
+    expect(api.createEvent).not.toHaveBeenCalled();
+    expect(api.skipEventDate).not.toHaveBeenCalled();
+  });
+
+  it('does not also start a keyboard move of the event J landed on', async () => {
+    await openWeek([review], [work], <CalendarTopBar />);
+    act(() => { window.dispatchEvent(new CustomEvent('loom-event-nav', { detail: { dir: 'next' } })); });
+    focusWeekSwitch();
+
+    key('ArrowRight', { ctrlKey: true });
+    await settle();
+
+    expect(document.querySelector('.fc-timeGridDay-view')).not.toBeNull();
+    expect(document.querySelector('.loom-move-phantom')).toBeNull();
   });
 });

@@ -5,12 +5,12 @@
 // it acts on, and every other key still reaches the page.
 
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { useMemo } from 'react';
+import { useMemo, useState } from 'react';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import { useShortcuts } from '../useShortcuts';
 import { ModalShell } from '../../components/modals/ModalShell';
 import { ScopeDialog } from '../../components/calendar/ScopeDialog';
-import { DialogHost, confirm } from '../../components/ui';
+import { DialogHost, Segmented, confirm } from '../../components/ui';
 
 const snooze = vi.fn();
 const palette = vi.fn();
@@ -132,5 +132,34 @@ describe('useShortcuts with a control focused', () => {
 
     press('k', { ctrlKey: true });
     expect(palette).toHaveBeenCalledOnce();
+  });
+
+  it('leaves the arrows to a focused view switcher and runs its other keys', () => {
+    function ViewSwitcher() {
+      const [view, setView] = useState('Week');
+      const options = ['Month', 'Week', 'Day'].map(v => ({ value: v, label: v }));
+      return <Segmented value={view} options={options} onChange={setView} aria-label="Calendar view" />;
+    }
+    render(<><Shortcuts /><ViewSwitcher /></>);
+    clickInto(screen.getByRole('radio', { name: 'Week' }));
+
+    press('ArrowRight');
+    expect(screen.getByRole('radio', { name: 'Day' })).toBeChecked();
+    expect(snooze).not.toHaveBeenCalled();
+
+    press('1');
+    expect(monthView).toHaveBeenCalledOnce();
+  });
+
+  it('runs a page binding of a key the shell binds too', () => {
+    const goToFocus = vi.fn();
+    const fullScreen = vi.fn();
+    function Shell() { useShortcuts(useMemo(() => [{ key: 'f', handler: goToFocus }], [])); return null; }
+    function FocusPage() { useShortcuts(useMemo(() => [{ key: 'f', handler: fullScreen }], [])); return null; }
+    render(<><Shell /><FocusPage /></>);
+
+    press('f');
+    expect(goToFocus).toHaveBeenCalledOnce();
+    expect(fullScreen).toHaveBeenCalledOnce();
   });
 });
