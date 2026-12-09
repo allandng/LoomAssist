@@ -3,7 +3,7 @@
 // Each describe below says what it pins.
 
 import { afterAll, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { act, fireEvent, render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { useEffect } from 'react';
 import type { CalendarApi } from '@fullcalendar/core';
@@ -41,10 +41,12 @@ vi.mock('@fullcalendar/react', async (importOriginal) => {
 });
 
 import * as api from '../../api';
+import { buildMutationToast } from '../../store/notifications';
 import { CalendarPage } from '../CalendarPage';
 import { CalendarNavProvider, useCalendarNav } from '../../contexts/CalendarNavContext';
 import { UndoProvider } from '../../contexts/UndoContext';
 import { ModalProvider, useModal } from '../../contexts/ModalContext';
+import { DialogHost } from '../../components/ui';
 
 // jsdom has no layout. FullCalendar places time-grid background events and
 // the select mirror only after it measures the slots, so give every element a size.
@@ -102,6 +104,7 @@ async function openWeek(events: Event[], timelines: Calendar[] = [work]) {
       <UndoProvider><ModalProvider><CalendarNavProvider>
         <WeekView />
         <CalendarPage />
+        <DialogHost />
       </CalendarNavProvider></ModalProvider></UndoProvider>
     </MemoryRouter>,
   );
@@ -440,6 +443,35 @@ describe('mouse drag', () => {
     } finally {
       vi.useRealTimers();
     }
+  });
+});
+
+// A mutation toast's Undo is the undo stack's undo, handed to the toast right
+// after the handler pushed its entry. It must undo what the toast names.
+describe('the Undo on a mutation toast', () => {
+  it('after a peek delete, brings the event back and leaves the earlier move alone', async () => {
+    await openWeek([review]);
+    // An earlier change on the stack: the event was dragged to 11:00.
+    const moved = fc.api!.getEventById('7')!;
+    const event = { id: '7', start: at(11), end: at(12), allDay: false, extendedProps: moved.extendedProps };
+    call('eventDrop', { event, oldEvent: moved, revert: vi.fn(), jsEvent: new MouseEvent('mouseup'), view: fc.api!.view });
+    await settle();
+    expect(api.updateEvent).toHaveBeenCalledOnce();
+
+    const el = document.querySelector<HTMLElement>('[data-fc-id="7"]')!;
+    call('eventClick', { el, event: fc.api!.getEventById('7')!, jsEvent: new MouseEvent('click'), view: fc.api!.view });
+    fireEvent.click(screen.getByRole('button', { name: 'Delete event' }));
+    const dialog = await screen.findByRole('alertdialog');
+    fireEvent.click(within(dialog).getByRole('button', { name: 'Delete' }));
+    await settle();
+    expect(api.deleteEvent).toHaveBeenCalledWith(7);
+
+    const toast = vi.mocked(buildMutationToast).mock.calls.at(-1)![0];
+    expect(toast).toMatchObject({ verb: 'Deleted', object: 'Design review' });
+    await act(async () => { await toast.undo(); });
+
+    expect(api.createEvent).toHaveBeenCalledWith(expect.objectContaining({ title: 'Design review', start_time: `${day}T09:00:00` }));
+    expect(api.updateEvent).toHaveBeenCalledOnce();
   });
 });
 

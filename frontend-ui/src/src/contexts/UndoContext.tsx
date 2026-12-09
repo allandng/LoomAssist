@@ -1,4 +1,4 @@
-import { createContext, useContext, useReducer, useCallback, useMemo, type ReactNode } from 'react';
+import { createContext, useContext, useState, useRef, useCallback, useMemo, type ReactNode } from 'react';
 import { useShortcuts } from '../hooks/useShortcuts';
 
 export interface UndoEntry {
@@ -47,24 +47,47 @@ interface UndoContextValue {
 const UndoContext = createContext<UndoContextValue | null>(null);
 
 export function UndoProvider({ children }: { children: ReactNode }) {
-  const [state, dispatch] = useReducer(reducer, { stack: [], cursor: -1 });
+  // The stack lives in a ref so push, undo and redo keep one identity and read
+  // it as it is when they run: a handler that pushes and then hands `undo` to
+  // a toast gets the entry it just pushed. Every operation queues behind the
+  // one before, so a second Ctrl+Z waits for the first instead of running the
+  // same entry again. An entry whose undo or redo rejects stays where it was.
+  const stateRef = useRef<UndoState>({ stack: [], cursor: -1 });
+  const tailRef = useRef<Promise<void>>(Promise.resolve());
+  const [canUndo, setCanUndo] = useState(false);
+  const [canRedo, setCanRedo] = useState(false);
 
-  const push = useCallback((entry: UndoEntry) => dispatch({ type: 'push', entry }), []);
+  // The queue waits on its own promise, not the caller's, so a rejection the
+  // caller ignores still reaches the unhandled-rejection logger.
+  const run = useCallback(<T,>(op: (state: UndoState) => Promise<T> | T): Promise<T> => {
+    const prev = tailRef.current;
+    let release!: () => void;
+    tailRef.current = new Promise<void>(r => { release = r; });
+    return prev.then(() => op(stateRef.current)).finally(release);
+  }, []);
 
-  const undo = useCallback(async () => {
-    if (state.cursor < 0) return;
-    await state.stack[state.cursor].undo();
-    dispatch({ type: 'undo' });
-  }, [state]);
+  const apply = useCallback((action: UndoAction) => {
+    const next = reducer(stateRef.current, action);
+    stateRef.current = next;
+    setCanUndo(next.cursor >= 0);
+    setCanRedo(next.cursor < next.stack.length - 1);
+  }, []);
 
-  const redo = useCallback(async () => {
-    if (state.cursor >= state.stack.length - 1) return;
-    await state.stack[state.cursor + 1].redo();
-    dispatch({ type: 'redo' });
-  }, [state]);
+  const push = useCallback((entry: UndoEntry) => {
+    void run(() => apply({ type: 'push', entry }));
+  }, [run, apply]);
 
-  const canUndo = state.cursor >= 0;
-  const canRedo = state.cursor < state.stack.length - 1;
+  const undo = useCallback(() => run(async ({ stack, cursor }) => {
+    if (cursor < 0) return;
+    await stack[cursor].undo();
+    apply({ type: 'undo' });
+  }), [run, apply]);
+
+  const redo = useCallback(() => run(async ({ stack, cursor }) => {
+    if (cursor >= stack.length - 1) return;
+    await stack[cursor + 1].redo();
+    apply({ type: 'redo' });
+  }), [run, apply]);
 
   // Ctrl+Z / Shift+Z — force:true bypasses the typing guard
   useShortcuts(useMemo(() => [
