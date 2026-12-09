@@ -7,6 +7,7 @@ read back from the stub's store; repeats are judged by the store, not by result 
 
 from __future__ import annotations
 
+import http.server
 import json
 import os
 import queue
@@ -322,6 +323,28 @@ class TestStoreFails:
         stub.garbage = True
         message = await err(client, "list_calendars")
         assert "internal error" in message and "Traceback" not in message
+
+    async def test_another_program_on_the_port_is_named_as_such(self):
+        """Before the fix every tool answered "LoomAssist refused the change (HTTP 404)"."""
+        class NotFoundHandler(http.server.BaseHTTPRequestHandler):
+            def answer(self):
+                self.send_error(404)
+            do_GET = do_POST = do_PUT = do_DELETE = answer
+
+            def log_message(self, *args):
+                pass
+
+        httpd = http.server.ThreadingHTTPServer(("127.0.0.1", 0), NotFoundHandler)
+        threading.Thread(target=httpd.serve_forever, daemon=True).start()
+        try:
+            async with Client(params(f"http://127.0.0.1:{httpd.server_address[1]}")) as connected:
+                for name, args in [("list_events", {"start": "2026-12-10", "end": "2026-12-11"}),
+                                   ("list_calendars", {}), ("get_event", {"event_id": "3"}),
+                                   ("complete_task", {"task_id": "20", "completed": True})]:
+                    message = await err(connected, name, args)
+                    assert "not LoomAssist" in message and "refused" not in message, (name, message)
+        finally:
+            httpd.shutdown()
 
     async def test_loomassist_not_running(self):
         with socket.socket() as probe:

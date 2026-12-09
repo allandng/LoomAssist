@@ -10,8 +10,9 @@ and checks as the app's event editor, including its conflict check. It speaks MC
 over stdio, so it runs only as a child process of a client that has registered it.
 
 LoomAssist must be running for the tools to work. If it is not, every tool answers
-"LoomAssist is not running. Ask the user to open the app, then try again." The server
-itself stays up.
+"LoomAssist is not running. Ask the user to open the app, then try again." If another
+program answers on that port instead, every tool says the program there is not LoomAssist.
+The server itself stays up.
 
 ## Connect it
 

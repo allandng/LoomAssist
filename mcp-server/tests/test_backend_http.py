@@ -300,6 +300,42 @@ class TestTasks:
             backend_for(FakeApi()).set_task_completed("1", True)
 
 
+class TestAnotherProgram:
+    """Before the fix a 404 from another program on the port read "LoomAssist refused the change", even for a read."""
+
+    @staticmethod
+    def other(answer: httpx.Response) -> HttpBackend:
+        return HttpBackend("http://127.0.0.1:8000", transport=httpx.MockTransport(lambda request: answer))
+
+    @pytest.mark.parametrize("answer", [
+        httpx.Response(404, text="<html><body>404 Not Found</body></html>"),
+        httpx.Response(404, json={"detail": "Not Found"}),  # a web app without LoomAssist's routes
+        httpx.Response(404, text=""),
+    ])
+    @pytest.mark.parametrize("call", [
+        lambda b: b.list_events(), lambda b: b.list_calendars(), lambda b: b.list_tasks(),
+        lambda b: b.get_event("3"),
+        lambda b: b.create_event(EventDraft(title="x", start=datetime(2026, 12, 14, 9), end=datetime(2026, 12, 14, 10),
+                                            calendar_id="1")),
+    ])
+    def test_a_404_without_loomassist_s_answer_names_the_wrong_program(self, answer, call):
+        with pytest.raises(BackendUnavailable) as caught:
+            call(self.other(answer))
+        message = str(caught.value)
+        assert "not LoomAssist" in message and "127.0.0.1:8000" in message and "refused" not in message
+
+    def test_a_read_loomassist_turns_down_is_not_called_a_change(self):
+        with pytest.raises(Rejected) as caught:
+            self.other(httpx.Response(422, json={"detail": [{"loc": ["query", "limit"], "msg": "too big"}]})
+                       ).list_calendars()
+        assert "change" not in str(caught.value) and "limit: too big" in str(caught.value)
+
+    def test_loomassist_s_own_not_found_is_still_not_found(self):
+        api = FakeApi()
+        with pytest.raises(NotFound):
+            backend_for(api).set_task_completed("1", True)
+
+
 class TestErrors:
     def test_connection_refused_means_the_app_is_closed(self):
         def refuse(request):

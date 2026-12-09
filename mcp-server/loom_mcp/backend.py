@@ -210,7 +210,18 @@ def _event_fields(event: Event | EventDraft) -> dict:
             "description": event.description, "location": event.location}
 
 
-def _rejection(response: httpx.Response) -> str:
+def _own_not_found(response: httpx.Response) -> bool:
+    """Whether a 404 is LoomAssist saying a record does not exist. Its routes answer {"detail": {"error": {...}}};
+    a route it does not have, or another program on the port, answers otherwise."""
+    try:
+        detail = response.json().get("detail")
+    except (ValueError, AttributeError):
+        return False
+    return isinstance(detail, dict) and isinstance(detail.get("error"), dict)
+
+
+def _rejection(response: httpx.Response, change: bool) -> str:
+    what = "the change" if change else "the request"
     try:
         detail = response.json().get("detail")
     except (ValueError, AttributeError):
@@ -223,7 +234,7 @@ def _rejection(response: httpx.Response) -> str:
         text = f"{'.'.join(loc)}: {detail[0].get('msg')}" if loc else detail[0].get("msg")
     else:
         text = detail if isinstance(detail, str) else None
-    return f"LoomAssist refused the change: {text}" if text else f"LoomAssist refused the change (HTTP {response.status_code})."
+    return f"LoomAssist refused {what}: {text}" if text else f"LoomAssist refused {what} (HTTP {response.status_code})."
 
 
 class HttpBackend:
@@ -256,10 +267,15 @@ class HttpBackend:
             if change:
                 raise Unconfirmed(f"LoomAssist stopped answering during the change, {UNCONFIRMED}") from None
             raise BackendUnavailable("LoomAssist is not running. Ask the user to open the app, then try again.") from None
+        if response.status_code == 404 and not _own_not_found(response):
+            raise BackendUnavailable(
+                f"The program answering at {str(self._http.base_url).rstrip('/')} is not LoomAssist, or not a version "
+                f"of it with {method} {path} (HTTP 404). Nothing was changed. Ask the user to check that LoomAssist is "
+                f"running and that LOOM_API_URL points at it.")
         if response.status_code == 404:
-            raise NotFound(_rejection(response))
+            raise NotFound(_rejection(response, change))
         if 400 <= response.status_code < 500:
-            raise Rejected(_rejection(response))
+            raise Rejected(_rejection(response, change))
         if response.status_code >= 300:
             log.error("%s %s returned HTTP %s", method, path, response.status_code)
             if change and response.status_code >= 500:
