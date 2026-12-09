@@ -30,6 +30,7 @@ import { DayHeader } from '../components/calendar/DayHeader';
 import { deadlineChip } from '../components/calendar/deadlineChip';
 import { templateWeek, weekTemplateBlocks } from '../components/calendar/weekTemplate';
 import { emptyStateCopy } from '../components/calendar/emptyState';
+import { FC_SHORT_TIME, shortTime } from '../components/calendar/timeFormat';
 import { TodayLineFreshness } from '../components/calendar/TodayLineFreshness';
 import {
   filterCounts as countFilters, keepThisWeek, localDay, occurrencesOf, occurrenceWithRow, type Occurrence,
@@ -127,7 +128,7 @@ function EventPill({ info, timelines }: { info: EventContentArg; timelines: Cale
   const doneCount = checklist.filter(c => c.done).length;
   const isClockedIn = !!ev.actual_start && !ev.actual_end;
   const startStr = info.event.start && !info.event.allDay
-    ? info.event.start.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' })
+    ? shortTime(info.event.start)
     : '';
 
   const chip = isPrepBlock ? null : deadlineChip(ev.title, info.event.start, new Date(), deadlineChipDays);
@@ -1594,6 +1595,8 @@ export function CalendarPage() {
             events={fcEvents}
             eventContent={eventContent}
             dayHeaderContent={dayHeaderContent}
+            eventTimeFormat={FC_SHORT_TIME}
+            slotLabelFormat={FC_SHORT_TIME}
             editable
             droppable={true}
             eventDurationEditable={true}
