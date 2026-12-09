@@ -71,7 +71,7 @@ export function EnergyMappingWidget() {
             <Badge tone="error" icon={Icons.alertCircle}>Couldn't load energy data</Badge>
           </div>
         ) : loading ? (
-          <Skeleton height={148} />
+          <Skeleton width="100%" height={148} />
         ) : isEmpty ? (
           <EmptyState
             compact
@@ -79,6 +79,7 @@ export function EnergyMappingWidget() {
             title="No focus data yet"
             description="Complete a few pomodoro sessions and your energy map will fill in."
             action={{ label: 'Start focus', onClick: () => navigate('/focus') }}
+            actionVariant="secondary"
           />
         ) : (
           <div className={styles.body}>

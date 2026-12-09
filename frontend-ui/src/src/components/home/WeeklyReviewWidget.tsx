@@ -90,7 +90,7 @@ export function WeeklyReviewWidget() {
               description="Summarize last week's events and tasks with the local model."
             />
             <div className={styles.center}>
-              <Button variant="primary" size="sm" icon={Icons.sparkles} loading={generating} onClick={generate}>
+              <Button variant="secondary" size="sm" icon={Icons.sparkles} loading={generating} onClick={generate}>
                 Generate review
               </Button>
             </div>
