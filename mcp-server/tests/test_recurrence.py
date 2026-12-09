@@ -1,7 +1,7 @@
 from datetime import date, datetime, time
 
 from loom_mcp.models import DayTimes, Event, Recurrence
-from loom_mcp.recurrence import is_scheduled_on, occurrences
+from loom_mcp.recurrence import first_span, is_scheduled_on, occurrences
 
 
 def event(start: str, end: str, **kwargs) -> Event:
@@ -37,6 +37,19 @@ class TestSingleEvents:
     def test_an_event_ending_exactly_at_window_start_does_not(self):
         ev = event("2024-04-24T23:00:00", "2024-04-25T00:00:00")
         assert occurrences(ev, datetime(2024, 4, 25), datetime(2024, 4, 26)) == []
+
+    def test_an_event_starting_exactly_at_window_end_does_not(self):
+        ev = event("2024-04-26T00:00:00", "2024-04-26T01:00:00")
+        assert occurrences(ev, datetime(2024, 4, 25), datetime(2024, 4, 26)) == []
+
+    def test_a_zero_length_event_at_window_start_counts(self):
+        ev = event("2024-04-25T00:00:00", "2024-04-25T00:00:00")
+        assert occurrences(ev, datetime(2024, 4, 25), datetime(2024, 4, 26)) == [
+            (datetime(2024, 4, 25), datetime(2024, 4, 25))]
+
+    def test_a_zero_length_event_at_window_end_does_not(self):
+        ev = event("2024-04-25T00:00:00", "2024-04-25T00:00:00")
+        assert occurrences(ev, datetime(2024, 4, 24), datetime(2024, 4, 25)) == []
 
     def test_multi_day_all_day_event_keeps_its_span(self):
         ev = event("2024-04-25T00:00:00", "2024-04-27T23:59:59", all_day=True)
@@ -84,6 +97,11 @@ class TestWeekly:
         ev = weekly(("saturday",), start="2020-02-29T10:00:00", end="2020-02-29T11:00:00")
         assert starts(ev)[-1] == "2021-02-27T10:00:00"
 
+    def test_leap_day_start_includes_the_first_of_march_and_not_the_second(self):
+        # 2021-03-01 is a Monday, 2021-03-02 a Tuesday.
+        ev = weekly(("monday", "tuesday"), start="2020-02-29T10:00:00", end="2020-02-29T11:00:00")
+        assert starts(ev)[-1] == "2021-03-01T10:00:00"
+
     def test_no_weekdays_means_no_occurrences(self):
         assert occurrences(weekly(()), *WIDE) == []
 
@@ -98,6 +116,11 @@ class TestScheduledOn:
         ev = weekly(("thursday",), until=date(2024, 5, 9), skipped_dates=(date(2024, 5, 2),))
         assert is_scheduled_on(ev, date(2024, 5, 2))
 
+    def test_true_on_the_first_and_the_last_date(self):
+        ev = weekly(("thursday",), until=date(2024, 5, 9))
+        assert is_scheduled_on(ev, date(2024, 4, 25))
+        assert is_scheduled_on(ev, date(2024, 5, 9))
+
     def test_false_on_another_weekday(self):
         assert not is_scheduled_on(weekly(("thursday",)), date(2024, 5, 1))
 
@@ -108,3 +131,10 @@ class TestScheduledOn:
 
     def test_false_for_a_single_event(self):
         assert not is_scheduled_on(event("2024-04-25T11:00:00", "2024-04-25T12:00:00"), date(2024, 4, 25))
+
+
+class TestFirstSpan:
+    def test_the_only_occurrence_can_fall_on_the_end_date(self):
+        # Stored start is Thursday 2024-04-25; the series repeats on Fridays and ends Friday 2024-04-26.
+        ev = weekly(("friday",), until=date(2024, 4, 26))
+        assert first_span(ev) == (datetime(2024, 4, 26, 11), datetime(2024, 4, 26, 12))

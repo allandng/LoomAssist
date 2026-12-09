@@ -46,7 +46,23 @@ class TestParseInput:
             timeutil.parse_input(bad, "start")
         message = str(caught.value)
         assert message.startswith("start ")
-        assert "2026-12-11T13:00:00" in message
+        assert message.endswith("Use local time like 2026-12-11 or 2026-12-11T13:00:00.")
+
+    @pytest.mark.parametrize("text, expected", [
+        ("1970-01-02", date(1970, 1, 2)),
+        ("2999-12-31", date(2999, 12, 31)),
+        ("2999-12-31T23:59:59", datetime(2999, 12, 31, 23, 59, 59)),
+    ])
+    def test_the_first_and_last_dates_handled_are_accepted(self, text, expected):
+        assert timeutil.parse_input(text, "start") == expected
+
+    @pytest.mark.parametrize("text", ["1970-01-01", "1970-01-01T23:59:59", "3000-01-01", "3000-01-01T00:00:00"])
+    def test_a_date_outside_the_range_names_the_range(self, text):
+        with pytest.raises(TimeInputError) as caught:
+            timeutil.parse_input(text, "start")
+        message = str(caught.value)
+        assert message.startswith("start ")
+        assert message.endswith("Use a date from 1970-01-02 to 2999-12-31.")
 
 
 SPRING = pytest.mark.skipif(datetime(2027, 3, 14, 2, 30).astimezone().astimezone().replace(tzinfo=None)
@@ -56,12 +72,14 @@ SPRING = pytest.mark.skipif(datetime(2027, 3, 14, 2, 30).astimezone().astimezone
 
 @SPRING
 class TestSkippedHour:
-    @pytest.mark.parametrize("text", ["2027-03-14T02:00:00", "2027-03-14T02:30:00"])
+    @pytest.mark.parametrize("text", ["2027-03-14T02:00:00", "2027-03-14T02:30:00", "2027-03-14T02:31:45"])
     def test_a_time_the_clock_skips_is_refused(self, text):
         with pytest.raises(TimeInputError) as caught:
             timeutil.timed(text, "start")
         message = str(caught.value)
-        assert message.startswith("start ") and "02:00 to 03:00" in message
+        assert message.startswith("start ")
+        assert message.endswith("on 2027-03-14 the clock skips from 02:00 to 03:00. Use a time outside that gap, "
+                                "such as 2027-03-14T03:00:00.")
 
     @pytest.mark.parametrize("text", ["2027-03-14T01:59:00", "2027-03-14T03:00:00", "2027-11-07T01:30:00"])
     def test_times_the_clock_shows_are_kept(self, text):
@@ -87,13 +105,26 @@ class TestHelpers:
     def test_timed_requires_a_time(self):
         with pytest.raises(TimeInputError) as caught:
             timeutil.timed("2026-12-11", "start")
-        assert str(caught.value).startswith("start ") and "2026-12-11T13:00:00" in str(caught.value)
+        assert str(caught.value).startswith("start ") and str(caught.value).endswith("Use 2026-12-11T13:00:00.")
 
     def test_timed_accepts_a_timestamp(self):
         assert timeutil.timed("2026-12-11T13:00:00", "start") == datetime(2026, 12, 11, 13, 0)
 
     def test_day_of_a_timestamp_is_its_local_date(self):
         assert timeutil.day("2026-12-11T23:30:00", "date") == date(2026, 12, 11)
+
+    @pytest.mark.parametrize("text", ["2026-12-11", "2026-12-11T00:00:00", "2026-12-11T00:00:00Z",
+                                      "2026-12-11T00:00:00+05:30", "2026-12-11 00:00"])
+    def test_all_day_date_takes_a_date_or_midnight(self, text):
+        assert timeutil.all_day_date(text, "start", "Leave all_day out.") == date(2026, 12, 11)
+
+    @pytest.mark.parametrize("text", ["2026-12-11T10:00:00", "2026-12-11T00:30:00", "2026-12-11T00:00:01-05:00"])
+    def test_all_day_date_refuses_a_time_of_day(self, text):
+        with pytest.raises(TimeInputError) as caught:
+            timeutil.all_day_date(text, "start", "Leave all_day out.")
+        message = str(caught.value)
+        assert message.startswith("start ") and "such as 2026-12-11." in message
+        assert message.endswith("has a time of day. Leave all_day out.")
 
     def test_all_day_bounds_match_the_editor(self):
         start, end = timeutil.all_day_bounds(date(2026, 12, 11), date(2026, 12, 12))
@@ -124,5 +155,8 @@ class TestFormat:
     def test_describe_for_summaries(self):
         assert timeutil.describe(datetime(2026, 12, 11, 13, 5)) == "2026-12-11 13:05"
 
-    def test_zone_label_names_an_offset(self):
-        assert "UTC" in timeutil.zone_label(datetime(2026, 12, 11, 13, 0))
+    @pytest.mark.parametrize("now", [datetime(2026, 12, 11, 13, 0), datetime(2026, 7, 11, 13, 0)])
+    def test_zone_label_names_the_zone_and_its_offset(self, now):
+        aware = now.astimezone()
+        offset = aware.strftime("%z")  # e.g. -0500
+        assert timeutil.zone_label(now) == f"{aware.tzname()} (UTC{offset[:3]}:{offset[3:]})"

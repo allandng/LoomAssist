@@ -37,6 +37,11 @@ class TestExpand:
         assert len(rows) == 1
         assert rows[0].repeating and rows[0].date == date(2026, 12, 11)
 
+    def test_an_overnight_occurrence_is_dated_by_its_start(self):
+        late = ev("9", "2026-12-11T23:00:00", "2026-12-12T01:00:00")
+        [row] = ops.expand([late], dt("2026-12-11T00:00:00"), dt("2026-12-13T00:00:00"))
+        assert row.date == date(2026, 12, 11)
+
     def test_filter_by_calendar(self):
         rows = ops.expand(EVENTS, dt("2026-12-01T00:00:00"), dt("2027-01-01T00:00:00"), calendar_id="2")
         assert [r.event_id for r in rows] == ["5"]
@@ -112,6 +117,10 @@ class TestMergeUpdate:
             ops.merge_update(DENTIST, {"end": dt("2026-12-10T13:00:00")})
         assert "end" in str(caught.value)
 
+    def test_end_equal_to_start_is_refused(self):
+        with pytest.raises(ops.ChangeError):
+            ops.merge_update(DENTIST, {"end": DENTIST.start})
+
     def test_repeating_event_keeps_its_first_date(self):
         moved = ops.merge_update(STANDUP, {"start": dt("2026-12-07T10:00:00")})
         assert (moved.start, moved.end) == (dt("2026-12-07T10:00:00"), dt("2026-12-07T10:15:00"))
@@ -120,7 +129,7 @@ class TestMergeUpdate:
         with pytest.raises(ops.ChangeError) as caught:
             ops.merge_update(STANDUP, {"start": dt("2026-12-09T10:00:00")})
         message = str(caught.value)
-        assert "2026-12-07" in message and "2026-12-07T10:00:00" in message
+        assert "the date must stay 2026-12-07." in message and "pass start=2026-12-07T10:00:00." in message
 
     @pytest.mark.parametrize("end, example", [("2027-03-07T09:30:00", "end=2026-12-07T09:30:00"),
                                               ("2026-12-11T09:30:00", "end=2026-12-07T09:30:00"),
@@ -132,6 +141,7 @@ class TestMergeUpdate:
             ops.merge_update(STANDUP, {"end": dt(end)})
         message = str(caught.value)
         assert "stored end" in message and "2026-12-07" in message and "24 hours" in message
+        assert "end must be before 2026-12-08T09:00:00." in message
         if example:
             assert example in message
             ops.merge_update(STANDUP, {"end": dt(example.removeprefix("end="))})  # the advice is accepted
@@ -173,6 +183,16 @@ class TestSkippedHourSlots:
                                duration=timedelta(hours=1), day_start_hour=0, day_end_hour=6, max_slots=5,
                                now=dt("2027-03-01T00:00:00"))
         assert [slot for slot, _gap in slots] == [(dt("2027-03-14T03:00:00"), dt("2027-03-14T04:00:00"))]
+
+    def test_a_slot_that_ends_at_the_gap_end_but_starts_in_the_skipped_hour_is_not_offered(self):
+        """The gap 01:30 to 03:30 is an hour long on the clock face, but 02:30 to 03:30 starts at a time that
+        does not exist and 01:30 to 02:30 ends at one."""
+        busy = [ev("1", "2027-03-14T00:00:00", "2027-03-14T01:30:00"),
+                ev("2", "2027-03-14T03:30:00", "2027-03-14T06:00:00")]
+        slots = ops.free_slots(busy, dt("2027-03-14T00:00:00"), dt("2027-03-15T00:00:00"),
+                               duration=timedelta(hours=1), day_start_hour=0, day_end_hour=6, max_slots=5,
+                               now=dt("2027-03-01T00:00:00"))
+        assert slots == []
 
     def test_a_slot_that_spans_the_skipped_hour_is_not_offered(self):
         slots = ops.free_slots([], dt("2027-03-14T00:00:00"), dt("2027-03-15T00:00:00"),
@@ -225,6 +245,21 @@ class TestFreeSlots:
         assert self.slots([lecture], "2026-12-10T00:00:00", "2026-12-11T00:00:00", duration=timedelta(minutes=45)) == [
             ("2026-12-10T17:00:00", "2026-12-10T17:45:00")]
 
+    @pytest.mark.parametrize("busy_until", ["2026-12-10T10:00:30", "2026-12-10T10:14:30"])
+    def test_a_busy_end_with_seconds_rounds_up_to_the_next_quarter_hour(self, busy_until):
+        busy = [ev("1", "2026-12-10T09:00:00", busy_until)]
+        assert self.slots(busy, "2026-12-10T00:00:00", "2026-12-11T00:00:00")[0] == (
+            "2026-12-10T10:15:00", "2026-12-10T11:15:00")
+
+    def test_a_window_ending_mid_day_still_searches_that_day(self):
+        assert self.slots([], "2026-12-10T00:00:00", "2026-12-10T12:00:00") == [
+            ("2026-12-10T09:00:00", "2026-12-10T10:00:00")]
+
+    def test_travel_longer_than_a_day_blocks_the_day_before(self):
+        # Busy from 08:00 on the 10th: 26 hours of travel before a 10:00 start on the 11th.
+        trip = ev("1", "2026-12-11T10:00:00", "2026-12-11T11:00:00", travel_minutes=26 * 60)
+        assert self.slots([trip], "2026-12-10T00:00:00", "2026-12-11T00:00:00") == []
+
     def test_travel_time_alone_is_busy(self):
         lecture = ev("1", "2026-12-10T10:00:00", "2026-12-10T17:00:00", travel_minutes=30)
         assert self.slots([lecture], "2026-12-10T00:00:00", "2026-12-11T00:00:00", duration=timedelta(minutes=45)) == [
@@ -250,6 +285,21 @@ class TestFreeSlots:
         busy = [ev("1", "2026-12-10T00:00:00", "2026-12-10T23:00:00")]
         assert self.slots(busy, "2026-12-10T00:00:00", "2026-12-11T00:00:00", day_start_hour=0, day_end_hour=24) == [
             ("2026-12-10T23:00:00", "2026-12-11T00:00:00")]
+
+
+class TestCountsAsBusy:
+    def test_busy_when_it_overlaps_the_window(self):
+        assert ops.counts_as_busy(DENTIST, dt("2026-12-10T14:30:00"), dt("2026-12-10T16:00:00"))
+
+    def test_travel_before_the_event_counts(self):
+        driving = DENTIST.model_copy(update={"travel_minutes": 30})
+        assert ops.counts_as_busy(driving, dt("2026-12-10T13:00:00"), dt("2026-12-10T13:45:00"))
+
+    def test_not_busy_when_it_ends_at_the_window_start(self):
+        assert not ops.counts_as_busy(DENTIST, dt("2026-12-10T15:00:00"), dt("2026-12-10T16:00:00"))
+
+    def test_not_busy_when_it_starts_at_the_window_end(self):
+        assert not ops.counts_as_busy(DENTIST, dt("2026-12-10T13:00:00"), dt("2026-12-10T14:00:00"))
 
 
 class TestTasks:
