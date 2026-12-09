@@ -1,0 +1,302 @@
+import json
+from datetime import date, datetime, time
+
+import httpx
+import pytest
+
+from loom_mcp.backend import (
+    BackendFailed,
+    BackendUnavailable,
+    HttpBackend,
+    NotFound,
+    Rejected,
+    loopback_url,
+)
+from loom_mcp.models import DayTimes, Event, EventDraft, TaskDraft
+
+
+def raw_event(id: int, **fields) -> dict:
+    return {"id": id, "title": f"Event {id}", "start_time": "2026-12-11T13:00:00", "end_time": "2026-12-11T14:00:00",
+            "calendar_id": 1, "is_recurring": False, "recurrence_days": None, "recurrence_end": None,
+            "description": None, "location": None, "is_all_day": False, "skipped_dates": None,
+            "per_day_times": None, "checklist": None, "travel_time_minutes": None, "event_type": None,
+            "prep_minutes": None, "reminder_minutes": 15, "reminder_source": "user"} | fields
+
+
+class FakeApi:
+    """Answers like the LoomAssist API and records every request."""
+
+    def __init__(self, events=(), tasks=(), calendars=()):
+        self.events = list(events)
+        self.tasks = list(tasks)
+        self.calendars = list(calendars)
+        self.requests: list[httpx.Request] = []
+        self.override: dict[tuple[str, str], httpx.Response] = {}
+
+    def bodies(self, method: str, path: str) -> list[dict]:
+        return [json.loads(r.content) for r in self.requests if r.method == method and r.url.path == path]
+
+    def __call__(self, request: httpx.Request) -> httpx.Response:
+        self.requests.append(request)
+        key = (request.method, request.url.path)
+        if key in self.override:
+            return self.override[key]
+        body = json.loads(request.content) if request.content else None
+        if key == ("GET", "/events/"):
+            skip, limit = int(request.url.params["skip"]), int(request.url.params["limit"])
+            return httpx.Response(200, json=self.events[skip:skip + limit])
+        if key == ("GET", "/calendars/"):
+            return httpx.Response(200, json=self.calendars)
+        if key == ("POST", "/events/"):
+            created = raw_event(99, **body)
+            self.events.append(created)
+            return httpx.Response(200, json={"event": created, "conflicts": []})
+        if request.method == "PUT" and request.url.path.startswith("/events/"):
+            event_id = int(request.url.path.split("/")[2])
+            return httpx.Response(200, json={"event": {"id": event_id, **body}, "conflicts": [], "dependents": []})
+        if request.method == "DELETE" and request.url.path.startswith("/events/"):
+            event_id = int(request.url.path.split("/")[2])
+            if not any(e["id"] == event_id for e in self.events):
+                return httpx.Response(404, json={"detail": {"error": {"code": "not_found", "detail": "Event not found"}}})
+            self.events = [e for e in self.events if e["id"] != event_id]
+            return httpx.Response(200, json={"status": "success"})
+        if request.url.path.endswith("/skip-date"):
+            event_id = int(request.url.path.split("/")[2])
+            for e in self.events:
+                if e["id"] == event_id:
+                    e["skipped_dates"] = ",".join(filter(None, [e["skipped_dates"], body["date"]]))
+                    return httpx.Response(200, json={"status": "success", "skipped_dates": e["skipped_dates"]})
+            return httpx.Response(404, json={"detail": {"error": {"code": "not_found", "detail": "Event not found"}}})
+        if key == ("POST", "/events/check-conflicts"):
+            return httpx.Response(200, json={"conflicts": [{"id": 4, "title": "Busy", "conflict_type": "travel"}]})
+        if key == ("GET", "/tasks/"):
+            return httpx.Response(200, json=self.tasks)
+        if key == ("POST", "/tasks/"):
+            created = {"id": 50, "event_id": body["event_id"], "note": body["note"], "is_complete": False,
+                       "status": "backlog", "priority": body.get("priority") or "low", "due_date": None,
+                       "estimated_minutes": body.get("estimated_minutes"), "deadline": None}
+            self.tasks.append(created)
+            return httpx.Response(200, json=created)
+        if request.method == "PUT" and request.url.path.startswith("/tasks/"):
+            task_id = int(request.url.path.split("/")[2])
+            for t in self.tasks:
+                if t["id"] == task_id:
+                    t.update(body)
+                    return httpx.Response(200, json=t)
+            return httpx.Response(404, json={"detail": {"error": {"code": "task_not_found", "detail": "missing"}}})
+        return httpx.Response(500, json={"detail": "unrouted"})
+
+
+def backend_for(api: FakeApi) -> HttpBackend:
+    return HttpBackend("http://127.0.0.1:8000", transport=httpx.MockTransport(api))
+
+
+class TestReadEvents:
+    def test_pages_through_every_event(self):
+        api = FakeApi(events=[raw_event(i) for i in range(1, 503)])
+        events = backend_for(api).list_events()
+        assert len(events) == 502
+        assert [(r.url.params["skip"], r.url.params["limit"]) for r in api.requests] == [("0", "500"), ("500", "500")]
+
+    def test_parses_a_single_event(self):
+        api = FakeApi(events=[raw_event(3, title="Dentist", description="", location="Main St",
+                                        travel_time_minutes=20)])
+        [event] = backend_for(api).list_events()
+        assert event == Event(id="3", title="Dentist", start=datetime(2026, 12, 11, 13), end=datetime(2026, 12, 11, 14),
+                              calendar_id="1", location="Main St", travel_minutes=20)
+
+    def test_parses_a_repeating_event(self):
+        api = FakeApi(events=[raw_event(
+            7, is_recurring=True, recurrence_days="1,3,9,x", recurrence_end="2026-12-31",
+            skipped_dates="2026-12-14,bad", per_day_times=json.dumps({"1": {"start": "08:00", "end": "09:30"},
+                                                                      "3": ["10:00", "11:00"]}))])
+        [event] = backend_for(api).list_events()
+        assert event.repeats.days == ("monday", "wednesday")
+        assert event.repeats.until == date(2026, 12, 31)
+        assert event.repeats.skipped_dates == (date(2026, 12, 14),)
+        assert event.repeats.per_day_times == {"monday": DayTimes(start=time(8), end=time(9, 30)),
+                                               "wednesday": DayTimes(start=time(10), end=time(11))}
+
+    def test_prep_time_counts_only_for_lectures(self):
+        api = FakeApi(events=[raw_event(1, event_type="lecture", prep_minutes=15),
+                              raw_event(2, event_type="lab", prep_minutes=15)])
+        assert [e.prep_minutes for e in backend_for(api).list_events()] == [15, 0]
+
+    def test_a_stored_z_timestamp_reads_as_local(self):
+        api = FakeApi(events=[raw_event(1, start_time="2026-12-11T18:00:00.000Z", end_time="2026-12-11T19:00:00Z")])
+        [event] = backend_for(api).list_events()
+        expected = datetime.fromisoformat("2026-12-11T18:00:00+00:00").astimezone().replace(tzinfo=None)
+        assert event.start == expected
+
+    def test_rows_with_unreadable_times_are_skipped(self):
+        api = FakeApi(events=[raw_event(1, start_time="garbage"), raw_event(2)])
+        assert [e.id for e in backend_for(api).list_events()] == ["2"]
+
+    def test_get_event_by_id(self):
+        api = FakeApi(events=[raw_event(i) for i in range(1, 600)])
+        assert backend_for(api).get_event("555").id == "555"
+        assert backend_for(api).get_event("9999") is None
+        assert backend_for(api).get_event("abc") is None
+
+    def test_calendars_without_their_nested_events(self):
+        api = FakeApi(calendars=[{"id": 2, "name": "Work", "color": "#ff0000", "description": None,
+                                  "events": [raw_event(1)]}])
+        [calendar] = backend_for(api).list_calendars()
+        assert calendar.model_dump() == {"id": "2", "name": "Work", "color": "#ff0000"}
+
+
+class TestWriteEvents:
+    def test_create_sends_naive_local_times_and_an_integer_calendar(self):
+        api = FakeApi()
+        draft = EventDraft(title="Lunch", start=datetime(2026, 12, 11, 13), end=datetime(2026, 12, 11, 14),
+                           calendar_id="2", location="Cafe")
+        created = backend_for(api).create_event(draft)
+        assert api.bodies("POST", "/events/") == [{
+            "title": "Lunch", "start_time": "2026-12-11T13:00:00", "end_time": "2026-12-11T14:00:00",
+            "calendar_id": 2, "is_all_day": False, "description": None, "location": "Cafe"}]
+        assert (created.id, created.title) == ("99", "Lunch")
+
+    def test_replace_keeps_fields_the_tools_do_not_model(self):
+        stored = raw_event(5, checklist='[{"text":"a","done":false}]', per_day_times=None, reminder_minutes=30)
+        api = FakeApi(events=[stored])
+        backend = backend_for(api)
+        event = backend.get_event("5").model_copy(update={"title": "Renamed", "start": datetime(2026, 12, 12, 9),
+                                                          "end": datetime(2026, 12, 12, 10)})
+        updated = backend.replace_event(event)
+        [body] = api.bodies("PUT", "/events/5")
+        assert "id" not in body
+        assert body["checklist"] == '[{"text":"a","done":false}]'
+        assert body["reminder_minutes"] == 30
+        assert (body["title"], body["start_time"], body["end_time"]) == ("Renamed", "2026-12-12T09:00:00",
+                                                                        "2026-12-12T10:00:00")
+        assert updated.title == "Renamed"
+
+    def test_replace_of_a_missing_event_is_not_found(self):
+        api = FakeApi()
+        event = Event(id="5", title="x", start=datetime(2026, 1, 1), end=datetime(2026, 1, 1, 1), calendar_id="1")
+        with pytest.raises(NotFound):
+            backend_for(api).replace_event(event)
+
+    def test_delete_reports_whether_it_removed_something(self):
+        api = FakeApi(events=[raw_event(5)])
+        backend = backend_for(api)
+        assert backend.delete_event("5") is True
+        assert backend.delete_event("5") is False
+
+    def test_skip_occurrence_posts_the_date_and_returns_the_event(self):
+        api = FakeApi(events=[raw_event(7, is_recurring=True, recurrence_days="1")])
+        event = backend_for(api).skip_occurrence("7", date(2026, 12, 14))
+        assert api.bodies("POST", "/events/7/skip-date") == [{"date": "2026-12-14"}]
+        assert event.repeats.skipped_dates == (date(2026, 12, 14),)
+
+    def test_check_conflicts_payload_and_result(self):
+        api = FakeApi()
+        conflicts = backend_for(api).check_conflicts(datetime(2026, 12, 11, 13), datetime(2026, 12, 11, 14), "2",
+                                                     exclude_event_id="5")
+        assert api.bodies("POST", "/events/check-conflicts") == [{
+            "start_time": "2026-12-11T13:00:00", "end_time": "2026-12-11T14:00:00", "calendar_id": 2,
+            "exclude_event_id": 5}]
+        assert [(c.event_id, c.kind) for c in conflicts] == [("4", "travel")]
+
+
+class TestTasks:
+    def test_list_maps_the_board_fields(self):
+        api = FakeApi(tasks=[
+            {"id": 1, "event_id": 0, "note": "Write report", "is_complete": False, "status": "doing",
+             "priority": "high", "due_date": "2026-12-20", "estimated_minutes": 90},
+            {"id": 2, "event_id": 7, "note": None, "is_complete": True, "status": "done", "priority": None,
+             "due_date": "", "estimated_minutes": None},
+        ])
+        first, second = backend_for(api).list_tasks()
+        assert (first.title, first.event_id, first.status, first.completed, first.priority, first.due_date) == (
+            "Write report", None, "doing", False, "high", date(2026, 12, 20))
+        assert (second.title, second.event_id, second.completed, second.priority, second.due_date) == (
+            "", "7", True, "low", None)
+
+    def test_create_without_an_event_sends_event_id_zero(self):
+        api = FakeApi()
+        task = backend_for(api).create_task(TaskDraft(title="Buy milk", priority="med"))
+        [body] = api.bodies("POST", "/tasks/")
+        assert (body["event_id"], body["note"], body["priority"]) == (0, "Buy milk", "med")
+        assert task.event_id is None and task.title == "Buy milk"
+        assert api.bodies("PUT", "/tasks/50") == []
+
+    def test_create_with_a_due_date_sets_it_when_the_api_ignored_it(self):
+        api = FakeApi()
+        task = backend_for(api).create_task(TaskDraft(title="Essay", event_id="7", due_date=date(2026, 12, 20)))
+        assert api.bodies("PUT", "/tasks/50") == [{"due_date": "2026-12-20"}]
+        assert task.due_date == date(2026, 12, 20) and task.event_id == "7"
+
+    @pytest.mark.parametrize("completed, sent", [
+        (True, {"is_complete": True, "status": "done"}), (False, {"is_complete": False, "status": "backlog"})])
+    def test_set_completed(self, completed, sent):
+        api = FakeApi(tasks=[{"id": 1, "event_id": 0, "note": "x", "is_complete": not completed,
+                              "status": "backlog", "priority": "low", "due_date": None}])
+        task = backend_for(api).set_task_completed("1", completed)
+        assert api.bodies("PUT", "/tasks/1") == [sent]
+        assert task.completed is completed
+
+    def test_set_completed_on_a_missing_task_is_not_found(self):
+        with pytest.raises(NotFound):
+            backend_for(FakeApi()).set_task_completed("1", True)
+
+
+class TestErrors:
+    def test_connection_refused_means_the_app_is_closed(self):
+        def refuse(request):
+            raise httpx.ConnectError("[WinError 10061] refused", request=request)
+        backend = HttpBackend("http://127.0.0.1:8000", transport=httpx.MockTransport(refuse))
+        with pytest.raises(BackendUnavailable) as caught:
+            backend.list_events()
+        assert str(caught.value) == "LoomAssist is not running. Ask the user to open the app, then try again."
+
+    def test_timeout(self):
+        def slow(request):
+            raise httpx.ReadTimeout("timed out", request=request)
+        with pytest.raises(BackendUnavailable) as caught:
+            HttpBackend("http://127.0.0.1:8000", transport=httpx.MockTransport(slow)).list_calendars()
+        assert "did not answer" in str(caught.value)
+
+    def test_a_rejection_carries_the_app_message(self):
+        api = FakeApi()
+        api.override[("POST", "/events/")] = httpx.Response(422, json={"detail": {"error": {
+            "code": "out_of_range", "detail": "Event year must be between 1970 and 2100."}}})
+        draft = EventDraft(title="x", start=datetime(2026, 1, 1), end=datetime(2026, 1, 1, 1), calendar_id="1")
+        with pytest.raises(Rejected) as caught:
+            backend_for(api).create_event(draft)
+        assert "Event year must be between 1970 and 2100." in str(caught.value)
+
+    def test_a_validation_list_is_summarized(self):
+        api = FakeApi()
+        api.override[("POST", "/events/")] = httpx.Response(422, json={"detail": [
+            {"loc": ["body", "title"], "msg": "Field required", "type": "missing"}]})
+        draft = EventDraft(title="x", start=datetime(2026, 1, 1), end=datetime(2026, 1, 1, 1), calendar_id="1")
+        with pytest.raises(Rejected) as caught:
+            backend_for(api).create_event(draft)
+        assert "title: Field required" in str(caught.value)
+
+    def test_a_server_error_hides_its_body(self):
+        api = FakeApi()
+        api.override[("GET", "/tasks/")] = httpx.Response(500, text="Traceback (most recent call last): File C:\\x.py")
+        with pytest.raises(BackendFailed) as caught:
+            backend_for(api).list_tasks()
+        assert "Traceback" not in str(caught.value) and "HTTP 500" in str(caught.value)
+
+
+class TestLoopbackOnly:
+    @pytest.mark.parametrize("url", ["http://127.0.0.1:8000", "http://localhost:8000", "http://[::1]:8000",
+                                     "http://127.0.0.2:9000/", "https://localhost"])
+    def test_loopback_urls_are_accepted(self, url):
+        assert loopback_url(url) == url.rstrip("/")
+
+    @pytest.mark.parametrize("url", ["http://192.168.1.5:8000", "http://example.com", "http://127.0.0.1.nip.io",
+                                     "https://localhost.evil.com", "ftp://127.0.0.1", "", "127.0.0.1:8000",
+                                     "http://0.0.0.0:8000"])
+    def test_anything_else_is_refused(self, url):
+        with pytest.raises(ValueError) as caught:
+            loopback_url(url)
+        assert "loopback" in str(caught.value)
+
+    def test_the_backend_refuses_a_remote_url(self):
+        with pytest.raises(ValueError):
+            HttpBackend("http://10.0.0.8:8000")

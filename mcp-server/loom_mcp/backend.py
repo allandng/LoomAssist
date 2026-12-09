@@ -1,0 +1,291 @@
+"""The storage seam. `Backend` is what the tools need; `HttpBackend` is the only code that makes HTTP calls.
+
+A later migration (for example to Supabase) replaces `HttpBackend` and nothing else.
+Every `BackendError` message is written for the model to read: no stack traces, paths or URLs.
+"""
+
+from __future__ import annotations
+
+import ipaddress
+import json
+import logging
+from collections.abc import Iterator
+from datetime import date, datetime, time
+from typing import Any, Protocol
+from urllib.parse import urlsplit
+
+import httpx
+
+from loom_mcp.models import (
+    WEEKDAYS,
+    Calendar,
+    Conflict,
+    DayTimes,
+    Event,
+    EventDraft,
+    Recurrence,
+    Task,
+    TaskDraft,
+)
+from loom_mcp.timeutil import format_local, parse_stored
+
+log = logging.getLogger("loom_mcp.backend")
+
+PAGE = 500
+MAX_PAGES = 200
+
+
+class BackendError(Exception):
+    """A failure the model is told about in plain words."""
+
+
+class BackendUnavailable(BackendError):
+    pass
+
+
+class NotFound(BackendError):
+    pass
+
+
+class Rejected(BackendError):
+    pass
+
+
+class BackendFailed(BackendError):
+    pass
+
+
+class Backend(Protocol):
+    def list_calendars(self) -> list[Calendar]: ...
+    def list_events(self) -> list[Event]: ...
+    def get_event(self, event_id: str) -> Event | None: ...
+    def create_event(self, draft: EventDraft) -> Event: ...
+    def replace_event(self, event: Event) -> Event: ...
+    def delete_event(self, event_id: str) -> bool: ...
+    def skip_occurrence(self, event_id: str, day: date) -> Event: ...
+    def check_conflicts(self, start: datetime, end: datetime, calendar_id: str,
+                        exclude_event_id: str | None = None) -> list[Conflict]: ...
+    def list_tasks(self) -> list[Task]: ...
+    def create_task(self, draft: TaskDraft) -> Task: ...
+    def set_task_completed(self, task_id: str, completed: bool) -> Task: ...
+
+
+def loopback_url(url: str) -> str:
+    """Return `url` without a trailing slash if it points at this machine. Raise ValueError otherwise."""
+    parts = urlsplit(url)
+    host = parts.hostname or ""
+    try:
+        loopback = host == "localhost" or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        loopback = False
+    if parts.scheme not in ("http", "https") or not loopback:
+        raise ValueError(f"LOOM_API_URL must be an http URL on this machine's loopback address "
+                         f"(127.0.0.1, ::1 or localhost). Got {url!r}.")
+    return url.rstrip("/")
+
+
+def _id(value: str) -> int | None:
+    return int(value) if value.isdigit() else None
+
+
+def _time_of_day(value: Any) -> time | None:
+    try:
+        hours, minutes = str(value).split(":")[:2]
+        return time(int(hours), int(minutes))
+    except (ValueError, TypeError):
+        return None
+
+
+def _date(value: Any) -> date | None:
+    if not value:
+        return None
+    try:
+        return parse_stored(str(value)).date()
+    except ValueError:
+        return None
+
+
+def _recurrence(raw: dict) -> Recurrence | None:
+    if not raw.get("is_recurring"):
+        return None
+    numbers = [part.strip() for part in (raw.get("recurrence_days") or "").split(",")]
+    days = tuple(WEEKDAYS[int(n)] for n in numbers if n.isdigit() and int(n) < 7)
+    skipped = tuple(d for d in (_date(part) for part in (raw.get("skipped_dates") or "").split(",")) if d)
+    per_day: dict = {}
+    try:
+        stored = json.loads(raw.get("per_day_times") or "{}")
+    except ValueError:
+        stored = {}
+    for key, value in stored.items() if isinstance(stored, dict) else ():
+        start, end = (value.get("start"), value.get("end")) if isinstance(value, dict) else (list(value) + [None, None])[:2]
+        start, end = _time_of_day(start), _time_of_day(end)
+        if str(key).isdigit() and int(key) < 7 and start and end:
+            per_day[WEEKDAYS[int(key)]] = DayTimes(start=start, end=end)
+    return Recurrence(days=days, until=_date(raw.get("recurrence_end")), skipped_dates=skipped, per_day_times=per_day)
+
+
+def _event(raw: dict) -> Event:
+    """Parse a stored event. Raises ValueError when its times cannot be read."""
+    lecture = raw.get("event_type") == "lecture"
+    return Event(
+        id=str(raw["id"]),
+        title=raw.get("title") or "",
+        start=parse_stored(str(raw.get("start_time"))),
+        end=parse_stored(str(raw.get("end_time"))),
+        calendar_id=str(raw.get("calendar_id")),
+        all_day=bool(raw.get("is_all_day")),
+        description=raw.get("description") or None,
+        location=raw.get("location") or None,
+        repeats=_recurrence(raw),
+        travel_minutes=raw.get("travel_time_minutes") or 0,
+        prep_minutes=(raw.get("prep_minutes") or 0) if lecture else 0,
+    )
+
+
+def _task(raw: dict) -> Task:
+    status = raw.get("status") if raw.get("status") in ("backlog", "doing", "done") else "backlog"
+    return Task(
+        id=str(raw["id"]),
+        title=raw.get("note") or "",
+        event_id=str(raw["event_id"]) if raw.get("event_id") else None,
+        status=status,
+        completed=bool(raw.get("is_complete")) or status == "done",
+        priority=raw.get("priority") if raw.get("priority") in ("high", "med", "low") else "low",
+        due_date=_date(raw.get("due_date")),
+        estimated_minutes=raw.get("estimated_minutes"),
+    )
+
+
+def _event_fields(event: Event | EventDraft) -> dict:
+    return {"title": event.title, "start_time": format_local(event.start), "end_time": format_local(event.end),
+            "calendar_id": _id(event.calendar_id), "is_all_day": event.all_day,
+            "description": event.description, "location": event.location}
+
+
+def _rejection(response: httpx.Response) -> str:
+    try:
+        detail = response.json().get("detail")
+    except (ValueError, AttributeError):
+        detail = None
+    if isinstance(detail, dict):
+        error = detail.get("error") if isinstance(detail.get("error"), dict) else detail
+        text = error.get("detail") or error.get("code")
+    elif isinstance(detail, list) and detail and isinstance(detail[0], dict):
+        loc = [str(p) for p in detail[0].get("loc", []) if p != "body"]
+        text = f"{'.'.join(loc)}: {detail[0].get('msg')}" if loc else detail[0].get("msg")
+    else:
+        text = detail if isinstance(detail, str) else None
+    return f"LoomAssist refused the change: {text}" if text else f"LoomAssist refused the change (HTTP {response.status_code})."
+
+
+class HttpBackend:
+    """The LoomAssist HTTP API on loopback. Synchronous; the server calls it from worker threads."""
+
+    def __init__(self, base_url: str, timeout: float = 10.0, transport: httpx.BaseTransport | None = None):
+        self._http = httpx.Client(base_url=loopback_url(base_url), timeout=timeout, transport=transport,
+                                  trust_env=False, follow_redirects=False)
+
+    def _call(self, method: str, path: str, body: Any = None, params: dict | None = None) -> Any:
+        try:
+            response = self._http.request(method, path, json=body, params=params)
+        except httpx.TimeoutException:
+            raise BackendUnavailable("LoomAssist did not answer in time. Ask the user to check that the app "
+                                     "is running, then try again.") from None
+        except httpx.TransportError:
+            raise BackendUnavailable("LoomAssist is not running. Ask the user to open the app, then try again.") from None
+        if response.status_code == 404:
+            raise NotFound(_rejection(response))
+        if 400 <= response.status_code < 500:
+            raise Rejected(_rejection(response))
+        if response.status_code >= 300:
+            log.error("%s %s returned HTTP %s", method, path, response.status_code)
+            raise BackendFailed(f"LoomAssist returned an error (HTTP {response.status_code}). Try again. "
+                                f"If it keeps failing, ask the user to check the app.")
+        try:
+            return response.json()
+        except ValueError:
+            raise BackendFailed("LoomAssist sent a reply that could not be read. Try again.") from None
+
+    def _raw_events(self) -> Iterator[dict]:
+        for page in range(MAX_PAGES):
+            rows = self._call("GET", "/events/", params={"skip": page * PAGE, "limit": PAGE})
+            yield from rows
+            if len(rows) < PAGE:
+                return
+
+    def list_calendars(self) -> list[Calendar]:
+        rows = self._call("GET", "/calendars/", params={"limit": 1000})
+        return [Calendar(id=str(r["id"]), name=r.get("name") or "", color=r.get("color")) for r in rows]
+
+    def list_events(self) -> list[Event]:
+        events = []
+        for raw in self._raw_events():
+            try:
+                events.append(_event(raw))
+            except (ValueError, KeyError, TypeError):
+                log.warning("skipping event %s: its stored times cannot be read", raw.get("id"))
+        return events
+
+    def _find_raw(self, event_id: str) -> dict | None:
+        return next((raw for raw in self._raw_events() if str(raw.get("id")) == event_id), None)
+
+    def get_event(self, event_id: str) -> Event | None:
+        if _id(event_id) is None:
+            return None
+        raw = self._find_raw(event_id)
+        return _event(raw) if raw else None
+
+    def create_event(self, draft: EventDraft) -> Event:
+        return _event(self._call("POST", "/events/", _event_fields(draft))["event"])
+
+    def replace_event(self, event: Event) -> Event:
+        stored = self._find_raw(event.id) if _id(event.id) is not None else None
+        if stored is None:
+            raise NotFound(f"Event {event.id} no longer exists.")
+        body = {key: value for key, value in stored.items() if key != "id"} | _event_fields(event)
+        return _event(self._call("PUT", f"/events/{event.id}", body)["event"])
+
+    def delete_event(self, event_id: str) -> bool:
+        if _id(event_id) is None:
+            return False
+        try:
+            self._call("DELETE", f"/events/{event_id}")
+        except NotFound:
+            return False
+        return True
+
+    def skip_occurrence(self, event_id: str, day: date) -> Event:
+        if _id(event_id) is None:
+            raise NotFound(f"Event {event_id} does not exist.")
+        self._call("POST", f"/events/{event_id}/skip-date", {"date": day.isoformat()})
+        event = self.get_event(event_id)
+        if event is None:
+            raise NotFound(f"Event {event_id} no longer exists.")
+        return event
+
+    def check_conflicts(self, start: datetime, end: datetime, calendar_id: str,
+                        exclude_event_id: str | None = None) -> list[Conflict]:
+        body = {"start_time": format_local(start), "end_time": format_local(end), "calendar_id": _id(calendar_id),
+                "exclude_event_id": _id(exclude_event_id) if exclude_event_id else None}
+        rows = self._call("POST", "/events/check-conflicts", body)["conflicts"]
+        return [Conflict(event_id=str(r["id"]),
+                         kind=r.get("conflict_type") if r.get("conflict_type") in ("event", "travel", "prep") else "event")
+                for r in rows]
+
+    def list_tasks(self) -> list[Task]:
+        return [_task(raw) for raw in self._call("GET", "/tasks/")]
+
+    def create_task(self, draft: TaskDraft) -> Task:
+        due = draft.due_date.isoformat() if draft.due_date else None
+        body = {"event_id": _id(draft.event_id) if draft.event_id else 0, "note": draft.title,
+                "priority": draft.priority, "estimated_minutes": draft.estimated_minutes, "due_date": due}
+        task = _task(self._call("POST", "/tasks/", body))
+        if draft.due_date and task.due_date != draft.due_date:
+            task = _task(self._call("PUT", f"/tasks/{task.id}", {"due_date": due}))
+        return task
+
+    def set_task_completed(self, task_id: str, completed: bool) -> Task:
+        if _id(task_id) is None:
+            raise NotFound(f"Task {task_id} does not exist.")
+        body = {"is_complete": True, "status": "done"} if completed else {"is_complete": False, "status": "backlog"}
+        return _task(self._call("PUT", f"/tasks/{task_id}", body))
