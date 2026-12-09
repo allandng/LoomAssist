@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>driver fixture</title>
+<link rel="icon" href="data:,">
+<style>
+  :root { --ink: #000; }
+  body { margin: 0; font: 16px/1.4 sans-serif; background: #fff; color: #111; }
+  section { padding: 4px 8px; }
+  #ink { color: var(--ink); }
+  #grey-777 { color: #777; }
+  #grey-767676 { color: #767676; }
+  #big-949494 { color: #949494; font-size: 24px; }
+  #oklch-black { color: oklch(0 0 0); }
+  .veil { background: rgba(0, 0, 0, 0.5); padding: 2px; }
+  .veil span { color: #000; }
+  .cb input { position: absolute; opacity: 0; width: 0; height: 0; }
+  #clipbox { width: 100px; height: 30px; overflow: hidden; position: relative; }
+  #clipped { position: absolute; left: 60px; white-space: nowrap; }
+  #far { position: absolute; top: 2400px; }
+  #under { position: absolute; left: 910px; top: 310px; }
+  #overlay { position: fixed; left: 900px; top: 300px; width: 300px; height: 50px; background: #00f; }
+  #dragbox { position: absolute; left: 600px; top: 120px; width: 60px; height: 40px; background: #eee; touch-action: none; }
+  #pill { position: absolute; left: 700px; top: 420px; width: 80px; height: 30px; background: #ddd; }
+  #dropzone { position: absolute; left: 700px; top: 500px; width: 160px; height: 50px; border: 1px dashed #000; }
+  #scroller { width: 200px; height: 80px; overflow: auto; border: 1px solid #000; }
+  #wide { width: 300px; height: 20px; }
+  [role=dialog][hidden], #tip[hidden] { display: none; }
+</style>
+</head>
+<body>
+<nav aria-label="Main">
+  <button aria-label="Close">x</button>
+  <button id="toggle" aria-pressed="false">Bold</button>
+  <button aria-haspopup="menu">Week</button>
+  <button>New event <kbd>N</kbd></button>
+</nav>
+<h1>Fixture</h1>
+<h2>Second level</h2>
+<section>
+  <p id="ink">Readable text</p>
+  <p id="grey-777">Grey 777 text</p>
+  <p id="grey-767676">Grey 767676 text</p>
+  <p id="big-949494">Large grey text</p>
+  <p id="oklch-black">Oklch text</p>
+  <div class="veil"><span>Veiled text</span></div>
+  <p id="theme-out"></p>
+</section>
+<section>
+  <label class="cb"><input type="checkbox" id="cb"> Mark done</label>
+  <input id="name" placeholder="Your name" aria-label="Name">
+  <ul id="items"></ul>
+  <button id="dbl">Double me</button> <span id="dbl-out"></span>
+  <div id="ctx">Right click me</div> <span id="ctx-out"></span>
+  <span id="hoverme">Hover me</span> <span id="tip" hidden>Tooltip text</span>
+  <span id="keys-out"></span>
+</section>
+<section>
+  <button id="fetch-404">Load missing</button>
+  <button id="fetch-data">Load data</button> <span id="data-out"></span>
+  <button id="post">Save</button> <span id="post-out"></span>
+  <button id="log-error">Log error</button>
+  <a href="/page2.html">Next page</a>
+  <div id="scroller"><div style="height: 1000px">scroll content</div></div>
+  <div id="wide">wide box</div>
+  <div id="clipbox"><span id="clipped">Clipped text here</span></div>
+</section>
+<div id="dragbox">Drag</div> <span id="drag-out"></span>
+<div id="pill" draggable="true">Pill</div>
+<div id="dropzone">Drop here</div> <span id="drop-out"></span>
+<div id="under">Under overlay</div>
+<div id="overlay"></div>
+<div id="far">Far below</div>
+<div role="dialog" aria-label="Palette" hidden>
+  <input aria-label="Query">
+  <button>One</button>
+  <button>Two</button>
+</div>
+<script>
+  document.getElementById('theme-out').textContent = 'theme ' + (localStorage.getItem('fixture-theme') || 'none');
+  const name = document.getElementById('name');
+  name.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter' && name.value) {
+      const li = document.createElement('li'); li.textContent = name.value; document.getElementById('items').append(li); name.value = '';
+    }
+  });
+  document.getElementById('dbl').addEventListener('dblclick', () => { document.getElementById('dbl-out').textContent = 'double clicked'; });
+  document.getElementById('ctx').addEventListener('contextmenu', (e) => { e.preventDefault(); document.getElementById('ctx-out').textContent = 'context menu'; });
+  const tip = document.getElementById('tip');
+  document.getElementById('hoverme').addEventListener('mouseenter', () => { tip.hidden = false; });
+  const dialog = document.querySelector('[role=dialog]');
+  const focusables = () => [...dialog.querySelectorAll('input, button')];
+  document.addEventListener('keydown', (e) => {
+    if (e.ctrlKey && e.key === 'k') { e.preventDefault(); dialog.hidden = false; focusables()[0].focus(); document.getElementById('keys-out').textContent = 'ctrl+k'; }
+    else if (e.key === 'Escape') dialog.hidden = true;
+    else if (e.key === '?' && e.shiftKey) document.getElementById('keys-out').textContent = 'shift+?';
+    else if (e.key === 'Tab' && !dialog.hidden) {
+      const f = focusables(); const i = f.indexOf(document.activeElement);
+      e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+    }
+  });
+  document.getElementById('fetch-404').addEventListener('click', () => fetch('/missing').catch(() => {}));
+  document.getElementById('fetch-data').addEventListener('click', async () => {
+    try { const r = await fetch('/api/data'); document.getElementById('data-out').textContent = 'data ' + (await r.json()).n; }
+    catch { document.getElementById('data-out').textContent = 'data failed'; }
+  });
+  document.getElementById('post').addEventListener('click', async () => {
+    const r = await fetch('/api/save', { method: 'POST', body: '{}' }); document.getElementById('post-out').textContent = 'saved ' + r.status;
+  });
+  document.getElementById('log-error').addEventListener('click', () => console.error('boom from fixture'));
+  document.getElementById('pill').addEventListener('dragstart', (e) => e.dataTransfer.setData('application/x-test', 'pill-1'));
+  const zone = document.getElementById('dropzone');
+  zone.addEventListener('dragover', (e) => e.preventDefault());
+  zone.addEventListener('drop', (e) => { e.preventDefault(); document.getElementById('drop-out').textContent = 'dropped ' + e.dataTransfer.getData('application/x-test'); });
+  const box = document.getElementById('dragbox');
+  let start = null;
+  box.addEventListener('pointerdown', (e) => { start = { x: e.clientX - box.offsetLeft, y: e.clientY - box.offsetTop }; box.setPointerCapture(e.pointerId); });
+  box.addEventListener('pointermove', (e) => { if (start) { box.style.left = (e.clientX - start.x) + 'px'; box.style.top = (e.clientY - start.y) + 'px'; } });
+  box.addEventListener('pointerup', () => { start = null; document.getElementById('drag-out').textContent = 'dropped at ' + box.offsetLeft + ',' + box.offsetTop; });
+</script>
+</body>
+</html>

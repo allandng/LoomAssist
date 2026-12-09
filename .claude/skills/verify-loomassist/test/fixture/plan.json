@@ -1,0 +1,144 @@
+{
+  "base": "http://127.0.0.1:0",
+  "themeKey": "fixture-theme",
+  "settle": 100,
+  "expectTimeout": 800,
+  "variants": {
+    "default": ["dark@1280x820"],
+    "two": ["dark@1280x820", "light@960x640"]
+  },
+  "cases": [
+    {
+      "name": "actions",
+      "path": "/",
+      "steps": [
+        { "type": "Ada", "into": { "role": "textbox", "name": "Name" } },
+        { "press": "Enter" },
+        { "expect": "text", "target": { "css": "#items li" }, "equals": "Ada", "label": "type then Enter adds an item" },
+        { "type": "Bob", "into": { "placeholder": "Your name" }, "clear": true },
+        { "press": "Enter" },
+        { "expect": "visible", "target": { "css": "#items li" }, "count": 2, "label": "a second item" },
+        { "click": { "role": "checkbox", "name": "Mark done" } },
+        { "expect": "js", "expr": "document.getElementById('cb').checked", "label": "a hidden checkbox is clicked through its label" },
+        { "dblclick": { "role": "button", "name": "Double me" } },
+        { "expect": "text", "target": { "css": "#dbl-out" }, "equals": "double clicked", "label": "dblclick" },
+        { "rightclick": { "text": "Right click me" } },
+        { "expect": "text", "target": { "css": "#ctx-out" }, "equals": "context menu", "label": "rightclick" },
+        { "hover": { "text": "Hover me" } },
+        { "expect": "visible", "target": { "text": "Tooltip text" }, "label": "hover shows the tooltip" },
+        { "press": "Shift+?" },
+        { "expect": "text", "target": { "css": "#keys-out" }, "equals": "shift+?", "label": "Shift+? reaches the page" },
+        { "press": "Ctrl+K" },
+        { "expect": "visible", "target": { "role": "dialog", "name": "Palette" }, "label": "Ctrl+K opens the dialog" },
+        { "press": "Tab", "repeat": 5 },
+        { "expect": "focusWithin", "target": { "role": "dialog", "name": "Palette" }, "label": "focus stays in the dialog" },
+        { "press": "Escape" },
+        { "expect": "hidden", "target": { "role": "dialog", "name": "Palette" }, "label": "Escape closes the dialog" },
+        { "drag": { "text": "Drag" }, "to": { "dx": -100, "dy": 60 } },
+        { "expect": "text", "target": { "css": "#drag-out" }, "equals": "dropped at 500,180", "label": "drag moves the box" },
+        { "drag": { "text": "Pill" }, "to": { "css": "#dropzone" } },
+        { "expect": "text", "target": { "css": "#drop-out" }, "equals": "dropped pill-1", "label": "a native drag drops with its data" },
+        { "click": { "role": "button", "name": "Double me" } },
+        { "expect": "visible", "target": { "role": "button", "name": "Double me" }, "label": "the page takes clicks after a native drag" },
+        { "scroll": { "css": "#scroller" }, "dy": 300 },
+        { "expect": "js", "expr": "document.getElementById('scroller').scrollTop > 0", "label": "the wheel scrolls the container" },
+        { "route": "/api/data$", "json": { "n": 42 } },
+        { "click": { "role": "button", "name": "Load data" } },
+        { "expect": "text", "target": { "css": "#data-out" }, "equals": "data 42", "label": "a route fulfills the request" },
+        { "wait": 50 },
+        { "screenshot": "mid" },
+        { "click": { "role": "link", "name": "Next page" } },
+        { "expect": "url", "equals": "/page2.html", "label": "the link navigates" },
+        { "goto": "/" },
+        { "expect": "url", "equals": "/", "label": "goto" }
+      ]
+    },
+    {
+      "name": "route-fail",
+      "path": "/",
+      "routes": [{ "route": "/api/data$", "fail": true }],
+      "steps": [
+        { "click": { "role": "button", "name": "Load data" } },
+        { "expect": "text", "target": { "css": "#data-out" }, "equals": "data failed", "label": "a failed route reaches the page" }
+      ]
+    },
+    {
+      "name": "assertions-pass",
+      "path": "/",
+      "steps": [
+        { "expect": "visible", "target": { "role": "button", "name": "Close" }, "label": "role and exact name" },
+        { "expect": "visible", "target": { "role": "button", "name": "Bold" }, "label": "a toggle button is a button" },
+        { "expect": "visible", "target": { "role": "button", "name": "Week" }, "label": "a popup button is a button" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^New event/" }, "label": "a regex name" },
+        { "expect": "visible", "target": { "role": "heading", "level": 2 }, "count": 1, "label": "heading level" },
+        { "expect": "visible", "target": { "role": "button", "within": { "role": "navigation", "name": "Main" } }, "count": 4, "label": "within and count" },
+        { "expect": "text", "target": { "role": "heading", "level": 1 }, "equals": "Fixture", "label": "text equals" },
+        { "expect": "hidden", "target": { "text": "Tooltip text" }, "label": "hidden" },
+        { "expect": "inViewport", "target": { "css": "#ink" }, "label": "inside the viewport" },
+        { "expect": "notCovered", "target": { "css": "#ink" }, "label": "not covered" },
+        { "expect": "contrast", "target": { "css": "#ink" }, "label": "contrast black on white" },
+        { "expect": "contrast", "target": { "css": "#grey-767676" }, "label": "contrast 767676 on white" },
+        { "expect": "contrast", "target": { "css": "#big-949494" }, "label": "contrast large text" },
+        { "expect": "contrast", "target": { "css": "#oklch-black" }, "label": "contrast oklch" },
+        { "expect": "contrast", "target": { "text": "Veiled text" }, "label": "contrast over a translucent layer" },
+        { "expect": "style", "target": { "css": "#ink" }, "prop": "color", "equals": "var(--ink)", "label": "style equals a token" },
+        { "expect": "box", "target": { "css": "#wide" }, "minWidth": 300, "maxHeight": 20, "label": "box" },
+        { "click": { "role": "button", "name": "Save" } },
+        { "expect": "request", "url": "/api/save$", "method": "POST", "count": 1, "label": "request count" },
+        { "expect": "js", "expr": "document.title === 'driver fixture'", "label": "js" },
+        { "expect": "url", "matches": "^/$", "label": "url matches" }
+      ]
+    },
+    {
+      "name": "assertions-fail",
+      "path": "/",
+      "steps": [
+        { "expect": "visible", "target": { "role": "button", "name": "Missing" }, "label": "F visible" },
+        { "expect": "hidden", "target": { "role": "button", "name": "Close" }, "label": "F hidden" },
+        { "expect": "inViewport", "target": { "css": "#clipped" }, "label": "F clipped" },
+        { "expect": "inViewport", "target": { "css": "#far" }, "label": "F below the fold" },
+        { "expect": "notCovered", "target": { "css": "#under" }, "label": "F covered" },
+        { "expect": "contrast", "target": { "css": "#grey-777" }, "label": "F contrast", "ids": ["P0-1"] },
+        { "expect": "text", "target": { "role": "heading", "level": 1 }, "equals": "Other", "label": "F text" },
+        { "expect": "url", "equals": "/elsewhere", "label": "F url" },
+        { "expect": "focusWithin", "target": { "role": "navigation", "name": "Main" }, "label": "F focusWithin" },
+        { "expect": "js", "expr": "1 === 2", "label": "F js" },
+        { "expect": "request", "url": "/api/save$", "count": 1, "label": "F request" },
+        { "expect": "style", "target": { "css": "#ink" }, "prop": "color", "equals": "rgb(255, 0, 0)", "label": "F style" },
+        { "expect": "box", "target": { "css": "#wide" }, "minWidth": 400, "label": "F box" },
+        { "click": { "role": "button", "name": "Log error" } },
+        { "click": { "role": "button", "name": "Load missing" } }
+      ]
+    },
+    {
+      "name": "allowlist",
+      "path": "/",
+      "allow": { "console": ["/boom from fixture/"], "requests": ["/\\/missing -> 404/"] },
+      "steps": [
+        { "click": { "role": "button", "name": "Log error" } },
+        { "click": { "role": "button", "name": "Load missing" } }
+      ]
+    },
+    {
+      "name": "action-error",
+      "path": "/",
+      "steps": [
+        { "click": { "role": "button", "name": "Not here" }, "timeout": 500 },
+        { "expect": "visible", "target": { "css": "body" }, "label": "never reached", "ids": ["P1-9"] }
+      ]
+    },
+    {
+      "name": "themes",
+      "path": "/",
+      "variants": "two",
+      "steps": [
+        { "expect": "text", "target": { "css": "#theme-out" }, "equals": "theme dark", "only": "dark", "label": "dark seeded" },
+        { "expect": "text", "target": { "css": "#theme-out" }, "equals": "theme light", "only": "light", "label": "light seeded" },
+        { "expect": "js", "expr": "innerWidth === 960 && innerHeight === 640", "only": "960x640", "label": "viewport 960x640" },
+        { "expect": "js", "expr": "(localStorage.setItem('fixture-theme', 'changed'), true)", "label": "the page changes storage" },
+        { "goto": "/page2.html" },
+        { "expect": "text", "target": { "css": "#theme-out" }, "equals": "theme changed", "label": "storage is seeded once per case" }
+      ]
+    }
+  ]
+}

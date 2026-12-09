@@ -1,0 +1,130 @@
+// Drives the fixture page through the real driver in a real headless Chrome and reads the report back.
+// Run: node --test .claude/skills/verify-loomassist/test/
+import assert from 'node:assert/strict';
+import { existsSync, mkdtempSync, readFileSync, rmSync } from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { after, before, describe, it } from 'node:test';
+import { parseKey, runPlans } from '../scripts/lib/driver.mjs';
+import { fixturePlanPath, startFixtureServer } from './fixture-server.mjs';
+
+let server, report, outDir;
+const byId = (id) => report.cases.find((c) => c.id === id);
+const check = (caseId, label) => {
+  const k = byId(caseId).checks.find((x) => x.label === label);
+  assert.ok(k, `no check labelled "${label}" in ${caseId}`);
+  return k;
+};
+
+before(async () => {
+  let base;
+  ({ server, base } = await startFixtureServer());
+  outDir = mkdtempSync(path.join(os.tmpdir(), 'verify-driver-test-'));
+  const plan = JSON.parse(readFileSync(fixturePlanPath, 'utf8'));
+  report = await runPlans([{ file: fixturePlanPath, plan }], { outDir, base, log: () => {} });
+});
+
+after(() => {
+  server?.close();
+  if (outDir) rmSync(outDir, { recursive: true, force: true });
+});
+
+describe('actions', () => {
+  it('every step type acts like a user and the page sees it', () => {
+    const c = byId('actions@dark@1280x820');
+    assert.equal(c.error, undefined);
+    const failed = c.checks.filter((k) => k.status !== 'pass');
+    assert.deepEqual(failed, []);
+    assert.equal(c.status, 'pass');
+    assert.ok(c.screenshots.some((s) => s.includes('--mid')), 'mid-case screenshot');
+  });
+  it('a failed route reaches the page and is not reported as a failed request', () => {
+    const c = byId('route-fail@dark@1280x820');
+    assert.equal(check(c.id, 'a failed route reaches the page').status, 'pass');
+    assert.equal(c.checks.find((k) => k.kind === 'network').status, 'pass');
+  });
+  it('an action whose target never appears stops the case with an error', () => {
+    const c = byId('action-error@dark@1280x820');
+    assert.equal(c.status, 'error');
+    assert.match(c.error, /step \d+ click: no visible element for role=button name="Not here"/);
+    assert.equal(c.checks.find((k) => k.label === 'never reached'), undefined);
+    assert.deepEqual(c.uncheckedIds, ['P1-9']);
+  });
+});
+
+describe('assertions that hold', () => {
+  it('pass', () => {
+    const c = byId('assertions-pass@dark@1280x820');
+    assert.deepEqual(c.checks.filter((k) => k.status !== 'pass'), []);
+  });
+  it('measure contrast against WCAG reference values', () => {
+    const ratio = (label) => check('assertions-pass@dark@1280x820', label).measured[0].ratio;
+    assert.equal(ratio('contrast black on white'), 21);
+    assert.ok(Math.abs(ratio('contrast 767676 on white') - 4.54) < 0.02);
+    assert.ok(Math.abs(ratio('contrast oklch') - 21) < 0.01);
+    const big = check('assertions-pass@dark@1280x820', 'contrast large text').measured[0];
+    assert.equal(big.large, true);
+    assert.ok(big.ratio >= 3 && big.ratio < 3.1);
+    assert.ok(Math.abs(ratio('contrast over a translucent layer') - 5.3) < 0.1, 'black on 50% black over white is about 5.3:1');
+  });
+});
+
+describe('assertions that must fail', () => {
+  const id = 'assertions-fail@dark@1280x820';
+  it('every one fails and the case fails', () => {
+    const c = byId(id);
+    const labelled = c.checks.filter((k) => k.label?.startsWith('F '));
+    assert.equal(labelled.length, 13);
+    assert.deepEqual(labelled.filter((k) => k.status !== 'fail').map((k) => k.label), []);
+    assert.equal(c.status, 'fail');
+  });
+  it('say why', () => {
+    assert.match(check(id, 'F contrast').detail, /^4\.48:1 \(#777777 on #ffffff\), want 4\.5:1/);
+    assert.match(check(id, 'F covered').detail, /covered by div#overlay/);
+    assert.match(check(id, 'F clipped').detail, /clipped by div#clipbox .*\(right \d+px\)/);
+    assert.match(check(id, 'F below the fold').detail, /outside the viewport/);
+    assert.match(check(id, 'F visible').detail, /^0 visible/);
+    assert.match(check(id, 'F style').detail, /color is rgb\(0, 0, 0\), want rgb\(255, 0, 0\)/);
+  });
+  it('report console errors and failed requests', () => {
+    const c = byId(id);
+    assert.match(c.checks.find((k) => k.kind === 'console').detail, /boom from fixture/);
+    const net = c.checks.find((k) => k.kind === 'network');
+    assert.equal(net.status, 'fail');
+    assert.match(net.detail, /GET http:\/\/127\.0\.0\.1:\d+\/missing -> 404/);
+  });
+  it('pass once the same errors are allowlisted', () => {
+    assert.equal(byId('allowlist@dark@1280x820').status, 'pass');
+  });
+});
+
+describe('variants', () => {
+  it('expand a case per theme and size, seed storage once, and filter steps with only', () => {
+    for (const id of ['themes@dark@1280x820', 'themes@light@960x640']) {
+      const c = byId(id);
+      assert.equal(c.status, 'pass', `${id}: ${JSON.stringify(c.checks.filter((k) => k.status !== 'pass'))}`);
+    }
+    assert.equal(byId('themes@dark@1280x820').checks.some((k) => k.label === 'light seeded'), false);
+    assert.equal(byId('themes@light@960x640').checks.some((k) => k.label === 'viewport 960x640'), true);
+  });
+});
+
+describe('evidence', () => {
+  it('writes report.json, summary.txt and a screenshot per case', () => {
+    const saved = JSON.parse(readFileSync(path.join(outDir, 'report.json'), 'utf8'));
+    assert.equal(saved.cases.length, 8);
+    assert.equal(saved.result, 'FAIL');
+    for (const c of saved.cases) assert.ok(existsSync(path.join(outDir, c.screenshots.at(-1))), `screenshot for ${c.id}`);
+    const summary = readFileSync(path.join(outDir, 'summary.txt'), 'utf8');
+    assert.match(summary, /failing ids: P0-1\nunchecked ids \(their case stopped early\): P1-9\nRESULT: FAIL {2}cases 6\/8 passed \(1 failed, 1 errors\)/);
+  });
+});
+
+describe('parseKey', () => {
+  it('maps combos to the key, code and modifiers Chrome expects', () => {
+    assert.deepEqual(parseKey('Ctrl+K'), { key: 'k', code: 'KeyK', vk: 75, text: undefined, modifiers: 2 });
+    assert.deepEqual(parseKey('Shift+?'), { key: '?', code: 'Slash', vk: 191, text: '?', modifiers: 8 });
+    assert.deepEqual(parseKey('Enter'), { key: 'Enter', code: 'Enter', vk: 13, text: '\r', modifiers: 0 });
+    assert.throws(() => parseKey('Hyper+x'), /unknown modifier/);
+  });
+});
