@@ -2,12 +2,12 @@ import { useState, useEffect, useCallback, useRef, useId, type ReactNode } from 
 import styles from './EventEditorModal.module.css';
 import { ModalShell, ModalFooter, ModalNotice } from './ModalShell';
 import { modLabel } from '../../lib/platform';
-import { toNaiveLocalISO } from '../../lib/time';
+import { toNaiveLocalISO, formatShortDate } from '../../lib/time';
 import { SourceBadge } from '../shared/SourceBadge';
 import { MentionTextarea } from '../shared/MentionTextarea';
 import { SuggestionChip } from '../shared/SuggestionChip';
 import {
-  Button, IconButton, Field, Input, Select, Switch, Checkbox, Badge, Menu, TLDot, Icon, Icons,
+  Button, IconButton, Field, Input, Select, Switch, Checkbox, Badge, Menu, Segmented, TLDot, Icon, Icons,
   confirm as confirmDialog, prompt as promptDialog, type MenuEntry,
 } from '../ui';
 import { useModal, type EventEditorPrefill } from '../../contexts/ModalContext';
@@ -21,7 +21,7 @@ import {
   listAssignments, createAssignment, updateAssignment, deleteAssignment,
 } from '../../api';
 import type { Event, Calendar, ChecklistItem, ConflictSuggestion, Course } from '../../types';
-import { parseChecklist } from '../../lib/eventUtils';
+import { parseChecklist, parsePerDayTimes } from '../../lib/eventUtils';
 import { isExamLike, stripExamWord } from '../../lib/eventClassification';
 import { checkSleepWindow } from '../../lib/sleepWindow';
 import { getMissedButtonState } from '../../lib/missedEvents';
@@ -37,9 +37,9 @@ function formatDT(dtLocal: string): string {
     : d.toLocaleString([], { weekday: 'short', month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
 }
 
-function toLocalDT(iso: string): string {
-  // Convert ISO datetime to datetime-local input value
-  const d = new Date(iso);
+/** ISO datetime or Date → datetime-local input value ("YYYY-MM-DDTHH:mm"). */
+function toLocalDT(v: string | Date): string {
+  const d = new Date(v);
   const pad = (n: number) => String(n).padStart(2, '0');
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
@@ -47,6 +47,35 @@ function toLocalDT(iso: string): string {
 function toLocalDate(iso: string): string {
   return iso ? iso.split('T')[0] : '';
 }
+
+/** "Mon, Dec 7" for a YYYY-MM-DD date, read as a local day. */
+function shortDate(day: string): string {
+  return formatShortDate(new Date(`${day}T00:00`));
+}
+
+type Range = { start: string; end: string };
+
+/** The form values for an event row as stored. */
+function seriesRange(ev: Event): Range {
+  return ev.is_all_day
+    ? { start: toLocalDate(ev.start_time), end: toLocalDate(ev.end_time) }
+    : { start: toLocalDT(ev.start_time), end: toLocalDT(ev.end_time) };
+}
+
+/** The form values for one occurrence of a series, matching lib/eventUtils toFCEvents. */
+function occurrenceRange(ev: Event, day: string): Range {
+  if (ev.is_all_day) return { start: day, end: day };
+  const midnight = new Date(`${day}T00:00`);
+  const perDay = parsePerDayTimes(ev.per_day_times)[midnight.getDay()];
+  if (perDay) return { start: `${day}T${perDay.start}`, end: `${day}T${perDay.end}` };
+  const s = new Date(ev.start_time);
+  const start = new Date(midnight);
+  start.setHours(s.getHours(), s.getMinutes(), 0, 0);
+  const end = new Date(start.getTime() + (new Date(ev.end_time).getTime() - s.getTime()));
+  return { start: toLocalDT(start), end: toLocalDT(end) };
+}
+
+type Scope = 'series' | 'occurrence';
 
 function formatDuration(ms: number): string {
   if (!isFinite(ms) || ms <= 0) return '';
@@ -173,6 +202,14 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
 
   const isEdit = !!event;
   const isLocked = event?.title === 'Meeting (availability booking)';
+
+  // Opened from one date of a repeating event. "All events" edits the series
+  // row and keeps its own start date; "This event" saves a one-off copy for
+  // that date and skips the date in the series. The occurrence date is never
+  // written into the series row.
+  const occurrenceDay = event?.is_recurring && instanceDate ? instanceDate : null;
+  const [scope, setScope] = useState<Scope>('series');
+  const editingOccurrence = !!occurrenceDay && scope === 'occurrence';
 
   // ---- Form state ----
   const [title, setTitle]           = useState(event?.title ?? prefill?.title ?? '');
@@ -357,6 +394,17 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     }
   };
 
+  const changeScope = (next: Scope) => {
+    if (!event || !occurrenceDay || next === scope) return;
+    const r = next === 'occurrence' ? occurrenceRange(event, occurrenceDay) : seriesRange(event);
+    setScope(next);
+    setAllDay(event.is_all_day);
+    setStartVal(r.start);
+    setEndVal(r.end);
+    setShowEndDate(!event.is_all_day && r.start.slice(0, 10) !== r.end.slice(0, 10));
+    resetConfirm();
+  };
+
   const applyNaturalStart = useCallback((localDT: string) => {
     if (allDay) {
       const d = localDT.slice(0, 10);
@@ -437,12 +485,39 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
 
   // The single write. Only runs once the conflict pre-check has cleared or the
   // user has explicitly confirmed "Save anyway" — never before.
-  const performWrite = useCallback(async () => {
-    const payload = buildPayload();
+  const performWrite = useCallback(async (times?: { start_time: string; end_time: string }) => {
+    const payload = { ...buildPayload(), ...times };
     let createdEvent: Event | null = null;
     let savedEvent: Event;
 
-    if (isEdit && event) {
+    if (editingOccurrence && event && occurrenceDay) {
+      // A one-off copy for this date, then the date leaves the series. The copy
+      // is local-only: no recurrence, no import uid, no course link.
+      const series = event;
+      const day = occurrenceDay;
+      const copyPayload = {
+        ...payload,
+        is_recurring: false, recurrence_days: '', recurrence_end: '', skipped_dates: '',
+        per_day_times: '', external_uid: '', course_id: null,
+      };
+      const { event: copy } = await createEvent(copyPayload);
+      try {
+        await skipEventDate(series.id, { date: day });
+      } catch (err) {
+        await deleteEvent(copy.id).catch(() => {});
+        throw err;
+      }
+      savedEvent = copy;
+      let copyId = copy.id;
+      pushUndo({
+        label: `Edit ${shortDate(day)} of "${series.title}"`,
+        undo: async () => { await deleteEvent(copyId); await unskipEventDate(series.id, { date: day }); },
+        redo: async () => {
+          copyId = (await createEvent(copyPayload)).event.id;
+          await skipEventDate(series.id, { date: day });
+        },
+      });
+    } else if (isEdit && event) {
       const prev = event;
       const { event: updated, dependents = [] } = await updateEvent(event.id, payload);
       savedEvent = updated;
@@ -494,7 +569,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     } else {
       close();
     }
-  }, [isEdit, event, buildPayload, pushUndo, onSaved, onEventSaved, close, openStudyBlock, addNotification, syncCourseLink]);
+  }, [isEdit, event, editingOccurrence, occurrenceDay, buildPayload, pushUndo, onSaved, onEventSaved, close, openStudyBlock, addNotification, syncCourseLink]);
 
   const handleSubmit = useCallback(async () => {
     if (!title.trim() || endInvalid || saving) return;
@@ -547,7 +622,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     title, allDay, startVal, endVal, calendarId, reminder, reminderSource,
     location, travelTime, eventType, prepMinutes, description,
     checklist: JSON.stringify(checklist), recurring, recurDays: recurDays.join(','),
-    recurEnd, skipDates, dependsOnId, dependsOffset, missedAt,
+    recurEnd, skipDates, dependsOnId, dependsOffset, missedAt, scope,
   });
   const [initialSnapshot] = useState(() => currentSnapshot);
   const dirty = currentSnapshot !== initialSnapshot || courseId !== initialCourseId;
@@ -684,40 +759,15 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     setSkipDates(prev => prev.split(',').map(s => s.trim()).filter(Boolean).filter(x => x !== d).join(','));
   }, []);
 
-  // Apply a suggested alternative slot directly (writes immediately).
+  // Apply a suggested alternative slot directly (writes immediately), through
+  // the same write as Save so the scope rules hold.
   const applySuggestion = useCallback(async (sug: ConflictSuggestion) => {
-    const p = buildPayload();
-    const updated = { ...p, start_time: sug.start, end_time: sug.end };
     try {
-      let saved: Event;
-      if (isEdit && event) {
-        const prev = event;
-        saved = (await updateEvent(event.id, updated)).event;
-        pushUndo({
-          label: `Reschedule "${prev.title}"`,
-          undo: async () => { await updateEvent(event.id, prev as Parameters<typeof updateEvent>[1]); },
-          redo: async () => { await updateEvent(event.id, updated); },
-        });
-        await syncCourseLink(event.id, updated.start_time, updated.title);
-      } else {
-        const { event: created } = await createEvent(updated);
-        saved = created;
-        pushUndo({
-          label: `Create "${created.title}"`,
-          undo: async () => { await deleteEvent(created.id); },
-          redo: async () => {},
-        });
-        await syncCourseLink(created.id, updated.start_time, updated.title);
-      }
-      setSuggestionsOpen(false);
-      setConflictWarning('');
-      onSaved();
-      onEventSaved?.(saved);
-      close();
+      await performWrite({ start_time: sug.start, end_time: sug.end });
     } catch {
       addNotification({ type: 'error', title: 'Could not apply that time' });
     }
-  }, [buildPayload, isEdit, event, pushUndo, onSaved, onEventSaved, close, addNotification, syncCourseLink]);
+  }, [performWrite, addNotification]);
 
   // ⌘/Ctrl+Enter saves from anywhere in the sheet.
   const onFormKeyDown = (e: React.KeyboardEvent) => {
@@ -734,13 +784,19 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     ...(isEdit ? [
       { id: 'task', label: isOnTaskBoard ? 'Remove from task board' : 'Add to task board', icon: Icons.tasks, checked: isOnTaskBoard, onSelect: () => { void handleAddToTaskBoard(); } },
       ...(instanceDate ? [{ id: 'skip', label: 'Skip this date', icon: Icons.chevronsRight, onSelect: () => { void handleSkipDate(); } }] : []),
-      ...(missedBtn.visible ? [{ id: 'missed', label: missedBtn.label ?? 'Mark as missed', icon: Icons.flag, onSelect: () => { void handleMarkToggle(); } }] : []),
+      ...(missedBtn.visible && !editingOccurrence ? [{ id: 'missed', label: missedBtn.label ?? 'Mark as missed', icon: Icons.flag, onSelect: () => { void handleMarkToggle(); } }] : []),
     ] : []),
   ];
   const deleteItems: MenuEntry[] = [
     ...(instanceDate ? [{ id: 'occ', label: 'This occurrence', icon: Icons.calendar, onSelect: () => { void doDeleteOccurrence(); } }] : []),
     { id: 'all', label: 'All occurrences', icon: Icons.trash, danger: true, onSelect: () => { void handleDeleteSeries(); } },
   ];
+
+  // The subtitle names what was opened: the clicked date for an occurrence.
+  const subtitle = !event ? undefined
+    : occurrenceDay
+      ? (event.is_all_day ? shortDate(occurrenceDay) : formatDT(occurrenceRange(event, occurrenceDay).start))
+      : (event.is_all_day ? shortDate(toLocalDate(event.start_time)) : formatDT(toLocalDT(event.start_time)));
 
   const trackedMin = actualStart && actualEnd
     ? Math.round((new Date(actualEnd).getTime() - new Date(actualStart).getTime()) / 60000)
@@ -750,7 +806,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     <ModalShell
       variant="sheet"
       title={isEdit ? 'Edit event' : 'New event'}
-      subtitle={isEdit && event ? formatDT(toLocalDT(event.start_time)) : undefined}
+      subtitle={subtitle}
       onClose={close}
       confirmOnClose={dirty}
     >
@@ -788,6 +844,23 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
             </div>
           </div>
         </div>
+
+        {event && occurrenceDay && (
+          <div className={styles.scope}>
+            <Segmented
+              size="sm"
+              aria-label="Apply changes to"
+              value={scope}
+              onChange={changeScope}
+              options={[{ value: 'series', label: 'All events' }, { value: 'occurrence', label: 'This event' }]}
+            />
+            <p className={styles.scopeHint}>
+              {scope === 'series'
+                ? `Editing all events in the series, which starts ${shortDate(toLocalDate(event.start_time))}.`
+                : `Editing only ${shortDate(occurrenceDay)}. The rest of the series stays as it is.`}
+            </p>
+          </div>
+        )}
 
         {/* When */}
         <Row icon={Icons.clock} label="When">
@@ -828,8 +901,8 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
           <NLTimeInput onResolved={applyNaturalStart} />
         </Row>
 
-        {/* Repeat */}
-        <Row icon={Icons.repeat} label="Repeat" active={recurring}>
+        {/* Repeat (not for a one-off copy of one date) */}
+        {!editingOccurrence && <Row icon={Icons.repeat} label="Repeat" active={recurring}>
           <Switch
             size="sm"
             checked={recurring}
@@ -880,7 +953,7 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
               )}
             </>
           )}
-        </Row>
+        </Row>}
 
         {/* Location + travel */}
         <Row icon={Icons.mapPin} label="Location">
@@ -910,8 +983,8 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
           </Field>
         </Row>
 
-        {/* Course */}
-        {courses.length > 0 && (
+        {/* Course (the series keeps the link; a one-off copy has none) */}
+        {courses.length > 0 && !editingOccurrence && (
           <Row icon={Icons.graduation} label="Course" active={!!courseId}>
             <Field label="Course" htmlFor={`${ids}-course`} hint={courseId ? 'Shows up as an assignment for this course.' : undefined}>
               <Select

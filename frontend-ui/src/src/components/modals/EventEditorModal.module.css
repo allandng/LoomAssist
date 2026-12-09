@@ -16,6 +16,19 @@
   gap: var(--space-3);
 }
 
+/* "All events | This event" for an occurrence of a repeating event. */
+.scope {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+.scopeHint {
+  margin: 0;
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
 .titleInput {
   width: 100%;
   padding: var(--space-1) 0;
