@@ -107,7 +107,7 @@ export function JournalPage() {
         <JournalRecorder saveAudio={saveAudio} onSaved={handleSaved} />
 
         {!loading && entries.length > 0 && (
-          <Section title="Mood" description="Last 30 days" small>
+          <Section title="Mood" description="Last 30 days">
             <Card>
               <div className={styles.timelineBody}>
                 <MoodTimeline entries={entries} />
@@ -117,7 +117,7 @@ export function JournalPage() {
         )}
 
         {loading && (
-          <Section title="Entries" small>
+          <Section title="Entries">
             <Card flush>
               <div aria-busy="true">
                 {[0, 1, 2].map(i => (
@@ -155,23 +155,28 @@ export function JournalPage() {
           </Card>
         )}
 
-        {!loading && groups.map(group => (
-          <Section key={group.date} title={dayHeading(group.date)} small>
-            <Card flush>
-              <ul className={styles.entryList}>
-                {group.rows.map(entry => (
-                  <JournalEntryRow
-                    key={entry.id}
-                    entry={entry}
-                    eventTitle={entry.event_id != null ? eventTitles[entry.event_id] ?? null : null}
-                    onDelete={handleDelete}
-                    deleting={deletingId === entry.id}
-                  />
-                ))}
-              </ul>
-            </Card>
+        {!loading && groups.length > 0 && (
+          <Section title="Entries">
+            {groups.map(group => (
+              <section key={group.date} className={styles.dayGroup} aria-labelledby={`journal-day-${group.date}`}>
+                <h3 id={`journal-day-${group.date}`} className={styles.dayHeading}>{dayHeading(group.date)}</h3>
+                <Card flush>
+                  <ul className={styles.entryList}>
+                    {group.rows.map(entry => (
+                      <JournalEntryRow
+                        key={entry.id}
+                        entry={entry}
+                        eventTitle={entry.event_id != null ? eventTitles[entry.event_id] ?? null : null}
+                        onDelete={handleDelete}
+                        deleting={deletingId === entry.id}
+                      />
+                    ))}
+                  </ul>
+                </Card>
+              </section>
+            ))}
           </Section>
-        ))}
+        )}
       </div>
     </Page>
   );
