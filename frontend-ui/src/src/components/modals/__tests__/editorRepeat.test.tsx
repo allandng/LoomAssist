@@ -63,3 +63,44 @@ describe('a weekly repeat always has a day to show on', () => {
     expect((screen.getByRole('textbox', { name: 'Event title' }) as HTMLInputElement).value).toBe('Book club');
   });
 });
+
+describe('a weekly repeat cannot end before its first date', () => {
+  beforeEach(() => { vi.mocked(createEvent).mockClear(); });
+
+  const setEnds = (day: string) => fireEvent.change(screen.getByLabelText('Ends'), { target: { value: day } });
+
+  function expectRefusedAtEnds() {
+    expect(createEvent).not.toHaveBeenCalled();
+    expect(screen.getByLabelText('Ends')).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByText('Ends before the first repeat.')).toHaveAttribute('role', 'alert');
+    expect(screen.getByRole('dialog', { name: 'New event' })).toBeTruthy();
+    expect((screen.getByRole('textbox', { name: 'Event title' }) as HTMLInputElement).value).toBe('Book club');
+  }
+
+  it('an end date before the start is refused at the Ends field and the draft stays', async () => {
+    await openNewFriday();
+    repeatOn();
+    setEnds('2026-12-04');
+    await trySave('Create event');
+    expectRefusedAtEnds();
+  });
+
+  it('an end date before the first ticked weekday is refused the same way', async () => {
+    await openNewFriday();
+    repeatOn();
+    fireEvent.click(screen.getByRole('button', { name: 'Friday' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Monday' }));
+    setEnds('2026-12-13');
+    await trySave('Create event');
+    expectRefusedAtEnds();
+  });
+
+  it('an end on the first repeat date saves', async () => {
+    await openNewFriday();
+    repeatOn();
+    setEnds('2026-12-11');
+    fireEvent.click(screen.getByRole('button', { name: 'Create event' }));
+    await waitFor(() => expect(createEvent).toHaveBeenCalledTimes(1));
+    expect(vi.mocked(createEvent).mock.calls[0]![0]).toMatchObject({ recurrence_days: '5', recurrence_end: '2026-12-11' });
+  });
+});

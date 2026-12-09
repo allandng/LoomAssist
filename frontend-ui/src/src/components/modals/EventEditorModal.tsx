@@ -109,6 +109,13 @@ function hasInvalidDay(days: number[], perDay: DayTimes, start: string, end: str
   return days.some(d => { const t = perDay[d] ?? { start, end }; return t.end <= t.start; });
 }
 
+/** The first date a weekly repeat falls on: the start day or the next ticked weekday within a week. */
+function firstRepeatDay(startDay: string, days: number[]): string {
+  const d = new Date(`${startDay}T00:00`);
+  for (let i = 0; i < 7 && !days.includes(d.getDay()); i++) d.setDate(d.getDate() + 1);
+  return toLocalDT(d).slice(0, 10);
+}
+
 function formatDuration(ms: number): string {
   if (!isFinite(ms) || ms <= 0) return '';
   const mins = Math.round(ms / 60_000);
@@ -528,7 +535,10 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
     : (new Date(endVal).getTime() <= new Date(startVal).getTime());
   // A weekly repeat with no day ticked is drawn on no date at all.
   const noRepeatDay = recurring && !editingOccurrence && recurDays.length === 0;
-  const cannotSave = !title.trim() || endInvalid || perDayInvalid || noRepeatDay;
+  // So is one that ends before the first date it would repeat on.
+  const endsBeforeFirst = recurring && !editingOccurrence && !noRepeatDay
+    && !!recurEnd && recurEnd < firstRepeatDay(startDate, recurDays);
+  const cannotSave = !title.trim() || endInvalid || perDayInvalid || noRepeatDay || endsBeforeFirst;
 
   // Keep the Assignment row that links this event to a course in step with the
   // course picker (create / move / unlink). Never blocks the event save.
@@ -1050,8 +1060,8 @@ export function EventEditorModal({ event, date, instanceDate, startISO, endISO, 
                 </div>
               )}
               <div className={styles.grid2}>
-                <Field label="Ends" htmlFor={`${ids}-recur-end`}>
-                  <Input id={`${ids}-recur-end`} type="date" value={recurEnd} onChange={e => setRecurEnd(e.target.value)} />
+                <Field label="Ends" htmlFor={`${ids}-recur-end`} error={endsBeforeFirst ? 'Ends before the first repeat.' : undefined}>
+                  <Input id={`${ids}-recur-end`} type="date" value={recurEnd} onChange={e => setRecurEnd(e.target.value)} invalid={endsBeforeFirst} />
                 </Field>
                 <Field label="Skip a date" htmlFor={`${ids}-skip`}>
                   <div className={styles.inline}>
