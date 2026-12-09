@@ -12,11 +12,12 @@ router = APIRouter(prefix="/tasks")
 
 
 class TaskCreate(BaseModel):
-    event_id: int
+    event_id: int = 0  # 0 means a standalone task with no event
     note: Optional[str] = None
     status: Optional[str] = None
     priority: Optional[str] = None
     is_complete: bool = False
+    due_date: Optional[str] = None
     estimated_minutes: Optional[int] = None
     deadline: Optional[str] = None
 
@@ -41,10 +42,11 @@ _DATE_FIELDS = {"due_date", "deadline"}
 
 @router.post("/", response_model=models.TaskRead)
 def create_task(task: TaskCreate, db: Session = Depends(get_db)):
-    # Idempotent — return existing task if this event is already pinned
-    existing = db.query(models.Task).filter(models.Task.event_id == task.event_id).first()
-    if existing:
-        return existing
+    # Pinning an event is idempotent: return the task already pinned to it.
+    if task.event_id > 0:
+        existing = db.query(models.Task).filter(models.Task.event_id == task.event_id).first()
+        if existing:
+            return existing
     try:
         db_task = models.Task(
             event_id=task.event_id,
@@ -52,6 +54,7 @@ def create_task(task: TaskCreate, db: Session = Depends(get_db)):
             is_complete=task.is_complete,
             status=task.status or "backlog",
             priority=task.priority or "low",
+            due_date=task.due_date or None,
             estimated_minutes=task.estimated_minutes,
             deadline=task.deadline,
             added_at=datetime.now().isoformat(),

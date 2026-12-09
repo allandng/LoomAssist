@@ -98,3 +98,36 @@ def test_null_does_not_blank_required_columns():
 
 def test_unknown_task_is_404():
     assert client.put("/tasks/9999", json={"priority": "low"}).status_code == 404
+
+
+def test_each_standalone_task_is_created():
+    """The board and Focus add standalone tasks with event_id 0."""
+    first = client.post("/tasks/", json={"event_id": 0, "note": "Buy stamps"})
+    second = client.post("/tasks/", json={"event_id": 0, "note": "Call the bank"})
+    assert first.status_code == second.status_code == 200
+    assert first.json()["id"] != second.json()["id"]
+    notes = sorted(t["note"] for t in client.get("/tasks/").json())
+    assert notes == ["Buy stamps", "Call the bank"]
+
+
+def test_task_with_no_event_id_is_created():
+    r = client.post("/tasks/", json={"note": "Water the plants"})
+    assert r.status_code == 200
+    assert r.json()["event_id"] == 0
+    assert r.json()["note"] == "Water the plants"
+
+
+def test_pinning_an_event_twice_returns_the_first_task():
+    """The event editor's "add to task board" relies on this."""
+    first = client.post("/tasks/", json={"event_id": 7, "note": ""}).json()
+    again = client.post("/tasks/", json={"event_id": 7, "note": "second click"}).json()
+    assert again["id"] == first["id"]
+    assert len(client.get("/tasks/").json()) == 1
+
+
+@pytest.mark.parametrize("sent, stored", [("2026-06-01", "2026-06-01"), ("", None)])
+def test_new_task_keeps_its_due_date(sent, stored):
+    """Adding to the board's Today group sends the group's due date."""
+    r = client.post("/tasks/", json={"event_id": 0, "note": "Pay rent", "due_date": sent})
+    assert r.status_code == 200
+    assert r.json()["due_date"] == stored
