@@ -32,13 +32,40 @@ function naiveTimes<T extends Partial<Record<K, string | null>>, K extends strin
   return out;
 }
 
+/** A non-2xx response. `code` is the backend's `error.code` (top level or under `detail`), null when the body has none. */
+export class ApiError extends Error {
+  readonly status: number;
+  readonly code: string | null;
+  constructor(message: string, status: number, code: string | null) {
+    super(message);
+    this.name = 'ApiError';
+    this.status = status;
+    this.code = code;
+  }
+}
+
+type ErrorBody = { error?: { code?: unknown; detail?: unknown }; detail?: { error?: { code?: unknown; detail?: unknown } } } | null;
+
+function errorCode(body: ErrorBody): string | null {
+  const code = body?.error?.code ?? body?.detail?.error?.code;
+  return typeof code === 'string' ? code : null;
+}
+
+async function readErrorBody(res: Response): Promise<ErrorBody> {
+  return res.json().catch(() => null);
+}
+
+async function apiError(res: Response, message: string): Promise<ApiError> {
+  return new ApiError(message, res.status, errorCode(await readErrorBody(res)));
+}
+
 async function req<T>(method: string, path: string, body?: unknown): Promise<T> {
   const res = await fetch(`${BASE}${path}`, {
     method,
     headers: body ? { 'Content-Type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
   });
-  if (!res.ok) throw Object.assign(new Error(`${method} ${path} → ${res.status}`), { status: res.status });
+  if (!res.ok) throw await apiError(res, `${method} ${path} → ${res.status}`);
   if (res.status === 204) return undefined as T;
   return res.json();
 }
@@ -112,7 +139,7 @@ export interface CachedWeeklyReview {
 export const getCachedWeeklyReview = async (weekStart: string): Promise<CachedWeeklyReview | null> => {
   const res = await fetch(`${BASE}/reviews/weekly?week_start=${encodeURIComponent(weekStart)}`);
   if (res.status === 404) return null;
-  if (!res.ok) throw Object.assign(new Error(`GET /reviews/weekly → ${res.status}`), { status: res.status });
+  if (!res.ok) throw await apiError(res, `GET /reviews/weekly → ${res.status}`);
   return res.json();
 };
 
@@ -240,7 +267,7 @@ export async function importICS(
   form.append('file', file);
   form.append('calendar_id', String(calendarId));
   const res = await fetch(`${BASE}/integrations/import-ics-file/`, { method: 'POST', body: form });
-  if (!res.ok) throw new Error(`import-ics → ${res.status}`);
+  if (!res.ok) throw await apiError(res, `import-ics → ${res.status}`);
   return res.json();
 }
 
@@ -251,7 +278,7 @@ export async function extractSyllabus(file: File): Promise<SyllabusEvent[]> {
   const form = new FormData();
   form.append('file', file);
   const res = await fetch(`${BASE}/documents/extract-syllabus/`, { method: 'POST', body: form });
-  if (!res.ok) throw new Error(`extract-syllabus → ${res.status}`);
+  if (!res.ok) throw await apiError(res, `extract-syllabus → ${res.status}`);
   const data = await res.json();
   return data.events ?? data;
 }
@@ -294,7 +321,7 @@ export async function transcribeAudio(blob: Blob): Promise<{ text: string; event
   const form = new FormData();
   form.append('audio', blob, 'recording.webm');
   const res = await fetch(`${BASE}/transcribe`, { method: 'POST', body: form });
-  if (!res.ok) throw new Error(`transcribe → ${res.status}`);
+  if (!res.ok) throw await apiError(res, `transcribe → ${res.status}`);
   return res.json();
 }
 
@@ -345,8 +372,8 @@ export const clearLogs = (): Promise<void> =>
 export async function backupDatabase(): Promise<Blob> {
   const res = await fetch(`${BASE}/admin/backup`);
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw Object.assign(new Error(err?.detail?.error?.detail ?? err?.error?.detail ?? `Backup failed (${res.status})`), { status: res.status });
+    const err = await readErrorBody(res);
+    throw new ApiError(String(err?.detail?.error?.detail ?? err?.error?.detail ?? `Backup failed (${res.status})`), res.status, errorCode(err));
   }
   return res.blob();
 }
@@ -357,8 +384,8 @@ export async function restoreDatabase(file: File): Promise<{ status: string; mes
   form.append('file', file, file.name);
   const res = await fetch(`${BASE}/admin/restore`, { method: 'POST', body: form });
   if (!res.ok) {
-    const err = await res.json().catch(() => ({}));
-    throw Object.assign(new Error(err?.detail?.error?.detail ?? err?.error?.detail ?? `Restore failed (${res.status})`), { status: res.status });
+    const err = await readErrorBody(res);
+    throw new ApiError(String(err?.detail?.error?.detail ?? err?.error?.detail ?? `Restore failed (${res.status})`), res.status, errorCode(err));
   }
   return res.json();
 }
@@ -411,7 +438,7 @@ export async function createJournalEntry(
   if (mood) form.append('mood', mood);
   form.append('save_audio', saveAudio ? 'true' : 'false');
   const res = await fetch(`${BASE}/journal`, { method: 'POST', body: form });
-  if (!res.ok) throw new Error(`journal → ${res.status}`);
+  if (!res.ok) throw await apiError(res, `journal → ${res.status}`);
   return res.json();
 }
 
@@ -510,8 +537,8 @@ export async function exportBackup(passphrase: string, includeAudio = false): Pr
     body: JSON.stringify({ passphrase, include_audio: includeAudio }),
   });
   if (!resp.ok) {
-    const err = await resp.json().catch(() => ({}));
-    throw new Error(err?.error?.detail ?? 'Export failed');
+    const err = await readErrorBody(resp);
+    throw new ApiError(String(err?.error?.detail ?? 'Export failed'), resp.status, errorCode(err));
   }
   return resp.blob();
 }
@@ -522,8 +549,8 @@ export async function importBackup(file: File, passphrase: string): Promise<{ su
   form.append('passphrase', passphrase);
   const resp = await fetch('http://localhost:8000/backup/import', { method: 'POST', body: form });
   if (!resp.ok) {
-    const err = await resp.json().catch(() => ({}));
-    throw new Error(err?.error?.detail ?? 'Import failed');
+    const err = await readErrorBody(resp);
+    throw new ApiError(String(err?.error?.detail ?? 'Import failed'), resp.status, errorCode(err));
   }
   return resp.json();
 }
@@ -563,7 +590,7 @@ export interface Account {
 export const getMe = async (): Promise<Account | null> => {
   const res = await fetch(`${BASE}/auth/me`);
   if (res.status === 204) return null;
-  if (!res.ok) throw Object.assign(new Error(`GET /auth/me → ${res.status}`), { status: res.status });
+  if (!res.ok) throw await apiError(res, `GET /auth/me → ${res.status}`);
   return res.json();
 };
 
@@ -887,7 +914,7 @@ export const listInboxAll = (): Promise<InboxItem[]> =>
 export async function exportTimelinesICS(calendarIds: number[]): Promise<Blob> {
   const ids = calendarIds.map(id => String(id)).join(',');
   const res = await fetch(`${BASE}/export/timelines/?calendar_ids=${encodeURIComponent(ids)}&format=ics`);
-  if (!res.ok) throw new Error(`export-timelines → ${res.status}`);
+  if (!res.ok) throw await apiError(res, `export-timelines → ${res.status}`);
   return res.blob();
 }
 
