@@ -73,7 +73,7 @@
 
 .dotCurrent {
   background: var(--bg-active);
-  border-color: var(--accent);
+  border-color: var(--text-main);
 }
 
 .controls {

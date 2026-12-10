@@ -79,7 +79,6 @@
   color: var(--text-muted);
   font-variant-numeric: tabular-nums lining-nums;
 }
-.tabActive .tabCount { background: var(--accent-soft); color: var(--accent-text); }
 
 /* ── Badge ───────────────────────────────────────────────────────────────── */
 .badge {

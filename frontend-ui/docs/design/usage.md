@@ -20,8 +20,8 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--bg-app` | 6 | 7 | 0 | - |
 | `--bg-main` | 15 | 23 | 0 | - |
 | `--bg-panel` | 31 | 41 | 1 | - |
-| `--bg-elevated` | 42 | 54 | 0 | - |
-| `--bg-subtle` | 39 | 64 | 1 | - |
+| `--bg-elevated` | 42 | 55 | 0 | - |
+| `--bg-subtle` | 39 | 65 | 1 | - |
 | `--bg-inset` | 2 | 1 | 1 | - |
 | `--bg-hover` | 34 | 48 | 0 | - |
 | `--bg-active` | 21 | 23 | 0 | - |
@@ -31,21 +31,21 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--border` | 66 | 165 | 0 | `--shadow-card`, `--shadow-modal`, `--shadow-popover` |
 | `--border-strong` | 34 | 47 | 0 | `--shadow-modal`, `--shadow-popover` |
 | `--border-control` | 8 | 11 | 0 | - |
-| `--text-main` | 77 | 225 | 1 | - |
+| `--text-main` | 77 | 229 | 1 | - |
 | `--text-muted` | 67 | 216 | 1 | - |
 | `--text-dim` | 57 | 120 | 5 | - |
-| `--text-on-accent` | 15 | 16 | 0 | - |
-| `--accent` | 39 | 58 | 8 | `--accent-soft`, `--accent-softer`, `--focus-ring` |
+| `--text-on-accent` | 15 | 15 | 0 | - |
+| `--accent` | 39 | 55 | 8 | `--accent-soft`, `--accent-softer`, `--focus-ring` |
 | `--accent-strong` | 2 | 2 | 0 | - |
 | `--accent-hover` | 3 | 3 | 0 | - |
-| `--accent-text` | 23 | 27 | 0 | - |
+| `--accent-text` | 23 | 26 | 0 | - |
 | `--switch-on` | 1 | 1 | 0 | - |
 | `--success` | 22 | 21 | 6 | `--drag-free`, `--success-soft` |
 | `--warning` | 15 | 17 | 3 | `--warning-soft` |
 | `--error` | 35 | 57 | 5 | `--drag-conflict`, `--error-soft` |
 | `--info` | 10 | 16 | 1 | `--info-soft` |
 | `--overlay-scrim` | 8 | 9 | 0 | - |
-| `--accent-soft` | 13 | 15 | 0 | - |
+| `--accent-soft` | 13 | 14 | 0 | - |
 | `--accent-softer` | 3 | 4 | 0 | - |
 | `--success-soft` | 5 | 5 | 0 | - |
 | `--warning-soft` | 4 | 6 | 0 | - |
@@ -78,7 +78,7 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--space-3` | 83 | 399 | 0 | - |
 | `--space-4` | 67 | 230 | 0 | - |
 | `--space-5` | 58 | 157 | 0 | - |
-| `--space-6` | 41 | 107 | 0 | - |
+| `--space-6` | 41 | 109 | 0 | - |
 | `--space-7` | 20 | 38 | 0 | - |
 | `--space-8` | 21 | 33 | 0 | - |
 | `--control-h-sm` | 16 | 24 | 1 | - |
@@ -90,7 +90,7 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--radius-md` | 52 | 86 | 0 | - |
 | `--radius-lg` | 29 | 31 | 0 | - |
 | `--radius-xl` | 3 | 3 | 0 | - |
-| `--radius-full` | 23 | 41 | 0 | - |
+| `--radius-full` | 25 | 43 | 0 | - |
 | `--motion-fast` | 50 | 78 | 0 | - |
 | `--motion-base` | 9 | 11 | 0 | - |
 | `--motion-modal` | 8 | 9 | 0 | - |
@@ -122,7 +122,7 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--z-modal` | 7 | 8 | 0 | - |
 | `--z-toast` | 3 | 3 | 0 | - |
 | `--z-palette` | 1 | 1 | 0 | - |
-| `--focus-ring` | 42 | 57 | 0 | - |
+| `--focus-ring` | 43 | 58 | 0 | - |
 
 Dead tokens, set in `tokens.css` and read nowhere, not even through another live token: 1.
 
@@ -143,7 +143,7 @@ Each use is classed by what the element shows. I read the TSX that renders each 
 | File | Line | Selector | Text |
 |---|---|---|---|
 | components/connections/connections.module.css | 14 | `.code` | code (server URL, host name) |
-| components/modals/AvailabilityModal.module.css | 170 | `.shareCode` | code (share link URL) |
+| components/modals/AvailabilityModal.module.css | 186 | `.shareCode` | code (share link URL) |
 | components/settings/settings.module.css | 97 | `.logView` | code (log lines) |
 | components/settings/settings.module.css | 145 | `.pairCode` | code (6-digit pairing code) |
 | specimen/Specimen.module.css | 42 | `.token` | code (token names) |
@@ -175,12 +175,12 @@ Every declaration of each property outside `tokens.css` and `fonts.css`. `!impor
 | `var(--text-3xl)` | 3 |
 | `var(--text-display)` | 1 |
 
-#### `font-weight`: 199 declarations, 3 values
+#### `font-weight`: 200 declarations, 3 values
 
 | Value | Count |
 |---|---|
 | `500` | 87 |
-| `600` | 69 |
+| `600` | 70 |
 | `400` | 43 |
 
 #### `line-height`: 140 declarations, 5 values

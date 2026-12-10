@@ -55,6 +55,8 @@
 }
 
 .calDay {
+  position: relative;
+  isolation: isolate;
   height: var(--control-h-sm);
   border-radius: var(--radius-sm);
   border: 1px solid transparent;
@@ -71,17 +73,31 @@
 .calDay:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 .calDay:disabled { color: var(--text-dim); opacity: 0.5; cursor: default; }
 
-.calDayToday { border-color: var(--accent); color: var(--accent-text); font-weight: 600; }
-
-.calDaySel,
-.calDaySel:hover:not(:disabled) {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--text-on-accent);
-  font-weight: 600;
+/* The mini calendar's day marks: today is an accent ring, a selected day an
+   ink disc, and a selected today an accent disc. */
+.calDayToday::before,
+.calDaySel::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-sizing: border-box;
+  width: var(--space-6);
+  height: var(--space-6);
+  margin: auto;
+  border-radius: var(--radius-full);
 }
 
-.calDaySel:disabled { color: var(--text-on-accent); }
+.calDayToday { color: var(--accent-text); font-weight: 600; }
+.calDayToday::before { border: 1px solid var(--accent); }
+
+.calDaySel,
+.calDaySel:disabled { color: var(--bg-subtle); font-weight: 600; }
+.calDaySel::before { background: var(--text-main); border: none; }
+
+.calDayToday.calDaySel,
+.calDayToday.calDaySel:disabled { color: var(--text-on-accent); }
+.calDayToday.calDaySel::before { background: var(--accent); }
 
 .hint {
   font-size: var(--text-xs);

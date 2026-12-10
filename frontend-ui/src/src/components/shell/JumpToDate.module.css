@@ -133,9 +133,15 @@
 .day:hover { background: var(--bg-hover); }
 .day:focus-visible { outline: var(--focus-ring); outline-offset: -2px; }
 .dayOutside { color: var(--text-dim); }
+/* The mini calendar's day marks: today is an accent ring, the selected day an
+   ink disc, and a selected today an accent disc. */
+.dayToday,
+.daySelected { border-radius: var(--radius-full); }
 .dayToday { color: var(--accent-text); font-weight: 600; box-shadow: inset 0 0 0 1px var(--accent); }
 .daySelected,
-.daySelected:hover { background: var(--accent); color: var(--text-on-accent); box-shadow: none; }
+.daySelected:hover { background: var(--text-main); color: var(--bg-elevated); font-weight: 600; box-shadow: none; }
+.dayToday.daySelected,
+.dayToday.daySelected:hover { background: var(--accent); color: var(--text-on-accent); }
 
 /* ── Footer ──────────────────────────────────────────────────────────────── */
 .footer {

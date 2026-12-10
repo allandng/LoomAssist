@@ -146,11 +146,13 @@ Green never marks selection or the current item. Everything that means "current"
 
 - The current sidebar item, the settings nav item, the selected menu or palette row and a selected list row use `--bg-active`.
 - The active segment is a raised chip: `--bg-elevated` with a `--border-strong` ring.
-- The selected day in the mini calendar is a `--text-main` disc. The visible-range band is `--bg-active`.
+- A selected day is a `--text-main` disc with the numeral knocked out in the surface under it. The mini calendar, `JumpToDate` and the availability calendar use the same marks: today is an accent ring, and a selected today is an accent disc. The visible-range band is `--bg-active`.
+- A selected calendar event has a `--text-main` outline at the focus ring's width. The focus ring replaces it while the event has keyboard focus.
 - An on weekday toggle fills with `--text-main` and knocks the letter out in the sheet's surface.
-- An unread notification is a `--text-main` dot. Count badges use the neutral `Badge` tone.
+- The current round dot in the focus timer has a `--text-main` edge.
+- An unread notification is a `--text-main` dot. Count badges use the neutral `Badge` tone. A tab's count stays `--bg-subtle` with `--text-muted` when its tab is selected.
 
-Never use `--accent-soft` as a selected-row fill. Three selected states in the code still use the accent, and they are not a pattern to copy: the selected day in `JumpToDate` (`.daySelected`), the selected day in the availability calendar (`AvailabilityModal .calDaySel`) and the 2px outline on a selected calendar event (`.loom-event-selected`).
+Never use `--accent-soft` as a selected-row fill, and never use `--accent` to show that an item is selected or current. A selected today stays green because it is today.
 
 Timeline hues are the only saturated color in the grid. They are user data, stored per row, with presets in `lib/colors.ts` and `components/modals/TimelineEditorModal.tsx`. They are not tokens.
 

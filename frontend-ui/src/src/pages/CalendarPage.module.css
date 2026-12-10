@@ -363,10 +363,16 @@
 }
 
 :global(.loom-event-selected) {
-  outline: 2px solid var(--accent);
-  outline-offset: 1px;
   border-radius: var(--radius-xs);
   z-index: 1;
+}
+
+/* Selection is an ink ring at the focus ring's width. The focus ring
+   replaces it while the event shows keyboard focus. */
+:global(.loom-event-selected:not(.loom-event-kbfocus):not(:focus-visible)) {
+  outline: var(--focus-ring);
+  outline-color: var(--text-main);
+  outline-offset: 1px;
 }
 
 :global(.loom-event-past) .pill {
