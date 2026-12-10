@@ -48,9 +48,9 @@
   cursor: pointer;
   padding: 0;
   box-shadow: inset 0 0 0 1px var(--border-strong);
-  transition: transform var(--motion-fast) var(--ease-standard);
+  transition: border-color var(--motion-fast) var(--ease-standard);
 }
-.swatch:hover { transform: scale(1.08); }
+.swatch:hover:not(.swatchActive) { border-color: var(--border-control); }
 .swatch:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 .swatchActive {
   border-color: var(--bg-panel);

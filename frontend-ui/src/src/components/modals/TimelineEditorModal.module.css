@@ -15,10 +15,10 @@
   background: var(--swatch);
   cursor: pointer;
   padding: 0;
-  transition: transform var(--motion-fast) var(--ease-standard);
+  transition: border-color var(--motion-fast) var(--ease-standard);
 }
 
-.swatch:hover { transform: scale(1.06); }
+.swatch:hover { border-color: var(--border-control); }
 .swatch:focus-visible { outline: var(--focus-ring); outline-offset: 2px; }
 
 .swatchOn {

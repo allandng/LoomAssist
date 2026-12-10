@@ -58,11 +58,11 @@
   aspect-ratio: 1;
   border-radius: var(--radius-xs);
   display: block;
-  transition: transform var(--motion-fast) var(--ease-standard);
 }
 
 .cell:hover {
-  transform: scale(1.3);
+  outline: 1px solid var(--border-control);
+  outline-offset: 1px;
 }
 
 .caption {

@@ -55,10 +55,10 @@
   background: var(--accent);
   color: var(--text-on-accent);
   cursor: pointer;
-  transition: background var(--motion-fast) var(--ease-standard), transform var(--motion-fast) var(--ease-standard);
+  transition: background var(--motion-fast) var(--ease-standard);
 }
 .recordBtn:hover:not(:disabled) { background: var(--accent-hover); }
-.recordBtn:active:not(:disabled) { transform: scale(0.97); }
+.recordBtn:active:not(:disabled, .recordBtnActive) { background: var(--accent-strong); }
 .recordBtn:focus-visible { outline: var(--focus-ring); outline-offset: 3px; }
 .recordBtn:disabled { cursor: not-allowed; background: var(--bg-subtle); color: var(--text-muted); box-shadow: none; }
 .recordBtnActive,

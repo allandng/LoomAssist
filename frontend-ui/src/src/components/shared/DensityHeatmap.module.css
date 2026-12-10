@@ -47,10 +47,10 @@
   cursor: pointer;
   border: none;
   padding: 0;
-  transition: transform var(--motion-fast) var(--ease-standard);
 }
 
-.heatmapCell:hover { transform: scale(1.15); }
+.heatmapCell:hover,
+.tw12Cell:hover { outline: 1px solid var(--border-control); outline-offset: 1px; }
 .heatmapCell:focus-visible,
 .tw12Cell:focus-visible { outline: var(--focus-ring); outline-offset: 1px; z-index: 1; }
 
@@ -124,9 +124,6 @@
   border: none;
   padding: 0;
   cursor: pointer;
-  transition: transform var(--motion-fast) var(--ease-standard);
 }
-
-.tw12Cell:hover { transform: scale(1.25); }
 
 .cellFuture { opacity: 0.35; }

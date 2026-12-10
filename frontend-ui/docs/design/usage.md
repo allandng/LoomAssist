@@ -30,13 +30,13 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--ink-on-dark` | 1 | 0 | 1 | - |
 | `--border` | 66 | 165 | 0 | `--shadow-card`, `--shadow-modal`, `--shadow-popover` |
 | `--border-strong` | 34 | 47 | 0 | `--shadow-modal`, `--shadow-popover` |
-| `--border-control` | 8 | 11 | 0 | - |
+| `--border-control` | 12 | 15 | 0 | - |
 | `--text-main` | 77 | 229 | 1 | - |
 | `--text-muted` | 67 | 216 | 1 | - |
 | `--text-dim` | 57 | 120 | 5 | - |
 | `--text-on-accent` | 15 | 15 | 0 | - |
 | `--accent` | 39 | 55 | 8 | `--accent-soft`, `--accent-softer`, `--focus-ring` |
-| `--accent-strong` | 2 | 2 | 0 | - |
+| `--accent-strong` | 3 | 3 | 0 | - |
 | `--accent-hover` | 3 | 3 | 0 | - |
 | `--accent-text` | 23 | 26 | 0 | - |
 | `--switch-on` | 1 | 1 | 0 | - |
@@ -91,14 +91,14 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--radius-lg` | 29 | 31 | 0 | - |
 | `--radius-xl` | 3 | 3 | 0 | - |
 | `--radius-full` | 25 | 43 | 0 | - |
-| `--motion-fast` | 50 | 78 | 0 | - |
+| `--motion-fast` | 48 | 75 | 0 | - |
 | `--motion-base` | 9 | 11 | 0 | - |
 | `--motion-modal` | 8 | 9 | 0 | - |
 | `--motion-slow` | 2 | 2 | 0 | - |
 | `--motion-spin` | 7 | 7 | 0 | - |
 | `--motion-pulse` | 3 | 4 | 0 | - |
 | `--motion-shimmer` | 2 | 2 | 0 | - |
-| `--ease-standard` | 42 | 66 | 0 | - |
+| `--ease-standard` | 40 | 63 | 0 | - |
 | `--ease-decel` | 17 | 27 | 0 | - |
 | `--ease-accel` | 1 | 1 | 0 | - |
 | `--ease-spring` | 1 | 1 | 0 | - |

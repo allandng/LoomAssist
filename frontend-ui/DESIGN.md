@@ -238,7 +238,7 @@ Every motion value is inferred. None was timed against a running interaction, an
 
 1. Transition `transform`, `opacity` and color properties (`color`, `background`, `border-color`, `fill`) only. Never transition `width`, `height` or another layout property. Panels snap open and shut.
 2. Two kit transitions fall outside rule 1, and they stay. A focused field transitions `box-shadow` for its halo (`Field`, `.loom-field`, the top bar search, `JumpToDate`, `ShortcutSheet`). `ProgressRing` transitions `stroke-dashoffset`.
-3. An entry is an opacity fade plus a short slide of `--space-2` to `--space-6`. No scale on entry and no overshoot.
+3. An entry is an opacity fade plus a short slide of `--space-2` to `--space-6`. Nothing scales: not an entry, a hover, a press or a pulse. A hover changes a color, an edge or the opacity, and a pulse changes the opacity. No overshoot.
 4. The global `prefers-reduced-motion` rule in `global.css` collapses every duration. Do not override it.
 
 ## 5. Fonts
