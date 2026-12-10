@@ -49,7 +49,7 @@ export function GradeWidget() {
     <Card>
       <CardHeader
         title="Grades"
-        description={rows.length ? 'Current standing per course' : undefined}
+        description={rows.length ? 'Standing per course' : undefined}
         actions={
           <Button size="sm" variant="subtle" iconRight={Icons.arrowRight} onClick={() => navigate('/courses')}>
             View courses
