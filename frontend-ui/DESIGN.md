@@ -344,19 +344,17 @@ This set replaces the September 2026 set (Amie, Rise, Motion, Proton Calendar, S
 | Todoist | Command palette | https://mobbin.com/screens/4121eb20-aa88-4eef-9cc2-dfa7c4ccb4fa | The palette shape (kept) | Nothing |
 | Attio | Home | https://mobbin.com/screens/444ddd90-f4b0-444f-b606-91d6d0090133 | A neutral pill for the current item, no accent bar, sentence-case group labels | Its cool grey |
 | Coda | Toast | https://mobbin.com/screens/580abcac-fdb0-4c72-b6ea-b529d42bfa1e | The toast shape, with a shadow only because it floats (kept) | Nothing |
-| Oura | Focus timer | https://mobbin.com/screens/08366dca-8bef-401f-a5d2-2514448fdf7d | A calm timer figure at regular weight | Not recorded |
-| Waking Up | Focus timer | https://mobbin.com/screens/c07eb338-1b01-402f-9819-95e86a9cc377 | A calm timer figure at regular weight | Not recorded |
-| Confluence | Focus timer | https://mobbin.com/screens/6adf6cd0-f143-44e1-bcc9-81ecfe480ac4 | A calm timer figure at regular weight | Not recorded |
-| Linear | Sidebar | https://mobbin.com/screens/8720abc2-c855-44ee-911d-bc15fc1707eb | A neutral selected pill, sentence-case group labels | Not recorded |
-| Notion | Sidebar | https://mobbin.com/screens/a535975a-c988-47a1-89fd-a5bf46a0123a | A neutral selected pill, sentence-case group labels | Not recorded |
-| n8n | Sidebar | https://mobbin.com/screens/28338d7a-25d5-4fd0-8357-9a770b30ac00 | A neutral selected pill, sentence-case group labels | Not recorded |
-| Mintlify | Sidebar | https://mobbin.com/screens/7c7ad31f-9dfe-4be7-83d7-6002fe31d4d0 | A neutral selected pill, sentence-case group labels | Not recorded |
-| Slite | Notifications | https://mobbin.com/screens/5da0de72-bedb-4c86-9cc9-905eb129b95d | An unread mark as an ink dot | Not recorded |
-| Frame.io | Notifications | https://mobbin.com/screens/7f3a896a-8d50-4a80-9831-d94ca2ab21f8 | An unread mark as an ink dot | Not recorded |
+| Oura | Session timer (iOS) | https://mobbin.com/screens/08366dca-8bef-401f-a5d2-2514448fdf7d | A regular-weight figure inside a progress ring, with a short label above it | The photograph behind the timer and the hairline arc. Ours is a 10px ring on an inset track |
+| Confluence | Whiteboard timer | https://mobbin.com/screens/6adf6cd0-f143-44e1-bcc9-81ecfe480ac4 | A regular-weight figure with its controls in one row under it | The magenta half arc. Ours is a full ring, `--accent` for focus and `--success` for a break |
+| Linear | Settings, Preferences | https://mobbin.com/screens/8720abc2-c855-44ee-911d-bc15fc1707eb | A neutral pill for the selected section, sentence-case group labels in muted text | A settings nav that replaces the app sidebar behind a "Back to app" link. Ours sits beside the app sidebar |
+| Notion | Settings, Preferences | https://mobbin.com/screens/a535975a-c988-47a1-89fd-a5bf46a0123a | The same neutral pill and muted group labels, a label and hint to the left of each control | Settings as a dialog over the page. Ours is a page under `/settings` |
+| n8n | Command palette | https://mobbin.com/screens/28338d7a-25d5-4fd0-8357-9a770b30ac00 | Sentence-case group labels and a neutral fill on the highlighted row | Rows with no key hints. Ours shows a command's keys at the end of its row |
+| Mintlify | Search palette | https://mobbin.com/screens/7c7ad31f-9dfe-4be7-83d7-6002fe31d4d0 | Key hints in the palette's footer, a neutral fill on the highlighted result | A result's context on a second line. Ours puts the hint at the end of the row |
+| Slite | Notifications | https://mobbin.com/screens/5da0de72-bedb-4c86-9cc9-905eb129b95d | A small dot on each unread row, and a muted time on every row | Red dots and an uppercase "Previous" label. Ours is a `--text-main` dot and sentence case |
+| Frame.io | Notifications drawer, dark | https://mobbin.com/screens/7f3a896a-8d50-4a80-9831-d94ca2ab21f8 | A small dot as the unread mark, a sentence-case "Today" group label | The blue dot. Ours is `--text-main`, so the accent never means unread |
 | Pi | Empty chat | https://mobbin.com/screens/5bfcfb82-ea1d-4ea3-b451-1cf41d1b491a | A serif line at regular weight on a warm page | A centered chat layout |
 | Mistral AI (Le Chat) | Memories | https://mobbin.com/screens/b2c011be-a7e2-4b9d-a63b-86908762ef26 | Saved text listed inside the app shell | The sans for text a person reads. Ours is the reading serif |
 | Liven | Mood breakdown (iOS) | https://mobbin.com/screens/0ad7efd5-81e5-45b3-9c28-2793dc792eac | One hue per mood. Ours maps great, ok and rough to `--success`, `--info` and `--warning` | Its own palette. Ours comes from the semantic tokens |
-| 5 Minute Journal | Mood over time (iOS) | https://mobbin.com/screens/f2f7eeeb-598f-4a84-aaec-033cfa68dbfa | Nothing. It is the counter-example | One ink for every mood, with color only in the emoji markers |
 | Superhuman Mail | Calendar week | https://mobbin.com/screens/f0dd8a67-ca62-4a64-beac-2841f0003db4 | A neutral disc for the selected day in the mini month, sans numerals | A grey chip for today. Ours keeps today in the accent |
 | Adobe Express | Month calendar | https://mobbin.com/screens/7340a3fb-4287-4110-8f09-c46d19b293cf | A solid ink disc for a selected day, sans numerals | An ink disc for today. Ours keeps today in the accent |
 | Rise | Week, dark | https://mobbin.com/screens/6b7a7320-1747-4fe1-b90a-71edc70767eb | Sans month numerals and a marked week row. Ours is the neutral `--bg-active` band | The purple accent square on the selected day and the accent day chip |
@@ -365,7 +363,12 @@ This set replaces the September 2026 set (Amie, Rise, Motion, Proton Calendar, S
 | Posh | Recurring series dialog, dark | https://mobbin.com/screens/189b8716-c548-4120-b321-c5b561dde52d | A filled selected day among outlined day buttons | A fill too faint to read as selected |
 | Sweatpals | Date and time drawer, dark | https://mobbin.com/screens/756ab6a0-6724-4b94-9ef8-4b700d7a937a | Weekday toggles inside the date and time form | Selection by outline only |
 
-The last 20 rows were added by the screen lanes after the direction was chosen. When the collection was read on 9 December 2026, nine of them were not saved in it: Oura, Waking Up, Confluence, Linear (sidebar), Notion, n8n, Mintlify, Slite and Frame.io. Their screen names come from the decision they back, and the decision log records no reject for them. Three saved screens back their decision only in part: Mistral sets its list in the sans, Rise marks the selected day in its accent, and Sweatpals marks selected days with an outline. Their reject column says so.
+The last 18 rows were added by the screen lanes after the direction was chosen. Five of them back their decision only in part. Mistral sets its list in the sans, Rise marks the selected day in its accent, and Sweatpals marks selected days with an outline. Slite's unread dots are red and Frame.io's is blue. Their reject column says so.
+
+Looked at and rejected. These screens are in the collection, and we take nothing from them.
+
+- Waking Up, meditation timer (iOS), https://mobbin.com/screens/c07eb338-1b01-402f-9819-95e86a9cc377. Its figure is heavy and condensed, on a sky gradient. Ours stays at regular weight on the panel.
+- 5 Minute Journal, mood over time (iOS), https://mobbin.com/screens/f2f7eeeb-598f-4a84-aaec-033cfa68dbfa. One grey ink draws every mood, with color only in the emoji markers. Ours gives each mood its own semantic color, as in the Liven row.
 
 ## 10. Guards
 
