@@ -82,7 +82,7 @@ The px rule leaves out radius and shadow declarations, which have their own rule
 | Rule | Hits | Files | Detail |
 |---|---|---|---|
 | color | 13 | 2 | 5 in CSS, 8 in .ts/.tsx |
-| px | 465 | 82 | 342 off every scale, 123 on a scale value |
+| px | 465 | 82 | 344 off every scale, 121 on a scale value |
 | radius | 0 | 0 | - |
 | duration | 2 | 1 | - |
 | shadow | 23 | 14 | - |
@@ -92,8 +92,8 @@ The px rule leaves out radius and shadow declarations, which have their own rule
 ### 3.2 Values
 
 - color values: `white` 2, `black` 2, `#6366f1` 2, `#888` 1, `#10b981` 1, `#f59e0b` 1, `#ec4899` 1, `#06b6d4` 1, `#8b5cf6` 1, `#ef4444` 1
-- px off scale: `1px` 241, `1.5px` 8, `18px` 7, `560px` 6, `5px` 6, `20px` 5, `26px` 4, `220px` 4, `160px` 3, `260px` 3, `3px` 3, `420px` 3, `240px` 3, `120px` 3, `72px` 3, `320px` 3, `380px` 3, `200px` 2, `84px` 2, `300px` 2, `520px` 2, `112px` 2, `-3px` 2, `340px` 2, `480px` 2, and 18 more across 15 other values
-- px on a scale value, with the token it equals: `2px` 42 (--space-1), `36px` 14 (--text-3xl), `-2px` 13 (--space-1), `6px` 11 (--radius-sm), `16px` 9 (--space-5), `10px` 6 (--radius-lg), `64px` 4 (--rail-w), `22px` 3 (--text-xl), `13px` 3 (--text-sm), `34px` 2 (--row-h), `40px` 2 (--control-h-lg), `17px` 2 (--text-lg), `28px` 2 (--control-h-sm), `48px` 2 (--space-8), `14px` 2 (--text-base), `8px` 2 (--space-3), `440px` 1 (--sheet-w), `4px` 1 (--space-2), `56px` 1 (--topbar-h), `15px` 1 (--text-md)
+- px off scale: `1px` 243, `1.5px` 8, `18px` 7, `560px` 6, `5px` 6, `20px` 5, `26px` 4, `220px` 4, `160px` 3, `260px` 3, `3px` 3, `420px` 3, `240px` 3, `120px` 3, `72px` 3, `320px` 3, `380px` 3, `200px` 2, `84px` 2, `300px` 2, `520px` 2, `112px` 2, `-3px` 2, `340px` 2, `480px` 2, and 18 more across 15 other values
+- px on a scale value, with the token it equals: `2px` 42 (--space-1), `36px` 14 (--text-3xl), `-2px` 13 (--space-1), `6px` 9 (--radius-sm), `16px` 9 (--space-5), `10px` 6 (--radius-lg), `64px` 4 (--rail-w), `22px` 3 (--text-xl), `13px` 3 (--text-sm), `34px` 2 (--row-h), `40px` 2 (--control-h-lg), `17px` 2 (--text-lg), `28px` 2 (--control-h-sm), `48px` 2 (--space-8), `14px` 2 (--text-base), `8px` 2 (--space-3), `440px` 1 (--sheet-w), `4px` 1 (--space-2), `56px` 1 (--topbar-h), `15px` 1 (--text-md)
 - radius declarations: none
 - durations: `0.001ms` 2
 - shadows: `0 0 0 3px var(--accent-soft)` 5, `inset 0 0 0 1px var(--border-strong)` 2, `0 0 0 2px var(--bg-main)` 2, `0 0 0 1px var(--border-strong)` 2, `0 0 0 3px var(--error-soft)` 2, `0 0 0 2px var(--swatch)` 1, `0 0 0 1px var(--mood-color)` 1, `inset 0 0 0 2px var(--error)` 1, `0 0 0 2px var(--bg-panel), 0 0 0 4px var(--text-main)` 1, `0 0 0 0 var(--error-soft)` 1, `0 0 0 4px var(--error-soft)` 1, `inset 0 0 0 1px var(--accent)` 1, `inset 0 0 0 1px var(--border)` 1, `0 0 0 1px var(--accent)` 1, `0 0 0 2px var(--bg-panel)` 1
@@ -226,7 +226,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | components/topbar/SyncCenter.tsx |  |  |  |  |  |  | 3 |
 | components/ui/Button.module.css |  | 3 |  |  |  |  |  |
 | components/ui/Card.module.css |  | 2 |  |  |  |  |  |
-| components/ui/Controls.module.css |  | 14 |  |  | 1 |  |  |
+| components/ui/Controls.module.css |  | 16 |  |  | 1 |  |  |
 | components/ui/Controls.tsx |  |  |  |  |  |  | 1 |
 | components/ui/Dialog.module.css |  | 2 |  |  |  |  |  |
 | components/ui/Dialog.tsx |  |  |  |  |  |  | 1 |
@@ -266,7 +266,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | specimen/Specimen.module.css |  | 17 |  |  |  |  |  |
 | styles/global.css | 5 | 5 |  | 2 |  |  |  |
 | styles/primitives.css |  | 14 |  |  | 2 |  |  |
-| **all files** | 13 | 342 | 0 | 2 | 23 | 0 | 348 |
+| **all files** | 13 | 344 | 0 | 2 | 23 | 0 | 348 |
 
 ### 3.4 Inline styles
 

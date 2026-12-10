@@ -73,7 +73,7 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--leading-body` | 20 | 25 | 0 | - |
 | `--leading-reading` | 4 | 4 | 0 | - |
 | `--measure-reading` | 2 | 2 | 0 | - |
-| `--space-1` | 59 | 168 | 0 | - |
+| `--space-1` | 59 | 170 | 0 | - |
 | `--space-2` | 72 | 274 | 0 | - |
 | `--space-3` | 83 | 399 | 0 | - |
 | `--space-4` | 67 | 230 | 0 | - |
