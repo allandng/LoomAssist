@@ -142,9 +142,10 @@
 
 /* Ends and Skip a date. The skip column also holds the add button, so equal
    halves leave its date field 8px short of the 149px a date needs at 14px and
-   the button wraps. Content-sized columns share the rest of the row instead. */
+   the button wraps. Content-sized columns share the rest of the row instead,
+   and a zero minimum keeps them inside the sheet whatever they hold. */
 .grid2:has(.inline) {
-  grid-template-columns: auto auto;
+  grid-template-columns: minmax(0, auto) minmax(0, auto);
 }
 
 .dependsGrid {
