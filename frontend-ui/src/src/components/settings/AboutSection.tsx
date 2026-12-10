@@ -50,7 +50,7 @@ export function AboutSection() {
       <Card as="section" id={settingsSectionId('about')} aria-labelledby="settings-about-title">
         <CardHeader title={<span id="settings-about-title">About LoomAssist</span>} description="A local-first planner. Your data and AI inference stay on this device." />
         <CardBody>
-          <Row label="Version"><Badge tone="neutral"><span className={styles.mono}>{APP_VERSION}</span></Badge></Row>
+          <Row label="Version"><Badge tone="neutral">{APP_VERSION}</Badge></Row>
           <Row label="Platform"><span className={styles.value}>{platformLabel()}</span></Row>
           <Row label="License"><span className={styles.value}>{LICENSE}</span></Row>
           <Row label="Source code" description="Browse the code, changelog and docs.">
