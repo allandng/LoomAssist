@@ -278,4 +278,4 @@ There are 59 `style={` props outside tests. Each holds a runtime value such as a
 
 Over all `.css`, `.ts` and `.tsx` files, tests included.
 
-115 custom property names are read through `var()`, and 0 of them are never set.
+116 custom property names are read through `var()`, and 0 of them are never set.

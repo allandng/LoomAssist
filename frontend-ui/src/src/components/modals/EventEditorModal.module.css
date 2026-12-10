@@ -114,7 +114,11 @@
 .grow { flex: 1 1 auto; min-width: 0; }
 .dateInput { flex: 1 1 auto; min-width: 128px; }
 .timeRange { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
-.timeInput { flex: 0 0 auto; width: 120px; }
+.timeInput { --time-field-w: 120px; flex: 0 0 auto; width: var(--time-field-w); }
+
+/* In dyslexic mode a time and its clock button draw 145px wide, so the AM or PM
+   segment was cut. The field grows by one space step in that mode only. */
+:global(body.font-dyslexic) .timeInput { width: calc(var(--time-field-w) + var(--space-7)); }
 
 .perDay { display: flex; flex-direction: column; gap: var(--space-2); }
 .dayTimes { display: flex; flex-direction: column; gap: var(--space-2); }
