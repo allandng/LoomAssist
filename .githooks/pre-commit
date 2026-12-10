@@ -1,0 +1,12 @@
+#!/bin/sh
+# Runs npm run check:design when the commit stages a file under frontend-ui/src/src/.
+# Turn it on once per clone: git config core.hooksPath .githooks
+# It checks the working tree, not only the staged copy.
+
+if git diff --cached --name-only | grep -q '^frontend-ui/src/src/'; then
+  root=$(git rev-parse --show-toplevel)
+  if ! npm --prefix "$root/frontend-ui/src" run --silent check:design; then
+    echo "pre-commit: check:design failed. Fix the findings above, or rerun the generator a stale record names." >&2
+    exit 1
+  fi
+fi

@@ -10,7 +10,8 @@
     "preview": "vite preview",
     "test": "vitest run",
     "test:watch": "vitest",
-    "check:contrast": "node ../scripts/check-contrast.mjs"
+    "check:contrast": "node ../scripts/check-contrast.mjs",
+    "check:design": "node ../scripts/check-design.mjs"
   },
   "dependencies": {
     "@fullcalendar/core": "^6.1.20",
