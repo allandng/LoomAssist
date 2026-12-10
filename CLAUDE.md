@@ -121,7 +121,7 @@ cd ios-app && xcodebuild -project LoomAssist.xcodeproj -scheme LoomAssist \
   -destination 'platform=iOS Simulator,name=iPhone 17' build
 ```
 
-**Important:** Never run `pytest tests/` together — each test file patches the DB engine before importing `main`, and cross-file ordering causes conflicts. Always run one file at a time with `-v` (a shell loop over `tests/test_*.py` is the full-suite equivalent; 38 files / 392 tests as of the v3 redesign branch). Frontend baseline on the design-system refresh branch (`feat/design-system-refresh`): `npm run lint` 0 errors (1 warning, `components/ui/Menu.tsx`), `npx tsc -b` clean, Vitest 134 files / 1450 tests, `npm run check:contrast` exit 0 (205 pairs in each of 3 themes). MCP server: `uv run pytest` 605 tests.
+**Important:** Never run `pytest tests/` together — each test file patches the DB engine before importing `main`, and cross-file ordering causes conflicts. Always run one file at a time with `-v` (a shell loop over `tests/test_*.py` is the full-suite equivalent; 38 files / 392 tests as of the v3 redesign branch). Frontend baseline on the design-system refresh branch (`feat/design-system-refresh`): `npm run lint` 0 errors (1 warning, `components/ui/Menu.tsx`), `npx tsc -b` clean, Vitest 135 files / 1454 tests, `npm run check:contrast` exit 0 (205 pairs in each of 3 themes). MCP server: `uv run pytest` 605 tests.
 
 ## Verification Skills (drive the real app)
 
