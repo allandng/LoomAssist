@@ -1,10 +1,20 @@
 import assert from 'node:assert/strict';
-import { mkdtempSync, rmSync } from 'node:fs';
+import { mkdtempSync, readFileSync, rmSync } from 'node:fs';
 import http from 'node:http';
 import os from 'node:os';
 import path from 'node:path';
+import { fileURLToPath } from 'node:url';
 import { after, before, describe, it } from 'node:test';
 import { runPlans } from '../scripts/lib/driver.mjs';
+import { fillVars, weekVars } from '../scripts/verify.mjs';
+
+const planDir = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'plans');
+const screens = fillVars(JSON.parse(readFileSync(path.join(planDir, 'screens.json'), 'utf8')), weekVars('2026-12-09'));
+const planStep = (caseName, label) => {
+  const s = screens.cases.find((c) => c.name === caseName)?.steps.find((x) => x.label === label);
+  assert.ok(s, `no step labelled "${label}" in screens/${caseName}`);
+  return s;
+};
 
 const scenarios = [];
 const scenario = (name, { css = '', body, step, fails = false, detail }) => scenarios.push({
@@ -26,7 +36,7 @@ const PILL_CSS = `.fc-timegrid-event { display: block; width: 140px; margin: 8px
 const pill = (height, chips = '') => `<a class="fc-event fc-timegrid-event" style="height:${height}px" role="button" aria-label="Design Review Meeting, 9:00 AM">
   <div class="fc-event-main"><div class="_pill_ab12c"><span class="_pillTime_ab12c">9:00 AM</span>
   <span class="_pillTitle_ab12c">Design Review Meeting</span><span class="_pillChips_ab12c">${chips}</span></div></div></a>`;
-const weekPills = { expect: 'notClipped', target: { css: ".fc-timegrid-event [class*='_pill_']" }, boundary: '.fc-timegrid-event', label: 'no week pill cuts its title or time row' };
+const weekPills = planStep('calendar-week', 'no week pill cuts its title or time row');
 scenario('pill-time-row-cut', { css: PILL_CSS, body: pill(30), step: weekPills, fails: true,
   detail: /^1 of 1 cut: "9:00 AM Design Review Meeting" cut \d+(\.\d)?px at the bottom by its own box/ });
 scenario('pill-fits', { css: PILL_CSS, body: pill(60), step: weekPills });
@@ -49,7 +59,7 @@ const sheet = (dateW, timeW) => `<div role="dialog" aria-modal="true" aria-label
   <div class="w" style="width:${dateW}px"><input class="input" type="date" value="2026-12-09" aria-label="Date"></div>
   <div class="w" style="width:${timeW}px"><input class="input" type="time" step="300" value="10:30" aria-label="Start time"></div>
   <div class="w" style="width:${timeW}px"><input class="input" type="time" step="300" value="11:00" aria-label="End time"></div></div>`;
-const sheetFields = { expect: 'notClipped', target: { css: "input[type='date'], input[type='time']", within: { role: 'dialog', name: 'Edit event' } }, label: 'the date and time fields show their whole value' };
+const sheetFields = planStep('sheet-event-existing', 'the date and time fields show their whole value');
 scenario('time-field-narrower-than-its-value', { css: SHEET_CSS, body: sheet(160, 90), step: sheetFields, fails: true,
   detail: /^2 of 3 cut: Start time "10:30" cut \d+(\.\d)?px at the right by its own box; End time "11:00" cut/ });
 scenario('date-field-narrower-than-its-value', { css: SHEET_CSS, body: sheet(100, 150), step: sheetFields, fails: true, detail: /^1 of 3 cut: Date "2026-12-09" cut/ });

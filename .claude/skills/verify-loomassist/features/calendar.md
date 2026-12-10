@@ -16,6 +16,7 @@ The FullCalendar surface at /calendar with month, week, day, a custom year view 
 - Meetings carry no Due soon chip (`CA11`). Save week as template no longer floats over the grid (`CA12`).
 - The empty day carries no key hint (`CA13`). With no timelines a slot click says to create one (`CA14`).
 - The panel pill never says Synced in local mode (`CA20`).
+- Week and day pills keep their title and time row inside the pill. Month cells cut no day number, pill or more link (`X9`).
 
 ## How to get to it (user POV)
 
@@ -40,5 +41,6 @@ The FullCalendar surface at /calendar with month, week, day, a custom year view 
 - A change to one date of a repeating event (delete, drag, resize) asks in an alertdialog with Cancel, All events and This event. Its body names the date as "Wed, Dec 9".
 - The dock at the bottom centre stacks the study-time (procrastination), exam-cluster, wellness and takeaway warnings, and they sit over the middle of the grid until closed. Every case that clicks or drags on the grid first closes them with their own buttons (a `click` with `all: true`, which is fine when there are none). Closing them is stored in localStorage, so a reload inside a flow keeps them closed. case `calendar-quick-create` first records, as a check that never fails, whether they cover the grid centre on first load. The study-time warnings follow the backend's real date, not the seed day.
 - Drags snap to 15 minutes, so a dropped time is checked by its hour.
+- The `notClipped` checks on pills stop at `.fc-timegrid-event` (month cells at `.fc-daygrid-day`), so they judge the event's own frame and never the time grid's scroller. case `calendar-day` jumps to Wednesday for its pill check, because the seed day can be a Saturday, and then to the empty Sunday.
 - The page clock is moved to the seed day. The backend clock is not, so backend checks that use "now" (missed events, procrastination radar) follow the real date.
 - A seed_demo.py older than 40900b9 ignores LOOM_SEED_TODAY. `doctor` reports it as "seed laid out on the seeded week".

@@ -204,6 +204,12 @@ P2: JO6 one hue per mood. JO7 key hint on Save. JO8 draft survives navigation. J
 
 P2: IN5 archive toast with Undo. IN6 Tabs with counts. IN7 key hint on the button. IN8 page and panel drift. IN9 edit captured text (M, deferred).
 
+## Found after the audit (cross-cutting)
+
+| Id | Sev | Size | What the user sees | Fix |
+|---|---|---|---|---|
+| X9 | P0 | S | Text cut by its own box. One-hour week pills lost their time row, and two time fields cut AM. The skill passed 25 of 25 cases with both. | The skill's `notClipped` check on week and day pills, month cells, the event sheet's date and time fields, Home Up next and Grades, and task cards |
+
 ## Token drift baseline
 
 The token drift scan (a working script, not in the repo) at 7d5458a: 43 findings in 17 of 245 files.

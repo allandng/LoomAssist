@@ -5,7 +5,7 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 ## Sub-features
 
 - The sheet footer sits outside the scrolling body, on screen without scrolling. In a short sheet it sits at the bottom (`MO1`).
-- The start time input is wide enough for AM and PM (`MO2`).
+- The start time input is wide enough for AM and PM, and every date and time field shows its whole value (`MO2`, `X9`).
 - Replace local in the merge dialog asks first (`MO3`).
 - Per-day times are reachable in the editor (`MO4`).
 - A failed delete from the editor says so (`MO5`).
@@ -45,6 +45,7 @@ Every editor and dialog that opens over a page: the event editor and timeline ed
 - Escape first blurs a text field. The second Escape reaches the sheet, so checks press it twice.
 - The discard prompt is an alertdialog named "Discard changes?". Every confirm() is an alertdialog under body.
 - Every dialog's accessible name is its title, from ModalShell.
+- Chrome draws a date or time field's value in a shadow tree that page scripts cannot read, and the field's scrollWidth stays equal to its width when AM is cut. `notClipped` reads those boxes over CDP instead.
 - The template manager has no Rename button. Edit template <name> opens an inline form with Name, Event title, Length and Timeline.
 - The availability dialog polls every 10 seconds. Its mock answers `pending`.
 - A click on a date or time field focuses the part under the pointer, which is the year or AM/PM in a narrow field. ArrowLeft twice reaches the first part. A date field reports a value on every key, so 12112026 passes through years 0002, 0020 and 0202.

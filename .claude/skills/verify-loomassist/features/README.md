@@ -30,10 +30,10 @@ One file per screen. Each file says what the screen does, how a user reaches it,
 | File | Ids |
 | --- | --- |
 | shell.md | SH1 to SH8 |
-| calendar.md | CA1 to CA14, CA20 |
-| sheets.md | MO1 to MO12, MO21 |
-| home.md | HO1 to HO6 |
-| tasks.md | TA0 to TA3 |
+| calendar.md | CA1 to CA14, CA20, X9 |
+| sheets.md | MO1 to MO12, MO21, X9 |
+| home.md | HO1 to HO6, X9 |
+| tasks.md | TA0 to TA3, X9 |
 | focus.md | FO1 to FO6 |
 | courses.md | CO1 to CO3 |
 | journal.md | JO1 to JO5 |

@@ -126,7 +126,8 @@
         { "expect": "js", "expr": "(() => { const a = [...document.querySelectorAll('aside')].find((e) => e.getAttribute('aria-label') === 'Calendar panel'); return !a || a.getAttribute('aria-hidden') === 'true' || a.getBoundingClientRect().width < 1; })()", "only": "960x640", "ids": ["CA6"], "label": "at 960 the panel starts collapsed" },
         { "expect": "visible", "target": { "role": "button", "name": "Show panel" }, "only": "960x640", "ids": ["CA6"], "label": "at 960 Show panel is offered" },
         { "expect": "inViewport", "target": { "role": "radiogroup", "name": "Calendar view" }, "only": ["1280x820", "1600x900"], "label": "the view switcher is on screen" },
-        { "expect": "contrast", "target": { "css": ".fc-daygrid-event [class*='pillTitle']" }, "label": "event titles in month cells are readable" }
+        { "expect": "contrast", "target": { "css": ".fc-daygrid-event [class*='pillTitle']" }, "label": "event titles in month cells are readable" },
+        { "expect": "notClipped", "target": { "css": ".fc-daygrid-day .fc-daygrid-day-number, .fc-daygrid-day [class*='_pill_'], .fc-daygrid-day .fc-daygrid-more-link" }, "boundary": ".fc-daygrid-day", "ids": ["X9"], "label": "month cells cut no day number, event pill or more link" }
       ]
     },
     {
@@ -143,7 +144,8 @@
         { "expect": "contrast", "target": { "css": "[class*='colNumToday']" }, "ids": ["CA8"], "label": "the today disc is readable" },
         { "expect": "hidden", "target": { "css": ".fc-event [title='Due soon']" }, "ids": ["CA11"], "label": "meetings carry no countdown chip (the seeded week has no deadlines)" },
         { "expect": "hidden", "target": { "role": "button", "name": "/^Save week as template/" }, "ids": ["CA12"], "label": "Save week as template no longer floats over the grid" },
-        { "expect": "contrast", "target": { "css": ".fc-timegrid-event [class*='pillTitle']" }, "label": "event titles in the week grid are readable" }
+        { "expect": "contrast", "target": { "css": ".fc-timegrid-event [class*='pillTitle']" }, "label": "event titles in the week grid are readable" },
+        { "expect": "notClipped", "target": { "css": ".fc-timegrid-event [class*='_pill_']" }, "boundary": ".fc-timegrid-event", "ids": ["X9"], "label": "no week pill cuts its title or time row" }
       ]
     },
     {
@@ -153,6 +155,11 @@
       "steps": [
         { "press": "3" },
         { "expect": "visible", "target": { "css": ".fc-timeGridDay-view" }, "label": "3 switches to day view" },
+        { "press": "g" },
+        { "type": "{{WED}}", "into": { "role": "textbox", "name": "Date", "within": { "role": "dialog", "name": "Jump to date" } } },
+        { "press": "Enter" },
+        { "expect": "visible", "target": { "role": "button", "name": "/^Team Standup,/", "within": { "css": ".fc-timegrid-col[data-date='{{WED}}']" } }, "label": "the seeded Wednesday shows its standup in day view" },
+        { "expect": "notClipped", "target": { "css": ".fc-timegrid-event [class*='_pill_']" }, "boundary": ".fc-timegrid-event", "ids": ["X9"], "label": "no day view pill cuts its title or time row" },
         { "press": "g" },
         { "type": "{{SUN}}", "into": { "role": "textbox", "name": "Date", "within": { "role": "dialog", "name": "Jump to date" } } },
         { "press": "Enter" },
@@ -286,6 +293,7 @@
         { "expect": "js", "expr": "(() => { const d = [...document.querySelectorAll('[role=dialog]')].find((e) => /^(New|Edit) event$/.test(e.getAttribute('aria-label') || '')); const f = d && d.querySelector('[class*=_footer_]'); return !!f && !f.closest('[class*=_body_]') && f.getBoundingClientRect().bottom <= innerHeight + 1; })()", "ids": ["MO1"], "label": "the footer sits outside the scrolling body and on screen" },
         { "expect": "inViewport", "target": { "role": "button", "name": "/^Create event/" }, "ids": ["MO1"], "label": "Create event is on screen without scrolling" },
         { "expect": "js", "expr": "(() => { const i = [...document.querySelectorAll('input')].find((e) => e.getAttribute('aria-label') === 'Start time'); return !!i && i.offsetWidth >= 110; })()", "ids": ["MO2"], "label": "the start time input is wide enough for AM/PM" },
+        { "expect": "notClipped", "target": { "css": "input[type='date'], input[type='time']", "within": { "role": "dialog", "name": "New event" } }, "ids": ["X9", "MO2"], "label": "the date and time fields show their whole value" },
         { "type": "Verify draft", "into": { "role": "textbox", "name": "Event title", "within": { "role": "dialog", "name": "New event" } } },
         { "expect": "contrast", "target": { "role": "button", "name": "/^Create event/" }, "label": "the Create event label is readable" },
         { "screenshot": "sheet" },
@@ -314,6 +322,7 @@
         { "expect": "inViewport", "target": { "role": "button", "name": "/^Save changes/" }, "ids": ["MO1"], "label": "Save changes is on screen without scrolling" },
         { "expect": "notCovered", "target": { "role": "button", "name": "/^Save changes/" }, "ids": ["MO1"], "label": "nothing covers Save changes" },
         { "expect": "js", "expr": "(() => { const i = [...document.querySelectorAll('input')].find((e) => e.getAttribute('aria-label') === 'Start time'); return !!i && i.offsetWidth >= 110; })()", "ids": ["MO2"], "label": "the start time input is wide enough for AM/PM" },
+        { "expect": "notClipped", "target": { "css": "input[type='date'], input[type='time']", "within": { "role": "dialog", "name": "Edit event" } }, "ids": ["X9", "MO2"], "label": "the date and time fields show their whole value" },
         { "expect": "contrast", "target": { "role": "button", "name": "/^Save changes/" }, "label": "the Save changes label is readable" },
         { "screenshot": "sheet" },
         { "press": "Escape" },
@@ -469,6 +478,10 @@
         { "expect": "contrast", "target": { "role": "button", "name": "/^New event/", "within": { "css": "[class*='_pageActions_']" } }, "ids": ["HO5"], "label": "the New event label is readable" },
         { "expect": "style", "target": { "css": "[class*='_statLabel_']" }, "all": true, "prop": "text-transform", "equals": "none", "ids": ["HO6"], "label": "stat tile labels are sentence case" },
         { "expect": "inViewport", "target": { "role": "button", "name": "/^New event/", "within": { "css": "[class*='_pageActions_']" } }, "label": "the header actions are on screen" },
+        { "expect": "notClipped", "target": { "css": "button[aria-label$='. Open event'] > [class*='_when_'] > *, button[aria-label$='. Open event'] > [class*='_badges_'] > *" }, "ids": ["X9"], "label": "Up next rows cut no day, time or badge" },
+        { "expect": "notClipped", "target": { "css": "button[aria-label$='. Open event'] > [class*='_title_']" }, "allowEllipsis": true, "ids": ["X9"], "label": "Up next titles show whole or end in an ellipsis" },
+        { "expect": "notClipped", "target": { "css": "li:has([class*='_ringText_']) [class*='_ringText_'], li:has([class*='_ringText_']) [class*='_meta_'], li:has([class*='_ringText_']) [class*='_grade_']" }, "ids": ["X9"], "label": "the Grades card cuts no ring figure, course line or percentage" },
+        { "expect": "notClipped", "target": { "css": "li:has([class*='_ringText_']) [class*='_name_']" }, "allowEllipsis": true, "ids": ["X9"], "label": "Grades course names show whole or end in an ellipsis" },
         { "expect": "notCovered", "target": { "role": "button", "name": "Capture" }, "label": "Capture is not covered" }
       ]
     },
@@ -493,7 +506,9 @@
         { "expect": "js", "expr": "(() => { const cols = [...document.querySelectorAll('section[aria-labelledby^=tasks-group-]')]; if (!cols.length) return false; if (cols.some((c) => c.getBoundingClientRect().width < 239.5)) return false; const nt = document.querySelector('section[aria-labelledby=tasks-group-no-timeline]'); if (nt && nt.querySelector('input[type=checkbox]') && cols[0] !== nt) return false; const top = document.scrollingElement; let sc = cols[0].parentElement; while (sc && sc !== top && sc !== document.body && getComputedStyle(sc).overflowX === 'visible') sc = sc.parentElement; const last = cols[cols.length - 1].getBoundingClientRect(); if (!sc || sc === top || sc === document.body) return last.right <= innerWidth + 1; const box = sc.getBoundingClientRect(); if (box.left < -1 || box.right > innerWidth + 1) return false; for (let a = sc.parentElement; a && a !== top; a = a.parentElement) { if (getComputedStyle(a).overflowX === 'visible') continue; const r = a.getBoundingClientRect(); if (box.left < r.left - 1 || box.right > r.right + 1) return false; } if (sc.scrollWidth <= sc.clientWidth + 1) return last.right <= box.right + 1; const cs = getComputedStyle(sc); if (!/^(auto|scroll)$/.test(cs.overflowX)) return false; const faded = [sc, sc.parentElement].some((e) => { const m = getComputedStyle(e); if ((m.maskImage || m.webkitMaskImage || 'none') !== 'none') return true; return ['::before', '::after'].some((p) => /gradient/.test(getComputedStyle(e, p).backgroundImage)); }); if (faded) return true; if (cs.scrollbarWidth === 'none') return false; if (cs.scrollbarWidth !== 'auto') return true; const hides = (rules) => [...rules].some((r) => { if (r.cssRules && !(r instanceof CSSStyleRule)) return (!r.media || matchMedia(r.media.mediaText).matches) && hides(r.cssRules); if (!(r instanceof CSSStyleRule) || !/::-webkit-scrollbar(?![-\\w])/.test(r.selectorText)) return false; const hidden = r.style.display === 'none' || /^0(px)?$/.test(r.style.width) || /^0(px)?$/.test(r.style.height); return hidden && r.selectorText.split(',').some((sel) => { if (!sel.includes('::-webkit-scrollbar')) return false; const pre = sel.split('::-webkit-scrollbar')[0]; const base = (/^\\s*$|[\\s>+~]$/.test(pre) ? pre + '*' : pre).trim(); try { return sc.matches(base); } catch { return false; } }); }); return ![...document.styleSheets].some((sh) => { try { return hides(sh.cssRules); } catch { return false; } }); })()", "ids": ["TA2"],"label":"columns keep a 240px floor, No timeline comes first when it has tasks, and overflow scrolls with a visible bar or a fade, never clipped" },
         { "expect": "contrast", "target": { "text": "/^\\d+ tasks?$|^\\d+ of \\d+$/" }, "min": 4.5, "ids": ["TA3"], "label": "the toolbar count meets 4.5:1" },
         { "expect": "contrast", "target": { "text": "/^\\d+ open$/" }, "min": 4.5, "only": ["1280x820", "1600x900"], "ids": ["TA3"], "label": "the panel counts meet 4.5:1" },
-        { "expect": "contrast", "target": { "role": "button", "name": "/^Plan week/" }, "label": "Plan week is readable" }
+        { "expect": "contrast", "target": { "role": "button", "name": "/^Plan week/" }, "label": "Plan week is readable" },
+        { "expect": "notClipped", "target": { "css": "section[aria-labelledby^='tasks-group-'] [class*='_cardMeta_'] > *" }, "ids": ["X9"], "label": "task cards cut no priority, due date, timeline or estimate" },
+        { "expect": "notClipped", "target": { "css": "section[aria-labelledby^='tasks-group-'] [class*='_cardText_'] > *" }, "allowEllipsis": true, "ids": ["X9"], "label": "task titles and event names show whole or end in an ellipsis" }
       ]
     },
     {
@@ -853,6 +868,7 @@
         { "expect": "visible", "target": { "css": "[aria-label='Radius'] [data-token]" }, "label": "each radius token draws a box" },
         { "expect": "visible", "target": { "css": "[aria-label='Elevation'] [data-token]" }, "label": "each shadow draws on a card, and the scrim draws" },
         { "expect": "visible", "target": { "css": "[aria-label='Spacing'] [data-token]" }, "label": "each spacing step draws a bar" },
+        { "expect": "visible", "target": { "css": "[aria-label='Control and row heights'] [data-token]" }, "min": 4, "label": "the control and row heights section draws --control-h-sm, md, lg and --row-h" },
         { "expect": "visible", "target": { "css": "[aria-label='Motion'] [data-token]" }, "label": "the motion table lists the durations and easings" }
       ]
     },

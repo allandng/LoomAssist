@@ -8,6 +8,7 @@ The task board at /tasks: board and list layouts grouped by timeline, due date, 
 - A task template creates a plain task and no calendar event (`TA1`).
 - Board columns share the width down to a 240px floor. When they overflow, the board scrolls sideways with a visible scrollbar or a fade, never clipped. No timeline comes first when it has tasks (`TA2`).
 - Toolbar and panel counts meet 4.5:1 in every theme (`TA3`).
+- Task cards cut no priority, due date, timeline or estimate. Titles and event names may end in an ellipsis (`X9`).
 
 ## How to get to it (user POV)
 

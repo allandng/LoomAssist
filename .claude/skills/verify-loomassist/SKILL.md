@@ -93,7 +93,7 @@ node .claude/skills/verify-loomassist/scripts/verify.mjs lint
 node --test ".claude/skills/verify-loomassist/test/*.test.mjs"
 ```
 
-`lint` checks every plan (keys, variables, locators, labels, ids) and the feature map without launching anything, and ends with `LINT: PASS  63 cases, 155 case runs across variants, 73 punch-list ids checked`. The tests prove the driver against a static fixture page in their own Chrome profile on a free port, including assertions that must fail.
+`lint` checks every plan (keys, variables, locators, labels, ids) and the feature map without launching anything, and ends with `LINT: PASS  71 cases, 175 case runs across variants, 75 punch-list ids checked`. The tests prove the driver against a static fixture page in their own Chrome profile on a free port, including assertions that must fail.
 
 ## Writing plans
 
