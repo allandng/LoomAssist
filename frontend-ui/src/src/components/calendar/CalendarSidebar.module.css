@@ -8,7 +8,6 @@
   overflow: hidden;
   background: var(--bg-panel);
   border-right: 1px solid var(--border);
-  transition: width var(--motion-base) var(--ease-standard);
 }
 
 .collapsed {

@@ -9,7 +9,6 @@
   background: var(--bg-panel);
   border-right: 1px solid var(--border);
   overflow: hidden;
-  transition: width var(--motion-base) var(--ease-standard);
 }
 .panelCollapsed { width: var(--rail-w); }
 

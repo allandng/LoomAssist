@@ -9,7 +9,6 @@
   padding: var(--space-4) var(--space-3);
   gap: var(--space-4);
   overflow: hidden;
-  transition: width var(--motion-base) var(--ease-standard);
 }
 
 .collapsed {
