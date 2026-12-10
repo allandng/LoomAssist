@@ -212,6 +212,13 @@ def font_family(text: str) -> list[str]:
     return [p.strip("'\"") for p in split_top(text)]
 
 
+def em_length(text: str) -> dict:
+    m = re.fullmatch(r"(\d*\.?\d+)em", text)
+    if not m:
+        raise ValueError(f"not an em length: {text!r}")
+    return {"value": num(m.group(1)), "unit": "em"}
+
+
 def number(text: str) -> int | float:
     if not re.fullmatch(r"-?\d*\.?\d+", text):
         raise ValueError(f"not a number: {text!r}")
@@ -222,6 +229,7 @@ def number(text: str) -> int | float:
 GROUPS: list[tuple[str, str, str, Callable[[str], object]]] = [
     (r"--text-(2xs|xs|sm|base|md|lg|xl|2xl|3xl|display)", "font-size", "dimension", length),
     (r"--leading-.+", "line-height", "number", number),
+    (r"--measure-.+", "measure", "dimension", em_length),
     (r"--font-.+", "font-family", "fontFamily", font_family),
     (r"--space-.+", "space", "dimension", length),
     (r"--radius-.+", "radius", "dimension", length),

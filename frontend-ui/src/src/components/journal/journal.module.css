@@ -126,7 +126,7 @@
   font-family: var(--font-reading);
   font-size: var(--text-lg);
   line-height: var(--leading-reading);
-  max-width: 27em;
+  max-width: var(--measure-reading);
 }
 .entryText {
   margin: 0;
