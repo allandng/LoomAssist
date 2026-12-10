@@ -206,9 +206,12 @@
   margin-top: 0;
 }
 
+/* FullCalendar sets line-height: 1 and overflow: hidden here. Reddit Sans
+   draws taller than 1em, so a 1em line clipped the glyph tops. */
 :global(.fc .fc-daygrid-more-link) {
   font-size: var(--text-xs);
   font-weight: 500;
+  line-height: var(--leading-snug);
   color: var(--text-muted);
   margin: 0 var(--space-2);
   padding: 0 var(--space-2);
