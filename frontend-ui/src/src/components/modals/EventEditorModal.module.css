@@ -225,10 +225,11 @@
 .dow:hover { border-color: var(--border-control); color: var(--text-main); }
 .dow:focus-visible { outline: var(--focus-ring); outline-offset: 1px; }
 
-.dowOn {
-  background: var(--accent-soft);
-  border-color: var(--accent);
-  color: var(--accent-text);
+.dowOn,
+.dowOn:hover {
+  background: var(--text-main);
+  border-color: var(--text-main);
+  color: var(--bg-panel);
 }
 
 /* ── Skipped-date chips ─────────────────────────────────────────────────── */
