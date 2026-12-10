@@ -6,6 +6,7 @@ import { Button, Field, Input, Switch, Icons, confirm as confirmDialog } from '.
 import { useNotifications } from '../../store/notifications';
 import { listCalendars, updateCalendar, createCalendar, deleteCalendar } from '../../api';
 import { DEFAULT_TIMELINE_COLOR, TIMELINE_PALETTE, inkOn } from '../../lib/colors';
+import { PALETTE_NAMES } from '../courses/courseUtils';
 import type { Calendar } from '../../types';
 import styles from './TimelineEditorModal.module.css';
 
@@ -13,11 +14,6 @@ interface TimelineEditorModalProps {
   timelineId?: number;     // undefined = creating a new timeline
   onSaved: () => void;
 }
-
-const SWATCH_NAMES: Record<string, string> = {
-  '#6366F1': 'Indigo', '#10B981': 'Green', '#F59E0B': 'Amber', '#EC4899': 'Pink',
-  '#06B6D4': 'Cyan', '#8B5CF6': 'Violet', '#EF4444': 'Red',
-};
 
 export function TimelineEditorModal({ timelineId, onSaved }: TimelineEditorModalProps) {
   const { close } = useModal();
@@ -151,7 +147,7 @@ export function TimelineEditorModal({ timelineId, onSaved }: TimelineEditorModal
 
         <Field label="Color">
           <div className={styles.swatches} role="radiogroup" aria-label="Timeline color">
-            {TIMELINE_PALETTE.map(p => {
+            {TIMELINE_PALETTE.map((p, i) => {
               const on = p.toUpperCase() === color.toUpperCase();
               return (
                 <button
@@ -159,7 +155,7 @@ export function TimelineEditorModal({ timelineId, onSaved }: TimelineEditorModal
                   type="button"
                   role="radio"
                   aria-checked={on}
-                  aria-label={SWATCH_NAMES[p.toUpperCase()] ?? p}
+                  aria-label={PALETTE_NAMES[i] ?? p}
                   className={[styles.swatch, on ? styles.swatchOn : ''].join(' ')}
                   style={{ '--swatch': p } as React.CSSProperties}
                   onClick={() => setColor(p)}

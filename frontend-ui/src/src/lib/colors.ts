@@ -9,7 +9,11 @@
 
 export const DEFAULT_TIMELINE_COLOR = '#6366F1';
 
-/** Timeline swatch palette — must match the `--tl-*` tokens in tokens.css. */
+/**
+ * Timeline swatch palette. A timeline's color is user data stored as hex per row,
+ * so these stay literals; `PALETTE_NAMES` in components/courses/courseUtils.ts
+ * names them in this order.
+ */
 export const TIMELINE_PALETTE = [
   '#6366F1', // school
   '#10B981', // work
