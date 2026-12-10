@@ -4,11 +4,6 @@
  *
  *   node frontend-ui/scripts/check-design.mjs      (npm run check:design in frontend-ui/src)
  *
- * The checks: the drift scan (drift_scan.py), the --check of the four design
- * record generators in frontend-ui/docs/design, the size-tokens codemod
- * --check, and the contrast gate. Each runs even when an earlier one fails,
- * and a summary names the ones that failed.
- *
  * The Python steps need Python 3.11 or later: $PYTHON when it is set, else
  * the first of python3, python and py -3 that is new enough. Exit 2 when none is.
  */

@@ -116,8 +116,8 @@
 .timeRange { display: flex; align-items: center; gap: var(--space-2); flex: 0 0 auto; }
 .timeInput { --time-field-w: 120px; flex: 0 0 auto; width: var(--time-field-w); }
 
-/* In dyslexic mode a time and its clock button draw 145px wide, so the AM or PM
-   segment was cut. The field grows by one space step in that mode only. */
+/* In dyslexic mode a time and its clock button draw 145px wide, which cuts the
+   AM or PM segment. */
 :global(body.font-dyslexic) .timeInput { width: calc(var(--time-field-w) + var(--space-7)); }
 
 .perDay { display: flex; flex-direction: column; gap: var(--space-2); }
@@ -144,10 +144,6 @@
   align-items: start;
 }
 
-/* Ends and Skip a date. The skip column also holds the add button, so equal
-   halves leave its date field 8px short of the 149px a date needs at 14px and
-   the button wraps. Content-sized columns share the rest of the row instead,
-   and a zero minimum keeps them inside the sheet whatever they hold. */
 .grid2:has(.inline) {
   grid-template-columns: minmax(0, auto) minmax(0, auto);
 }

@@ -14,7 +14,6 @@ function renderPage() {
   return render(<MemoryRouter initialEntries={['/settings/account']}><AccountSettingsPage /></MemoryRouter>);
 }
 
-/** The local profile card is a region named by its title: the saved name, or NO_NAME. */
 function profileCard(name: string) {
   return screen.getByRole('region', { name });
 }

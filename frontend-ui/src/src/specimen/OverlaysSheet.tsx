@@ -28,11 +28,7 @@ export function OverlaysSheet({ open }: { open: OpenSurface | null }) {
   const [anchor, setAnchor] = useState<HTMLButtonElement | null>(null);
   const [filtersOpen, setFiltersOpen] = useState(open === 'popover');
 
-  // Menu keeps its open state inside, so open it the way a user does, once;
-  // the ref keeps StrictMode's second run from closing it again. Menu closes
-  // on any resize, and headless Chrome resizes the viewport just before it
-  // takes a screenshot, after timers stop. So while the menu is open, a
-  // capture listener holds the resize back from Menu's own listener.
+  // Headless Chrome resizes the viewport just before a screenshot, and Menu closes on resize.
   const autoOpened = useRef(false);
   useLayoutEffect(() => {
     if (open !== 'menu') return;

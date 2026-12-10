@@ -144,7 +144,6 @@
 }
 @keyframes spin { to { transform: rotate(360deg); } }
 
-/* A slow breath of opacity, not a travelling highlight. */
 .skeleton {
   display: inline-block;
   border-radius: var(--radius-sm);

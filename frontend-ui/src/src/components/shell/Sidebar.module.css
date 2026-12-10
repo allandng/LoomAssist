@@ -144,7 +144,6 @@
 .item:focus-visible .itemKbd { opacity: 1; }
 .collapsed .item { width: var(--control-h-lg); height: var(--control-h-md); padding: 0; justify-content: center; }
 
-/* The current page is a neutral pill: fill and ink, no hue. */
 .itemActive,
 .itemActive:hover {
   background: var(--bg-active);
@@ -179,7 +178,6 @@
   display: grid;
   place-items: center;
   border-radius: var(--radius-full);
-  /* The neutral Badge tint, made opaque so the icon under it does not show through. */
   background: color-mix(in srgb, var(--text-muted) 12%, var(--bg-app));
   color: var(--text-muted);
   font-size: var(--text-2xs);

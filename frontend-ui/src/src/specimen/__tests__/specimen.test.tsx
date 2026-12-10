@@ -12,7 +12,6 @@ vi.mock('../../styles/tokens.css?raw', async () => {
 });
 const tokensCss = readSource('../../styles/tokens.css', import.meta.url);
 
-/** Names of kit components that drew at least once. */
 const rendered = vi.hoisted(() => new Set<string>());
 
 vi.mock('../../components/ui', async importOriginal => {
@@ -30,7 +29,6 @@ vi.mock('../../components/ui', async importOriginal => {
   }));
 });
 
-/** Exports with nothing to draw, and why. */
 const NOT_VISUAL: Record<string, string> = {
   confirm: 'an imperative call; the overlays sheet calls it and DialogHost draws it',
   prompt: 'an imperative call; the overlays sheet calls it and DialogHost draws it',
@@ -98,7 +96,6 @@ describe('specimen sheets', () => {
     expect(role('reading')).toHaveTextContent('var(--font-reading, var(--font-sans))');
     expect(steps('reading')).toEqual(['--text-base', bySize[bySize.indexOf('--text-base') + 1]]);
     expect(role('reading')).toHaveTextContent(/Łukasz.*Zoë.*Río.*Győr/);
-    // The product sets the display face at 400; no inline weight may override it here.
     expect([...role('display').querySelectorAll<HTMLElement>('[style]')].map(e => e.style.fontWeight).filter(Boolean)).toEqual([]);
   });
 

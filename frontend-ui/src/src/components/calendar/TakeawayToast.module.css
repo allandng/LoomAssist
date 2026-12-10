@@ -27,7 +27,6 @@
   font-weight: 600;
   color: var(--text-main);
   margin-bottom: var(--space-1);
-  /* "<event title> just ended" wraps rather than losing the title. */
   overflow-wrap: anywhere;
 }
 

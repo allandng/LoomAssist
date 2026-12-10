@@ -39,8 +39,6 @@
   white-space: nowrap;
 }
 
-/* At 1280px the text column is 165px and "MATH 401 · 6 graded · 3 remaining"
-   needs 185px, so the meta line wraps rather than cutting the count. */
 .meta {
   font-size: var(--text-xs);
   line-height: var(--leading-snug);

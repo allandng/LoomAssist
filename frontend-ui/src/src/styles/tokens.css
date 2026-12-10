@@ -9,7 +9,7 @@
 :root {
   color-scheme: dark;
 
-  /* ── Surfaces (dark: warm near-black) ────────────────────────────────── */
+  /* ── Surfaces ────────────────────────────────────────────────────────── */
   --bg-app:      #121110;   /* the desk: app sidebar and window chrome */
   --bg-main:     #181715;   /* the page: main content canvas */
   --bg-panel:    #1D1C19;   /* context panels, cards, table headers */
@@ -34,12 +34,12 @@
   --text-dim:       #A8A296;
   --text-on-accent: #10201A;
 
-  /* ── Accent (sage on dark, bottle green on paper) ────────────────────── */
+  /* ── Accent ──────────────────────────────────────────────────────────── */
   --accent:        #8DB59B;
   --accent-strong: #7AA389;
   --accent-hover:  #A2C6AF;
   --accent-text:   #A3CBB1;                                   /* accent used as ink on dark */
-  --switch-on:     #3F8A6C;                                   /* switch track when on; the white knob reads on it */
+  --switch-on:     #3F8A6C;                                   /* switch track when on */
 
   /* ── Semantic ────────────────────────────────────────────────────────── */
   --success:  #A6D06A;
@@ -94,7 +94,7 @@
   --radius-xl: 12px;
   --radius-full: 999px;
 
-  /* ── Motion (calm: fades and short slides, no overshoot) ─────────────── */
+  /* ── Motion ──────────────────────────────────────────────────────────── */
   --motion-fast:  160ms;
   --motion-base:  200ms;
   --motion-modal: 280ms;
@@ -102,14 +102,14 @@
   --ease-standard: cubic-bezier(.3, 0, .2, 1);
   --ease-decel:    cubic-bezier(.1, .6, .2, 1);
   --ease-accel:    cubic-bezier(.4, 0, 1, 1);
-  --ease-spring:   cubic-bezier(.2, .8, .2, 1);   /* settles without overshoot in this direction */
+  --ease-spring:   cubic-bezier(.2, .8, .2, 1);
   --ease-in-out:   cubic-bezier(.42, 0, .58, 1);
 
   --motion-spin:    800ms;
   --motion-pulse:   1200ms;
   --motion-shimmer: 1400ms;
 
-  /* ── Elevation (flat; shadow only under floating layers) ─────────────── */
+  /* ── Elevation ───────────────────────────────────────────────────────── */
   --shadow-sm:      0 1px 1px rgba(0, 0, 0, 0.28);
   --shadow-toast:   0 10px 28px rgba(0, 0, 0, 0.5);
   --shadow-knob:    0 1px 2px rgba(0, 0, 0, 0.35);
@@ -165,7 +165,7 @@ body {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
-   Light theme (paper)
+   Light theme
    ═══════════════════════════════════════════════════════════════════════════ */
 body.light-mode {
   color-scheme: light;

@@ -7,7 +7,7 @@ const fs = process.getBuiltinModule('node:fs');
 const fontsCss = readSource('../fonts.css', import.meta.url).replace(/\/\*[\s\S]*?\*\//g, '');
 const tokensCss = readSource('../tokens.css', import.meta.url);
 const licenses = readSource('../fonts/LICENSES.md', import.meta.url);
-/** A path beside this file. A variable path keeps Vite from rewriting `new URL()` into a served asset URL. */
+/** A variable path keeps Vite from rewriting `new URL()` into a served asset URL. */
 const here = (path: string) => new URL(path, import.meta.url);
 const fontsDir = here('../fonts/');
 
@@ -18,7 +18,6 @@ const faces = [...fontsCss.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => ({
 const declaredFiles = faces.flatMap(f => f.urls);
 const shipped = fs.readdirSync(fontsDir).filter(name => name.endsWith('.woff2'));
 
-/** The first family in a font stack, without quotes. */
 const firstFamily = (stack: string) => stack.split(',')[0].trim().replace(/^['"]|['"]$/g, '');
 
 describe('fonts.css loads every face from styles/fonts', () => {
@@ -45,8 +44,6 @@ describe('fonts.css loads every face from styles/fonts', () => {
     ]);
   });
 
-  // The files report a 1.82em glyph box. One-line boxes at the leading tokens
-  // (1.2 to 1.5) cut it, so every face declares the 1.30em box of the sans.
   it('gives every OpenDyslexic face a 1.30em glyph box', () => {
     const blocks = [...fontsCss.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => m[1]).filter(b => b.includes('OpenDyslexic'));
     expect(blocks).toHaveLength(4);

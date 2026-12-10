@@ -1,17 +1,8 @@
-/**
- * The WCAG pairs tokens.css must meet in every theme. tokens.test.ts runs them
- * under Vitest and frontend-ui/scripts/check-contrast.mjs runs them as a
- * standalone gate, so the two cannot check different pairs.
- *
- * The `.ts` import extension lets Node load this file directly.
- */
+/** The `.ts` import extension lets Node load this file directly. */
 import { bodyTokens, contrast, strokeColor, type Theme } from './themeCascade.ts';
 
-/** Every opaque surface that carries text. */
 export const SURFACES = ['--bg-app', '--bg-main', '--bg-panel', '--bg-elevated', '--bg-subtle', '--bg-inset'] as const;
-/** Translucent states drawn over a surface: a hovered row, the current-item pill. */
 export const OVERLAYS = ['--bg-hover', '--bg-active'] as const;
-/** Every token the kit sets as text, each with the soft tints it sits on. */
 const TEXT: Record<string, string[]> = {
   '--text-main': [],
   '--text-muted': [],
@@ -22,10 +13,8 @@ const TEXT: Record<string, string[]> = {
   '--error': ['--error-soft'],
   '--info': ['--info-soft'],
 };
-/** Fills that carry --text-on-accent: the accent states, and the danger and warning buttons. */
 const ACCENT_FILLS = ['--accent', '--accent-hover', '--accent-strong', '--error', '--warning'];
 
-/** `base` is the opaque surface under a translucent `bg`; it defaults to --bg-main. */
 export type Pair = { fg: string; bg: string; min: number; base?: string; read?: (v: string) => string };
 
 const inks = Object.keys(TEXT);

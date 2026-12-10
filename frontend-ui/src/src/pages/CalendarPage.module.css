@@ -148,7 +148,6 @@
   background: color-mix(in srgb, var(--text-main) 3%, transparent);
 }
 
-/* ── Column headers: weekday + day number; today in an accent disc ── */
 :global(.fc .fc-col-header-cell) {
   background: var(--bg-main);
   border-color: var(--border);
@@ -303,7 +302,6 @@
   z-index: var(--z-popover);
 }
 
-/* The "+N more" popover is titled with its date, in the display serif. */
 :global(.fc .fc-popover-header) {
   background: var(--bg-panel);
   color: var(--text-main);
@@ -367,8 +365,6 @@
   z-index: 1;
 }
 
-/* Selection is an ink ring at the focus ring's width. The focus ring
-   replaces it while the event shows keyboard focus. */
 :global(.loom-event-selected:not(.loom-event-kbfocus):not(:focus-visible)) {
   outline: var(--focus-ring);
   outline-color: var(--text-main);
@@ -390,7 +386,7 @@
 
 /* ── The pill ──
    Tinted block: 18% timeline hue over the elevated surface, a 3px left bar in
-   the timeline color, title in --text-main, time in the sans with tabular figures. `--tl` is set inline
+   the timeline color, title in --text-main. `--tl` is set inline
    per event (the only dynamic value). Row layout in month / list / short
    events; two lines (title over time + chips) in taller time-grid events. */
 .pill {
@@ -430,8 +426,6 @@
   display: none;
 }
 
-/* In a one-line pill the title takes the width it needs and the chips get
-   what is left (`.pillChips` grows from zero). */
 .pillTitle {
   grid-area: title;
   flex: 0 1 auto;
@@ -444,9 +438,6 @@
   line-height: var(--leading-snug);
 }
 
-/* Chips show whole or not at all. The box is one line tall and the chips
-   are inline blocks after a zero-width first box, so a chip that does not
-   fit, even the first one, breaks onto the hidden second line. */
 .pillChips {
   grid-area: chips;
   display: block;
@@ -495,13 +486,6 @@
   display: none;
 }
 
-/* Taller time-grid events: title on top, time + chips beneath. A one-hour
-   event is 47px tall (two 24px slots less FC's 1px gap). Two title lines and
-   the time row fit it only at tight leading with no row gap:
-   2 + 2 × (13 × 1.2) + 11 × 1.2 = 46.4px. A week column leaves the time row
-   about 88px, so "12:30pm" and a travel chip sit 2px apart.
-   The pill is a size container so the title takes as many lines as its
-   height holds above the time row (the container queries below). */
 :global(.fc-timegrid-event:not(.fc-timegrid-event-short)) .pill {
   container-type: size;
   display: grid;

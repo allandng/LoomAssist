@@ -4,10 +4,6 @@ import { modKey } from '../lib/platform';
 import s from './Specimen.module.css';
 import { BODY_STEP, STEP_UP, TEXT_STEPS, tokenNames, tokenValue, v } from './tokens';
 
-/**
- * The weight and leading the kit pairs most often with each step, counted
- * over every CSS module. A step not listed here is set like body text.
- */
 const STEP_SET: Record<string, { weight: number; leading: string }> = {
   '--text-2xs': { weight: 600, leading: '--leading-body' },
   '--text-md': { weight: 600, leading: '--leading-body' },
@@ -19,30 +15,22 @@ const STEP_SET: Record<string, { weight: number; leading: string }> = {
 };
 const BODY_SET = { weight: 400, leading: '--leading-body' };
 
-/** Every font-weight value the CSS modules use. */
 const WEIGHTS = [400, 500, 600, 700];
 
-/** Short enough to show whole at the largest step in the scale column. */
 const SAMPLE = 'Thursday, 10:30 AM';
 
 const TIMES = ['9:00 AM', '10:30 AM', '1:05 PM', '12:40 PM'];
 const DATES = ['Dec 1', 'Dec 9', 'Dec 18', 'Jan 20'];
 const COUNTS = ['1', '11', '108', '1,204'];
 
-/** Clock times, a duration, a percentage and a count. */
 const NUMERALS = ['09:00', '13:15', '1h 45m', '62%', '1,204'];
 
-/** About 60 words, with Latin Extended names so a face without those glyphs shows its fallback. */
 const READING =
   'Study group moved to Thursday at 4:30 PM in library room 2.14. Łukasz brings the problem set, Zoë has ' +
   "Tuesday's lab notes, and Río booked the whiteboard. If Río's train from Győr runs late, start without her " +
   "and keep the last twenty minutes for review. Bring last week's quiz so everyone can check their answers " +
   'together before Friday.';
 
-/**
- * Faces a candidate may add as tokens. Each row falls back to today's face,
- * so it renders now and changes when tokens.css defines the role.
- */
 const ROLES = {
   display: { name: 'Display', expression: 'var(--font-display, var(--font-sans))', className: s.roleDisplay },
   numeric: { name: 'Numeric', expression: 'var(--font-numeric, var(--font-mono))', className: s.roleNumeric },

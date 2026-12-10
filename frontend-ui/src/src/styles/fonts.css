@@ -4,8 +4,6 @@
    One @font-face per file, with the unicode-range from the package's own CSS,
    so a Latin Extended file loads only when a page uses one of its glyphs. */
 
-/* Newsreader: display, big figures and reading text. opsz 6-72, wght 200-800.
-   font-optical-sizing stays auto, so the optical size follows the font size. */
 @font-face {
   font-family: 'Newsreader';
   font-style: normal;
@@ -24,8 +22,6 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
-/* Reddit Sans: chrome, and every number at text size. wght 200-900. The
-   italic serves the prep block on the calendar and empty journal rows. */
 @font-face {
   font-family: 'Reddit Sans';
   font-style: normal;
@@ -62,8 +58,6 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
-/* JetBrains Mono: machine strings only (URLs, log lines, pairing codes).
-   wght 100-800, so a rule that asks for 600 or 700 gets a drawn weight. */
 @font-face {
   font-family: 'JetBrains Mono';
   font-style: normal;
@@ -82,13 +76,12 @@
   unicode-range: U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+0304,U+0308,U+0329,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD;
 }
 
-/* OpenDyslexic: every text role while body.font-dyslexic is on. Static woff2
-   from @fontsource/opendyslexic 5.3.1 (OFL-1.1), latin only, 400 and 700 in
-   normal and italic. A rule asking for 500 or 600 gets the nearest face.
-   The files report an ascent of 1.30em and a descent of 0.52em, a 1.82em
-   glyph box that no leading token holds, so one-line boxes cut it at 1.2 to
-   1.5. The overrides give it the 1.30em box Reddit Sans reports. Its Latin ink
-   still fits: 0.89em above the baseline and 0.30em below at 700. */
+/* OpenDyslexic: static woff2 from @fontsource/opendyslexic 5.3.1 (OFL-1.1),
+   latin only, 400 and 700 in normal and italic. The files report an ascent of
+   1.30em and a descent of 0.52em, a 1.82em glyph box that no leading token
+   holds, so one-line boxes cut it at 1.2 to 1.5. The overrides give it the
+   1.30em box Reddit Sans reports. Its Latin ink still fits: 0.89em above the
+   baseline and 0.30em below at 700. */
 @font-face {
   font-family: 'OpenDyslexic';
   font-style: normal;

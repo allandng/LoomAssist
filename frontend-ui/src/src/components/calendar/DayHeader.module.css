@@ -34,7 +34,6 @@
   gap: var(--space-2);
 }
 
-/* Agenda day headings are section titles: the display serif. */
 .agendaLabel {
   font-family: var(--font-display);
   font-size: var(--text-lg);

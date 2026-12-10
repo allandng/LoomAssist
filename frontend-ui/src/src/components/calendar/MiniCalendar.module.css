@@ -43,8 +43,6 @@
   gap: 1px;
 }
 
-/* Rows are a small control tall, not square, so the panel below the month
-   (timelines, filters, templates) fits a 1280 x 820 window. */
 .blank {
   height: var(--control-h-sm);
 }
@@ -59,7 +57,6 @@
   background: transparent;
   border-radius: var(--radius-sm);
   cursor: pointer;
-  /* Lifts the number and its disc above the event dot. */
   padding: 0 0 var(--space-2);
   color: var(--text-muted);
   transition: background var(--motion-fast) var(--ease-standard);
@@ -74,7 +71,6 @@
   outline-offset: -2px;
 }
 
-/* Visible-range band (week / day views): a neutral row, like any current row. */
 .banded {
   background: var(--bg-active);
   border-radius: 0;
@@ -93,9 +89,6 @@
   font-variant-numeric: tabular-nums lining-nums;
 }
 
-/* Disc behind the number. Today is the accent, as in the grid's day
-   headers: a ring, or a fill when today is also the selected day. Any other
-   selected day is an ink disc. */
 .today::before,
 .selected::before {
   content: '';

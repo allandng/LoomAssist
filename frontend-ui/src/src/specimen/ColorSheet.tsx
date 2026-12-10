@@ -5,7 +5,6 @@ import s from './Specimen.module.css';
 import { tokenNames, tokenValue, v } from './tokens';
 
 const INKS = ['--text-main', '--text-muted', '--text-dim', '--accent-text'];
-/** White in every theme; the switch thumb, never a surface for text. */
 const THUMB = '--bg-knob';
 const ACCENT_FILLS = ['--accent', '--accent-hover', '--accent-strong'];
 const ACCENT_TINTS = ['--accent-soft', '--accent-softer'];
@@ -15,7 +14,6 @@ const SEMANTIC = [
   { token: '--error', text: 'Sync failed' },
   { token: '--info', text: '3 new events' },
 ];
-/** What a planner names a timeline in each hue. */
 const HUE_LABELS = ['Physics 201', 'CS107', 'Linear algebra', 'Gym', 'Family dinner', 'Errands', 'Exam week'];
 const RING_SURFACES = ['--bg-main', '--bg-panel', '--bg-elevated'];
 
@@ -29,7 +27,6 @@ function Caption({ token }: { token: string }) {
   );
 }
 
-/** A surface drawn over `--bg-main`, so a translucent fill composites the way it does in the app. */
 function Surface({ token }: { token: string }) {
   return (
     <div className={s.swatch} data-surface={token}>

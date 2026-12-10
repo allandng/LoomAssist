@@ -6,7 +6,6 @@
  *   node frontend-ui/scripts/css-codemod.mjs <name> --check   exit 1 when a file still holds a match
  *   node frontend-ui/scripts/css-codemod.mjs --list           print the codemods
  *
- * A codemod is a list of regex replacements and the file extensions it reads.
  * Running one twice changes nothing the second time. Exit 2 on a usage error.
  */
 import { readdirSync, readFileSync, writeFileSync } from 'node:fs';

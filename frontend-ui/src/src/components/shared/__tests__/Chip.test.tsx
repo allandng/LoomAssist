@@ -7,14 +7,12 @@ import { THEMES, bodyTokens, contrast, readSource, withTokens } from '../../../s
 const css = readSource('../../../styles/tokens.css', import.meta.url);
 const SURFACES = ['--bg-app', '--bg-main', '--bg-panel', '--bg-elevated', '--bg-subtle', '--bg-inset'];
 
-/** The color and background a Chip writes inline for `hue`, as the browser gets them. */
 function chipStyle(hue: string): { color: string; background: string } {
   const { container } = render(<Chip color={hue}>Label</Chip>);
   const style = (container.firstChild as HTMLElement).style;
   return { color: style.getPropertyValue('color'), background: style.getPropertyValue('background') };
 }
 
-/** Lowest ratio of the chip's text on its tint over every surface in every theme. */
 function lowestRatio(hue: string): { ratio: number; where: string } {
   const { color, background } = chipStyle(hue);
   let lowest = { ratio: Infinity, where: '' };

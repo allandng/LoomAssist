@@ -9,10 +9,8 @@ interface ChipProps {
 }
 
 /**
- * Percent of the hue in a colored chip's text; the rest is --text-main. The
- * hue alone fails 4.5:1 on its own tint in light mode. At 30 the text keeps
- * 4.5:1 on the 13 percent tint over every surface, in every theme, for any
- * picked color, not only the presets (Chip.test.tsx).
+ * Percent of the hue in a chip's text, the rest --text-main. 30 keeps WCAG
+ * 4.5:1 on the 13 percent tint over every surface and theme (Chip.test.tsx).
  */
 const TEXT_HUE = 30;
 

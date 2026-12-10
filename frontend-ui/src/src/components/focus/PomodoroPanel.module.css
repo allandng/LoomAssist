@@ -36,8 +36,6 @@
   color: var(--text-muted);
 }
 
-/* The display step is reserved for this figure. Tabular digits keep every
-   value from 00:00 to 59:59 at one width, so the countdown never jitters. */
 .time {
   font-family: var(--font-display);
   font-size: var(--text-display);
@@ -135,8 +133,6 @@
   border-radius: var(--radius-md);
 }
 
-/* Tight gaps and a three-digit value width give the label 87px in the 272px
-   panel with a scrollbar: "Focus length" keeps one line at 13px. */
 .settingRow {
   display: flex;
   align-items: center;

@@ -5,12 +5,7 @@
  *
  *   node frontend-ui/scripts/check-contrast.mjs      (npm run check:contrast in frontend-ui/src)
  *
- * Resolves every token on <body> in dark, light and high contrast, the way the
- * browser does (styles/__tests__/themeCascade.ts), composites each translucent
- * overlay or tint over the surface under it, prints one table per theme and
- * exits 1 when any pair is under its minimum. The pairs are the ones
- * tokens.test.ts runs (styles/__tests__/contrastPairs.ts).
- *
+ * Prints one table per theme and exits 1 when any pair is under its minimum.
  * Needs Node 22.18 or later, which loads the .ts modules without a build step.
  */
 import { readFileSync } from 'node:fs';

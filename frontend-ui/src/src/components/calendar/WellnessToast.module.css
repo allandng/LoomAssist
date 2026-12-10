@@ -1,5 +1,5 @@
 /* Shared toast shell for the calendar's contextual warnings
-   (WellnessToast, ProcrastinationToast). The icon carries the tone. */
+   (WellnessToast, ProcrastinationToast). */
 .toast {
   width: var(--panel-w);
   max-width: 100%;

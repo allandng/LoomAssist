@@ -184,7 +184,6 @@
   transition: background var(--motion-fast) var(--ease-standard), border-color var(--motion-fast) var(--ease-standard);
 }
 
-/* Checked, as the kit's Checkbox: an accent fill. */
 .checkBoxDone {
   background: var(--accent);
   border-color: var(--accent);
