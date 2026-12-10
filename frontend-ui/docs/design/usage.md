@@ -13,77 +13,78 @@ Paths are relative to `frontend-ui/src/src/`. Tests are left out everywhere. The
 
 ## 1. Token use
 
-A token's "Files" are the files outside `tokens.css` that read it, through `var()` in CSS or through `var()` or `getPropertyValue()` in TS. "CSS declarations" counts declarations outside `tokens.css` whose value reads it. "Read by tokens" names the tokens in `tokens.css` whose value reads it. The 105 names come from `tokens.json`.
+A token's "Files" are the files outside `tokens.css` that read it, through `var()` in CSS or through `var()` or `getPropertyValue()` in TS. "CSS declarations" counts declarations outside `tokens.css` whose value reads it. "Read by tokens" names the tokens in `tokens.css` whose value reads it. The 106 names come from `tokens.json`.
 
 | Token | Files | CSS declarations | TS references | Read by tokens |
 |---|---|---|---|---|
-| `--bg-app` | 6 | 6 | 0 | - |
-| `--bg-main` | 14 | 22 | 0 | - |
-| `--bg-panel` | 30 | 40 | 1 | - |
-| `--bg-elevated` | 41 | 52 | 0 | - |
-| `--bg-subtle` | 39 | 61 | 1 | - |
+| `--bg-app` | 6 | 7 | 0 | - |
+| `--bg-main` | 15 | 23 | 0 | - |
+| `--bg-panel` | 31 | 41 | 1 | - |
+| `--bg-elevated` | 42 | 54 | 0 | - |
+| `--bg-subtle` | 39 | 64 | 1 | - |
 | `--bg-inset` | 2 | 1 | 1 | - |
-| `--bg-hover` | 33 | 44 | 0 | - |
-| `--bg-active` | 8 | 8 | 0 | - |
+| `--bg-hover` | 34 | 48 | 0 | - |
+| `--bg-active` | 21 | 23 | 0 | - |
 | `--bg-knob` | 1 | 1 | 0 | - |
 | `--ink-on-light` | 2 | 1 | 1 | - |
 | `--ink-on-dark` | 1 | 0 | 1 | - |
 | `--border` | 66 | 165 | 0 | `--shadow-card`, `--shadow-modal`, `--shadow-popover` |
-| `--border-strong` | 32 | 43 | 0 | `--shadow-modal`, `--shadow-popover` |
-| `--border-control` | 6 | 8 | 0 | - |
-| `--text-main` | 76 | 212 | 1 | - |
-| `--text-muted` | 68 | 205 | 1 | - |
-| `--text-dim` | 57 | 129 | 5 | - |
+| `--border-strong` | 34 | 47 | 0 | `--shadow-modal`, `--shadow-popover` |
+| `--border-control` | 8 | 11 | 0 | - |
+| `--text-main` | 77 | 225 | 1 | - |
+| `--text-muted` | 67 | 216 | 1 | - |
+| `--text-dim` | 57 | 120 | 5 | - |
 | `--text-on-accent` | 15 | 16 | 0 | - |
-| `--accent` | 46 | 69 | 8 | `--accent-soft`, `--accent-softer`, `--focus-ring` |
+| `--accent` | 39 | 58 | 8 | `--accent-soft`, `--accent-softer`, `--focus-ring` |
 | `--accent-strong` | 2 | 2 | 0 | - |
 | `--accent-hover` | 3 | 3 | 0 | - |
-| `--accent-text` | 32 | 42 | 0 | - |
+| `--accent-text` | 23 | 27 | 0 | - |
 | `--switch-on` | 1 | 1 | 0 | - |
 | `--success` | 22 | 21 | 6 | `--drag-free`, `--success-soft` |
 | `--warning` | 15 | 17 | 3 | `--warning-soft` |
 | `--error` | 35 | 57 | 5 | `--drag-conflict`, `--error-soft` |
 | `--info` | 10 | 16 | 1 | `--info-soft` |
 | `--overlay-scrim` | 8 | 9 | 0 | - |
-| `--accent-soft` | 24 | 28 | 0 | - |
-| `--accent-softer` | 13 | 14 | 0 | - |
+| `--accent-soft` | 13 | 15 | 0 | - |
+| `--accent-softer` | 3 | 4 | 0 | - |
 | `--success-soft` | 5 | 5 | 0 | - |
 | `--warning-soft` | 4 | 6 | 0 | - |
 | `--error-soft` | 18 | 21 | 0 | - |
 | `--info-soft` | 4 | 5 | 0 | - |
 | `--drag-free` | 1 | 0 | 3 | - |
 | `--drag-conflict` | 1 | 0 | 3 | - |
-| `--font-sans` | 5 | 5 | 2 | `--font-numeric` |
-| `--font-display` | 19 | 25 | 1 | - |
-| `--font-reading` | 4 | 3 | 1 | - |
-| `--font-mono` | 22 | 34 | 1 | - |
-| `--font-numeric` | 23 | 29 | 1 | - |
-| `--text-2xs` | 23 | 42 | 0 | - |
-| `--text-xs` | 60 | 130 | 0 | - |
-| `--text-sm` | 57 | 116 | 0 | - |
-| `--text-base` | 56 | 93 | 0 | - |
-| `--text-md` | 20 | 24 | 0 | - |
-| `--text-lg` | 16 | 20 | 0 | - |
-| `--text-xl` | 7 | 9 | 0 | - |
+| `--font-sans` | 8 | 9 | 2 | `--font-numeric` |
+| `--font-display` | 30 | 42 | 1 | - |
+| `--font-reading` | 6 | 5 | 1 | - |
+| `--font-mono` | 6 | 9 | 1 | - |
+| `--font-numeric` | 40 | 55 | 1 | - |
+| `--text-2xs` | 21 | 38 | 0 | - |
+| `--text-xs` | 62 | 136 | 0 | - |
+| `--text-sm` | 55 | 111 | 0 | - |
+| `--text-base` | 56 | 94 | 0 | - |
+| `--text-md` | 18 | 20 | 0 | - |
+| `--text-lg` | 21 | 26 | 0 | - |
+| `--text-xl` | 9 | 11 | 0 | - |
 | `--text-2xl` | 7 | 7 | 0 | - |
 | `--text-3xl` | 2 | 3 | 0 | - |
 | `--text-display` | 1 | 1 | 0 | - |
-| `--leading-tight` | 20 | 26 | 0 | - |
-| `--leading-snug` | 38 | 52 | 0 | - |
-| `--leading-body` | 22 | 26 | 0 | - |
-| `--leading-reading` | 1 | 1 | 0 | - |
-| `--space-1` | 59 | 163 | 0 | - |
-| `--space-2` | 72 | 271 | 0 | - |
-| `--space-3` | 83 | 395 | 0 | - |
-| `--space-4` | 67 | 228 | 0 | - |
+| `--leading-tight` | 27 | 38 | 0 | - |
+| `--leading-snug` | 40 | 56 | 0 | - |
+| `--leading-body` | 20 | 25 | 0 | - |
+| `--leading-reading` | 4 | 4 | 0 | - |
+| `--measure-reading` | 2 | 2 | 0 | - |
+| `--space-1` | 59 | 168 | 0 | - |
+| `--space-2` | 72 | 274 | 0 | - |
+| `--space-3` | 83 | 399 | 0 | - |
+| `--space-4` | 67 | 230 | 0 | - |
 | `--space-5` | 58 | 157 | 0 | - |
-| `--space-6` | 39 | 103 | 0 | - |
-| `--space-7` | 21 | 40 | 0 | - |
+| `--space-6` | 41 | 107 | 0 | - |
+| `--space-7` | 20 | 38 | 0 | - |
 | `--space-8` | 21 | 33 | 0 | - |
-| `--control-h-sm` | 7 | 12 | 0 | - |
-| `--control-h-md` | 12 | 24 | 0 | - |
-| `--control-h-lg` | 5 | 8 | 0 | - |
-| `--row-h` | 3 | 3 | 0 | - |
+| `--control-h-sm` | 16 | 24 | 1 | - |
+| `--control-h-md` | 16 | 33 | 0 | - |
+| `--control-h-lg` | 8 | 16 | 0 | - |
+| `--row-h` | 4 | 5 | 0 | - |
 | `--radius-xs` | 21 | 38 | 0 | - |
 | `--radius-sm` | 21 | 34 | 0 | - |
 | `--radius-md` | 52 | 86 | 0 | - |
@@ -91,29 +92,29 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--radius-xl` | 3 | 3 | 0 | - |
 | `--radius-full` | 23 | 41 | 0 | - |
 | `--motion-fast` | 50 | 78 | 0 | - |
-| `--motion-base` | 13 | 16 | 0 | - |
+| `--motion-base` | 9 | 11 | 0 | - |
 | `--motion-modal` | 8 | 9 | 0 | - |
-| `--motion-slow` | 4 | 4 | 0 | - |
-| `--motion-spin` | 6 | 6 | 0 | - |
+| `--motion-slow` | 2 | 2 | 0 | - |
+| `--motion-spin` | 7 | 7 | 0 | - |
 | `--motion-pulse` | 3 | 4 | 0 | - |
 | `--motion-shimmer` | 2 | 2 | 0 | - |
-| `--ease-standard` | 44 | 71 | 0 | - |
+| `--ease-standard` | 42 | 66 | 0 | - |
 | `--ease-decel` | 17 | 27 | 0 | - |
 | `--ease-accel` | 1 | 1 | 0 | - |
 | `--ease-spring` | 1 | 1 | 0 | - |
 | `--ease-in-out` | 2 | 3 | 0 | - |
-| `--shadow-sm` | 1 | 1 | 0 | - |
+| `--shadow-sm` | 0 | 0 | 0 | - |
 | `--shadow-toast` | 4 | 4 | 0 | - |
 | `--shadow-knob` | 1 | 1 | 0 | - |
-| `--shadow-card` | 3 | 3 | 0 | - |
-| `--shadow-popover` | 9 | 11 | 0 | - |
-| `--shadow-modal` | 7 | 8 | 0 | - |
+| `--shadow-card` | 2 | 2 | 0 | - |
+| `--shadow-popover` | 8 | 10 | 0 | - |
+| `--shadow-modal` | 8 | 9 | 0 | - |
 | `--sidebar-w` | 1 | 1 | 0 | - |
 | `--rail-w` | 4 | 3 | 1 | - |
 | `--topbar-h` | 6 | 6 | 0 | - |
 | `--panel-w` | 12 | 12 | 0 | - |
 | `--sheet-w` | 4 | 6 | 0 | - |
-| `--content-max` | 4 | 4 | 0 | - |
+| `--content-max` | 5 | 6 | 0 | - |
 | `--z-sticky` | 5 | 6 | 0 | - |
 | `--z-panel` | 1 | 1 | 0 | - |
 | `--z-popover` | 5 | 5 | 0 | - |
@@ -123,113 +124,82 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--z-palette` | 1 | 1 | 0 | - |
 | `--focus-ring` | 42 | 57 | 0 | - |
 
-Dead tokens, set in `tokens.css` and read nowhere, not even through another live token: 0.
+Dead tokens, set in `tokens.css` and read nowhere, not even through another live token: 1.
 
-- none
+- `--shadow-sm`
 
 Tokens read only by other tokens: 0.
 
 - none
 
-No token is dead [measured]. The six `--tl-*` timeline tokens were removed because nothing read them. The timeline presets live as hex values in `lib/colors.ts` and `components/modals/TimelineEditorModal.tsx`, and a timeline's color is user data stored per row. `--bg-active` was dead before the Notebook candidate and is now read by 8 files [measured]. No file builds a custom property name at run time, so no token is read through a computed name. Command: `grep -rn -e '--\${' -e "'--' *+" --include=*.ts --include=*.tsx frontend-ui/src/src` prints nothing outside tests [measured].
+One token is dead: `--shadow-sm`. The journal lane's `901e677` removed its last reader [measured]. The six `--tl-*` timeline tokens were removed because nothing read them. The timeline presets live as hex values in `lib/colors.ts` and `components/modals/TimelineEditorModal.tsx`, and a timeline's color is user data stored per row. `--bg-active` was dead before the Notebook candidate and is now read by 21 files [measured]. No file builds a custom property name at run time, so no token is read through a computed name. Command: `grep -rn -e '--\${' -e "'--' *+" --include=*.ts --include=*.tsx frontend-ui/src/src` prints nothing outside tests [measured].
 
 ## 2. `var(--font-mono)`
 
 Each use is classed by what the element shows. I read the TSX that renders each selector to class it. The classes live in `MONO_TEXT` in the script, so a new use fails `--check` until someone classes it [measured].
 
-34 uses in 21 files. By text: code 9, time 9, other 7, count 6, date 3.
+9 uses in 5 files. By text: code 7, other 2.
 
 | File | Line | Selector | Text |
 |---|---|---|---|
 | components/connections/connections.module.css | 14 | `.code` | code (server URL, host name) |
-| components/courses/courses.module.css | 4 | `.mono` | count (scores, percents), and date with time in SyllabusTab |
-| components/focus/FocusSidebar.module.css | 69 | `.eventTime` | time (event start) |
-| components/focus/PomodoroPanel.module.css | 40 | `.time` | time (countdown) |
-| components/focus/PomodoroPanel.module.css | 163 | `.stepValue` | count (minutes or rounds setting) |
-| components/focus/PomodoroPanel.module.css | 194 | `.historyTime` | time (clock time of a session) |
-| components/modals/AutopilotReviewModal.module.css | 49 | `.itemWhen` | time (proposed range) |
-| components/modals/AvailabilityModal.module.css | 167 | `.shareCode` | code (share link URL) |
-| components/modals/CounterProposalModal.module.css | 36 | `.slotTime` | time (slot range) |
-| components/modals/FileImport.module.css | 142 | `.rowDate` | date (imported event date) |
-| components/modals/MissedEventsModal.module.css | 38 | `.itemWhen` | time (missed event start) |
-| components/modals/MissedEventsModal.module.css | 61 | `.slot` | time (suggested range) |
-| components/modals/StudyBlockModal.module.css | 61 | `.blockDate` | date (block date) |
-| components/modals/SyncMergeModal.module.css | 31 | `.colHeaders` | other (column headers Field, Local, Incoming) |
-| components/modals/SyncMergeModal.module.css | 46 | `.fieldName` | other (field label such as Title) |
-| components/modals/SyncMergeModal.module.css | 118 | `.matchesLabel` | other (the word matches) |
-| components/modals/TimeBlockTemplateModal.module.css | 24 | `.count` | count (number of blocks) |
-| components/NotifPanel.module.css | 125 | `.rowTime` | time (relative) |
-| components/settings/settings.module.css | 12 | `.mono` | code (app version) |
-| components/settings/settings.module.css | 99 | `.logView` | code (log lines) |
-| components/settings/settings.module.css | 147 | `.pairCode` | code (6-digit pairing code) |
-| components/tasks/HabitsPanel.module.css | 35 | `.target` | count (done of weekly target) |
-| components/tasks/TaskCard.module.css | 128 | `.estimate` | time (duration estimate) |
-| pages/AccountSettingsPage.module.css | 37 | `.mono` | other (account email) |
-| pages/CoursesPage.module.css | 80 | `.courseCode` | other (course code) |
-| pages/SyncReviewPage.module.css | 91 | `.rowScore` | count (match percent) |
-| pages/SyncReviewPage.module.css | 92 | `.rowTime` | date (event date and time) |
-| pages/SyncReviewPage.module.css | 125 | `.detailScore` | count (match percent) |
-| pages/SyncReviewPage.module.css | 156 | `.code` | code (field name) |
+| components/modals/AvailabilityModal.module.css | 170 | `.shareCode` | code (share link URL) |
+| components/settings/settings.module.css | 97 | `.logView` | code (log lines) |
+| components/settings/settings.module.css | 145 | `.pairCode` | code (6-digit pairing code) |
 | specimen/Specimen.module.css | 42 | `.token` | code (token names) |
 | specimen/Specimen.module.css | 49 | `.value` | code (token values) |
 | specimen/Specimen.module.css | 68 | `.mono` | code (the mono face sample: token name, file name, address, pairing code) |
 | specimen/Specimen.module.css | 84 | `.roleNumeric` | other (numeric role row; mono is only the fallback when --font-numeric is unset) |
 | styles/primitives.css | 223 | `.loom-mono` | other (global class that nothing uses) |
 
-`--font-mono` now means a string a machine reads [DIRECTION]. Code is 9 of the 34 uses. Times, counts and dates are 18. They sit in focus, tasks, the modals, the notification panel, courses and Sync Review [measured]. Each of those should move to `--font-numeric`, the sans with tabular figures. The 7 "other" uses set words in mono, such as column headers, field labels, an email and a course code. The other two are the unused global `.loom-mono` and the specimen's numeric role row, which names mono only as a fallback.
+`--font-mono` now means a string a machine reads [DIRECTION]. Code is 7 of the 9 uses: addresses, the share link, log lines, the pairing code and the specimen's token names [measured]. The other two are the unused global `.loom-mono` and the specimen's numeric role row, which names mono only as a fallback. The times, counts, dates and words that were set in mono moved off it, in the screen lanes and in the shared pass that moved the app version and the Sync Review field name [measured]. `Kbd` draws key hints in `--font-numeric`, not mono [measured].
 
-The body sets `font-variant-numeric: tabular-nums lining-nums` in `styles/global.css`, so every figure in the sans lines up without a class [measured]. Rules outside `tokens.css` and `fonts.css` still ask for tabular figures in 55 declarations (section 3) [measured].
+The body sets `font-variant-numeric: tabular-nums lining-nums` in `styles/global.css`, so every figure in the sans lines up without a class [measured]. Rules outside `tokens.css` and `fonts.css` still ask for tabular figures in 68 declarations (section 3) [measured].
 
 ## 3. Typography values
 
 Every declaration of each property outside `tokens.css` and `fonts.css`. `!important` is dropped from the value.
 
-#### `font-size`: 445 declarations, 10 values
+#### `font-size`: 446 declarations, 10 values
 
 | Value | Count |
 |---|---|
-| `var(--text-xs)` | 130 |
-| `var(--text-sm)` | 116 |
-| `var(--text-base)` | 93 |
-| `var(--text-2xs)` | 42 |
-| `var(--text-md)` | 24 |
-| `var(--text-lg)` | 20 |
-| `var(--text-xl)` | 9 |
+| `var(--text-xs)` | 136 |
+| `var(--text-sm)` | 111 |
+| `var(--text-base)` | 94 |
+| `var(--text-2xs)` | 37 |
+| `var(--text-lg)` | 26 |
+| `var(--text-md)` | 20 |
+| `var(--text-xl)` | 11 |
 | `var(--text-2xl)` | 7 |
 | `var(--text-3xl)` | 3 |
 | `var(--text-display)` | 1 |
 
-#### `font-weight`: 195 declarations, 4 values
+#### `font-weight`: 199 declarations, 3 values
 
 | Value | Count |
 |---|---|
-| `600` | 102 |
-| `500` | 66 |
-| `400` | 26 |
-| `700` | 1 |
+| `500` | 87 |
+| `600` | 69 |
+| `400` | 43 |
 
-#### `line-height`: 122 declarations, 5 values
+#### `line-height`: 139 declarations, 5 values
 
 | Value | Count |
 |---|---|
-| `var(--leading-snug)` | 52 |
-| `var(--leading-body)` | 26 |
-| `var(--leading-tight)` | 26 |
+| `var(--leading-snug)` | 56 |
+| `var(--leading-tight)` | 37 |
+| `var(--leading-body)` | 25 |
 | `1` | 17 |
-| `var(--leading-reading)` | 1 |
+| `var(--leading-reading)` | 4 |
 
-#### `letter-spacing`: 32 declarations, 9 values
+#### `letter-spacing`: 9 declarations, 4 values
 
 | Value | Count |
 |---|---|
-| `-0.01em` | 10 |
-| `0.06em` | 8 |
-| `-0.015em` | 4 |
-| `-0.005em` | 3 |
-| `0.02em` | 2 |
-| `0.04em` | 2 |
-| `-0.02em` | 1 |
-| `-0.03em` | 1 |
+| `-0.01em` | 6 |
+| `-0.005em` | 1 |
+| `0.02em` | 1 |
 | `0.3em` | 1 |
 
 #### `font-feature-settings`: 0 declarations, 0 values
@@ -238,12 +208,12 @@ Every declaration of each property outside `tokens.css` and `fonts.css`. `!impor
 |---|---|
 | - | 0 |
 
-#### `font-variant-numeric`: 55 declarations, 2 values
+#### `font-variant-numeric`: 68 declarations, 2 values
 
 | Value | Count |
 |---|---|
-| `tabular-nums lining-nums` | 33 |
-| `tabular-nums` | 22 |
+| `tabular-nums lining-nums` | 66 |
+| `tabular-nums` | 2 |
 
 #### `font`: 20 declarations, 1 values
 
@@ -253,8 +223,8 @@ Every declaration of each property outside `tokens.css` and `fonts.css`. `!impor
 
 What the tables show:
 - Every `font-size` reads a `--text-*` token [measured].
-- `font-weight` has no tokens. Four literal weights appear [measured]. The one `700` is the pairing code in `components/settings/settings.module.css`, set in mono. No rule asks for `650` any more: `frontend-ui/scripts/css-codemod.mjs weight-650` rewrote the six to `600`, and its `--check` exits 1 if one comes back [measured].
-- `letter-spacing` has no tokens and 9 literal values [measured].
+- `font-weight` has no tokens. Three literal weights appear, 400, 500 and 600, and none is above 600 [measured]. No rule asks for `650` any more: `frontend-ui/scripts/css-codemod.mjs weight-650` rewrote the six to `600`, and its `--check` exits 1 if one comes back [measured].
+- `letter-spacing` has no tokens and 4 literal values in 9 declarations [measured].
 - `line-height: 1` appears 17 times beside the four `--leading-*` tokens [measured].
 - `font-feature-settings` is set nowhere. The body no longer turns tabular figures off [measured].
 
@@ -266,7 +236,7 @@ Font family names written outside `tokens.css` and `fonts.css`. In `.ts` and `.t
 |---|---|---|---|
 | components/settings/AppearanceSection.tsx | 69 | OpenDyslexic | `<Row label="Dyslexia-friendly font" description="Set body text in OpenDyslexic.">` |
 
-`font-family` declarations outside `tokens.css` and `fonts.css`, by value: `var(--font-mono)` 33, `var(--font-numeric)` 28, `var(--font-display)` 24, `inherit` 5, `var(--font-sans)` 3, `var(--font-reading)` 2, `var(--font-display, var(--font-sans))` 1, `var(--font-numeric, var(--font-mono))` 1, `var(--font-reading, var(--font-sans))` 1.
+`font-family` declarations outside `tokens.css` and `fonts.css`, by value: `var(--font-numeric)` 54, `var(--font-display)` 41, `var(--font-mono)` 8, `var(--font-sans)` 7, `inherit` 5, `var(--font-reading)` 4, `var(--font-display, var(--font-sans))` 1, `var(--font-numeric, var(--font-mono))` 1, `var(--font-reading, var(--font-sans))` 1.
 
 Every `@font-face` in `styles/fonts.css`, and whether its file is on disk:
 
@@ -285,7 +255,7 @@ Every `@font-face` in `styles/fonts.css`, and whether its file is on disk:
 | OpenDyslexic | 700 | `./fonts/opendyslexic-latin-700-normal.woff2` | yes |
 | OpenDyslexic | 700 | `./fonts/opendyslexic-latin-700-italic.woff2` | yes |
 
-`font-weight` in the rules that set `var(--font-mono)`: `600` 3, `700` 1, `not set` 30.
+`font-weight` in the rules that set `var(--font-mono)`: `500` 1, `not set` 8.
 
 ### The dyslexia switch
 
@@ -296,7 +266,7 @@ Every `@font-face` in `styles/fonts.css`, and whether its file is on disk:
 
 ### Mono weights
 
-JetBrains Mono ships as the variable file, wght 100 to 800, so the `600` and `700` that four mono rules ask for are drawn, not synthesized [inferred from the `@font-face` range].
+JetBrains Mono ships as the variable file, wght 100 to 800, so the `500` that one mono rule asks for is drawn, not synthesized [inferred from the `@font-face` range].
 
 ## 5. FullCalendar overrides
 
@@ -304,7 +274,7 @@ Selectors that name `.fc` or a `.fc-*` class, and the `--fc-*` variables each fi
 
 | File | Selectors naming `.fc` | `--fc-*` set |
 |---|---|---|
-| pages/CalendarPage.module.css | 57 | `--fc-border-color: var(--border)`<br>`--fc-today-bg-color: var(--accent-softer)`<br>`--fc-event-bg-color: transparent`<br>`--fc-event-border-color: transparent`<br>`--fc-event-text-color: var(--text-main)`<br>`--fc-page-bg-color: var(--bg-main)`<br>`--fc-neutral-bg-color: var(--bg-panel)`<br>`--fc-neutral-text-color: var(--text-muted)`<br>`--fc-list-event-hover-bg-color: var(--bg-hover)`<br>`--fc-now-indicator-color: var(--error)`<br>`--fc-highlight-color: var(--accent-soft)`<br>`--fc-more-link-bg-color: var(--bg-subtle)`<br>`--fc-more-link-text-color: var(--text-muted)`<br>`--fc-non-business-color: transparent` |
+| pages/CalendarPage.module.css | 62 | `--fc-border-color: var(--border)`<br>`--fc-today-bg-color: var(--accent-softer)`<br>`--fc-event-bg-color: transparent`<br>`--fc-event-border-color: transparent`<br>`--fc-event-text-color: var(--text-main)`<br>`--fc-page-bg-color: var(--bg-main)`<br>`--fc-neutral-bg-color: var(--bg-panel)`<br>`--fc-neutral-text-color: var(--text-muted)`<br>`--fc-list-event-hover-bg-color: var(--bg-hover)`<br>`--fc-now-indicator-color: var(--error)`<br>`--fc-highlight-color: var(--accent-soft)`<br>`--fc-more-link-bg-color: var(--bg-subtle)`<br>`--fc-more-link-text-color: var(--text-muted)`<br>`--fc-non-business-color: transparent` |
 | styles/global.css | 4 | - |
 | components/calendar/DragShader.tsx (a `<style>` element written from TSX) | 4 | - |
 

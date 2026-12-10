@@ -77,24 +77,24 @@ The px rule leaves out radius and shadow declarations, which have their own rule
 | Rule | Hits | Files | Detail |
 |---|---|---|---|
 | color | 20 | 3 | 5 in CSS, 15 in .ts/.tsx |
-| px | 509 | 81 | 352 off every scale, 157 on a scale value |
+| px | 461 | 81 | 337 off every scale, 124 on a scale value |
 | radius | 0 | 0 | - |
 | duration | 2 | 1 | - |
-| shadow | 25 | 16 | - |
+| shadow | 23 | 14 | - |
 | style | 0 | 0 | 0 static properties |
-| kit-prop | 350 | 77 | Skeleton 192, Icon 109, TLDot 18, ProgressRing 12, Menu 7, Avatar 5, ProgressBar 3, Spinner 2, Popover 2 |
+| kit-prop | 348 | 77 | Skeleton 191, Icon 109, TLDot 18, ProgressRing 12, Menu 7, Avatar 4, ProgressBar 3, Spinner 2, Popover 2 |
 
 ### 3.2 Values
 
 - color values: `#6366f1` 3, `white` 2, `black` 2, `#10b981` 2, `#f59e0b` 2, `#ec4899` 2, `#06b6d4` 2, `#8b5cf6` 2, `#ef4444` 2, `#888` 1
-- px off scale: `1px` 235, `1.5px` 8, `18px` 7, `560px` 6, `20px` 6, `5px` 6, `26px` 5, `3px` 5, `-1px` 4, `120px` 4, `220px` 4, `-3px` 4, `760px` 4, `160px` 3, `260px` 3, `84px` 3, `420px` 3, `240px` 3, `72px` 3, `320px` 3, `380px` 3, `7px` 3, `200px` 2, `300px` 2, `520px` 2, and 21 more across 17 other values
-- px on a scale value, with the token it equals: `2px` 44 (--space-1), `36px` 18 (--text-3xl), `6px` 13 (--radius-sm), `-2px` 11 (--space-1), `28px` 10 (--control-h-sm), `40px` 9 (--control-h-lg), `16px` 9 (--space-5), `32px` 7 (--space-7), `10px` 6 (--radius-lg), `64px` 4 (--rail-w), `22px` 3 (--text-xl), `8px` 3 (--space-3), `13px` 3 (--text-sm), `48px` 3 (--space-8), `34px` 2 (--row-h), `4px` 2 (--space-2), `24px` 2 (--space-6), `17px` 2 (--text-lg), `14px` 2 (--text-base), `440px` 1 (--sheet-w), `12px` 1 (--space-4), `56px` 1 (--topbar-h), `15px` 1 (--text-md)
+- px off scale: `1px` 236, `1.5px` 8, `18px` 7, `560px` 6, `5px` 6, `20px` 5, `26px` 4, `220px` 4, `160px` 3, `260px` 3, `3px` 3, `420px` 3, `240px` 3, `120px` 3, `72px` 3, `320px` 3, `380px` 3, `200px` 2, `84px` 2, `300px` 2, `520px` 2, `112px` 2, `-3px` 2, `340px` 2, `480px` 2, and 18 more across 15 other values
+- px on a scale value, with the token it equals: `2px` 43 (--space-1), `36px` 14 (--text-3xl), `-2px` 13 (--space-1), `6px` 11 (--radius-sm), `16px` 9 (--space-5), `10px` 6 (--radius-lg), `64px` 4 (--rail-w), `22px` 3 (--text-xl), `13px` 3 (--text-sm), `34px` 2 (--row-h), `40px` 2 (--control-h-lg), `17px` 2 (--text-lg), `28px` 2 (--control-h-sm), `48px` 2 (--space-8), `14px` 2 (--text-base), `8px` 2 (--space-3), `440px` 1 (--sheet-w), `4px` 1 (--space-2), `56px` 1 (--topbar-h), `15px` 1 (--text-md)
 - radius declarations: none
 - durations: `0.001ms` 2
-- shadows: `0 0 0 3px var(--accent-soft)` 5, `inset 0 0 0 1px var(--border-strong)` 2, `0 0 0 2px var(--bg-main)` 2, `0 0 0 1px var(--border-strong)` 2, `0 0 0 3px var(--error-soft)` 2, `inset 0 0 0 1.5px var(--accent)` 1, `0 0 0 1px var(--border)` 1, `0 0 0 2px var(--swatch)` 1, `0 0 0 1px var(--mood-color)` 1, `inset 0 0 0 2px var(--error)` 1, `0 0 0 2px var(--bg-panel), 0 0 0 4px var(--text-main)` 1, `0 0 0 0 var(--error-soft)` 1, `0 0 0 4px var(--error-soft)` 1, `inset 0 0 0 1px var(--accent)` 1, `inset 0 0 0 1px var(--border)` 1, `0 0 0 1px var(--accent)` 1, `0 0 0 2px var(--bg-panel)` 1
-- kit props: `Icon size=14` 35, `Icon size=13` 19, `Skeleton width="100%"` 15, `Icon size=12` 12, `TLDot size=8` 11, `Skeleton height=12` 10, `Skeleton width="70%"` 9, `Icon size=15` 9, `Skeleton width="60%"` 8, `Icon size=11` 8, `Skeleton height=14` 7, `Skeleton height=13` 7, `Skeleton width="40%"` 7, `Icon size=16` 6, `Skeleton width="45%"` 6, `Skeleton height=11` 6, `Skeleton height=16` 6, `Icon size=18` 5, `Skeleton width=120` 4, `Skeleton height=28` 4, `TLDot size=10` 4, `Skeleton height=26` 4, `Skeleton radius=12` 4, `Skeleton width="55%"` 3, `Skeleton radius=8` 3, `Skeleton height=17` 3, `Skeleton radius=999` 3, `Skeleton width=8` 3, `Skeleton height=8` 3, `Skeleton width="50%"` 3, `Skeleton height=40` 3, `Icon size=20` 3, `Skeleton height=32` 3, `Skeleton width="35%"` 3, `Skeleton width=160` 3, `Skeleton width="65%"` 3, `Skeleton height=72` 3, `Menu width=240` 2, `Menu width=180` 2, `Icon strokeWidth=3` 2, and 96 more across 75 other values
+- shadows: `0 0 0 3px var(--accent-soft)` 5, `inset 0 0 0 1px var(--border-strong)` 2, `0 0 0 2px var(--bg-main)` 2, `0 0 0 1px var(--border-strong)` 2, `0 0 0 3px var(--error-soft)` 2, `0 0 0 2px var(--swatch)` 1, `0 0 0 1px var(--mood-color)` 1, `inset 0 0 0 2px var(--error)` 1, `0 0 0 2px var(--bg-panel), 0 0 0 4px var(--text-main)` 1, `0 0 0 0 var(--error-soft)` 1, `0 0 0 4px var(--error-soft)` 1, `inset 0 0 0 1px var(--accent)` 1, `inset 0 0 0 1px var(--border)` 1, `0 0 0 1px var(--accent)` 1, `0 0 0 2px var(--bg-panel)` 1
+- kit props: `Icon size=14` 35, `Icon size=13` 19, `Skeleton width="100%"` 15, `Icon size=12` 12, `TLDot size=8` 11, `Skeleton height=12` 10, `Skeleton width="70%"` 9, `Icon size=15` 9, `Skeleton width="60%"` 8, `Icon size=11` 8, `Skeleton height=14` 7, `Skeleton height=13` 7, `Skeleton width="40%"` 7, `Icon size=16` 6, `Skeleton width="45%"` 6, `Skeleton height=11` 6, `Skeleton height=16` 6, `Icon size=18` 5, `Skeleton width=120` 4, `Skeleton height=28` 4, `TLDot size=10` 4, `Skeleton radius=12` 4, `Skeleton width="55%"` 3, `Skeleton radius=8` 3, `Skeleton height=17` 3, `Skeleton radius=999` 3, `Skeleton width=8` 3, `Skeleton height=8` 3, `Skeleton width="50%"` 3, `Skeleton height=40` 3, `Icon size=20` 3, `Skeleton height=32` 3, `Skeleton width="35%"` 3, `Skeleton height=26` 3, `Skeleton width=160` 3, `Skeleton width="65%"` 3, `Skeleton height=72` 3, `Menu width=240` 2, `Menu width=180` 2, `Icon strokeWidth=3` 2, and 95 more across 75 other values
 
-`1px` is 235 of the 352 off-scale px [measured]. Most are hairline borders and outline offsets, which have no token [inferred]. Without `1px`, 117 px literals sit off every scale [measured].
+`1px` is 236 of the 337 off-scale px [measured]. Most are hairline borders and outline offsets, which have no token [inferred]. Without `1px`, 101 px literals sit off every scale [measured].
 
 All 8 literal `z-index` values outside `tokens.css` are local stacking. Seven are `1`, and one is `6` in `styles/global.css:63`. Command: `grep -rnE "z-index:\s*-?[0-9]" --include=*.css frontend-ui/src/src` [measured].
 
@@ -104,7 +104,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 
 | File | color | px off scale | radius | duration | shadow | style | kit-prop |
 |---|---|---|---|---|---|---|---|
-| components/CommandPalette.module.css |  | 5 |  |  |  |  |  |
+| components/CommandPalette.module.css |  | 4 |  |  |  |  |  |
 | components/CommandPalette.tsx |  |  |  |  |  |  | 5 |
 | components/ConfirmBar.module.css |  | 2 |  |  |  |  |  |
 | components/ConfirmBar.tsx |  |  |  |  |  |  | 1 |
@@ -115,7 +115,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | components/calendar/ExamClusterBanner.module.css |  | 1 |  |  |  |  |  |
 | components/calendar/ExamClusterBanner.tsx |  |  |  |  |  |  | 1 |
 | components/calendar/ImportShareMenu.tsx |  |  |  |  |  |  | 1 |
-| components/calendar/MiniCalendar.module.css |  | 3 |  |  | 1 |  |  |
+| components/calendar/MiniCalendar.module.css |  | 3 |  |  |  |  |  |
 | components/calendar/ProcrastinationToast.tsx |  |  |  |  |  |  | 1 |
 | components/calendar/QuickCreatePopover.module.css |  | 1 |  |  |  |  |  |
 | components/calendar/QuickCreatePopover.tsx |  |  |  |  |  |  | 1 |
@@ -125,10 +125,9 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | components/calendar/ScopeDialog.tsx |  |  |  |  |  |  | 1 |
 | components/calendar/SelectionBar.module.css |  | 1 |  |  |  |  |  |
 | components/calendar/TakeawayToast.module.css |  | 1 |  |  |  |  |  |
-| components/calendar/TodayLineFreshness.module.css |  |  |  |  | 1 |  |  |
 | components/calendar/WellnessToast.module.css |  | 1 |  |  |  |  |  |
 | components/calendar/WellnessToast.tsx |  |  |  |  |  |  | 1 |
-| components/calendar/YearView.module.css |  | 5 |  |  |  |  |  |
+| components/calendar/YearView.module.css |  | 4 |  |  |  |  |  |
 | components/calendar/YearView.tsx |  |  |  |  |  |  | 1 |
 | components/connections/CalDAVCredentialsModal.tsx |  |  |  |  |  |  | 2 |
 | components/connections/ProviderPickerModal.tsx |  |  |  |  |  |  | 2 |
@@ -137,7 +136,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | components/courses/AssignmentsTab.tsx |  |  |  |  |  |  | 11 |
 | components/courses/GradesTab.tsx |  |  |  |  |  |  | 9 |
 | components/courses/SyllabusTab.tsx |  |  |  |  |  |  | 10 |
-| components/courses/courses.module.css |  | 17 |  |  | 2 |  |  |
+| components/courses/courses.module.css |  | 16 |  |  | 2 |  |  |
 | components/focus/FocusSidebar.module.css |  | 3 |  |  |  |  |  |
 | components/focus/FocusSidebar.tsx |  |  |  |  |  |  | 10 |
 | components/focus/KanbanBoard.module.css |  | 3 |  |  |  |  |  |
@@ -156,7 +155,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | components/inbox/InboxPanel.tsx |  |  |  |  |  |  | 4 |
 | components/journal/JournalRecorder.tsx |  |  |  |  |  |  | 6 |
 | components/journal/MoodPicker.tsx |  |  |  |  |  |  | 2 |
-| components/journal/journal.module.css |  | 5 |  |  | 2 |  |  |
+| components/journal/journal.module.css |  | 4 |  |  | 2 |  |  |
 | components/modals/AutopilotReviewModal.module.css |  | 2 |  |  |  |  |  |
 | components/modals/AutopilotReviewModal.tsx |  |  |  |  |  |  | 2 |
 | components/modals/AvailabilityModal.module.css |  | 6 |  |  |  |  |  |
@@ -177,7 +176,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | components/modals/SyncMergeModal.tsx |  |  |  |  |  |  | 6 |
 | components/modals/TemplateManagerModal.module.css |  | 1 |  |  |  |  |  |
 | components/modals/TemplateManagerModal.tsx |  |  |  |  |  |  | 3 |
-| components/modals/TimeBlockTemplateModal.module.css |  | 6 |  |  |  |  |  |
+| components/modals/TimeBlockTemplateModal.module.css |  | 5 |  |  |  |  |  |
 | components/modals/TimelineEditorModal.module.css |  | 4 |  |  | 1 |  |  |
 | components/modals/TimelineEditorModal.tsx | 7 |  |  |  |  |  |  |
 | components/modals/WeeklyReviewModal.module.css |  | 1 |  |  |  |  |  |
@@ -189,7 +188,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | components/settings/SettingsLayout.module.css |  | 2 |  |  |  |  |  |
 | components/settings/SettingsNav.tsx |  |  |  |  |  |  | 1 |
 | components/settings/SyncSection.tsx |  |  |  |  |  |  | 4 |
-| components/settings/settings.module.css |  | 18 |  |  |  |  |  |
+| components/settings/settings.module.css |  | 17 |  |  |  |  |  |
 | components/shared/DensityHeatmap.module.css |  | 4 |  |  |  |  |  |
 | components/shared/DurationStatsPanel.module.css |  | 2 |  |  |  |  |  |
 | components/shared/DurationStatsPanel.tsx |  |  |  |  |  |  | 4 |
@@ -234,26 +233,26 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | components/ui/Menu.tsx |  |  |  |  |  |  | 1 |
 | lib/colors.ts | 8 |  |  |  |  |  |  |
 | pages/AccountSettingsPage.module.css |  | 4 |  |  |  |  |  |
-| pages/AccountSettingsPage.tsx |  |  |  |  |  |  | 14 |
+| pages/AccountSettingsPage.tsx |  |  |  |  |  |  | 13 |
 | pages/CalendarPage.module.css |  | 8 |  |  | 1 |  |  |
 | pages/ConnectionDetailPage.tsx |  |  |  |  |  |  | 14 |
 | pages/ConnectionsPages.module.css |  | 7 |  |  |  |  |  |
 | pages/ConnectionsSettingsPage.tsx |  |  |  |  |  |  | 8 |
-| pages/CoursesPage.module.css |  | 8 |  |  | 2 |  |  |
+| pages/CoursesPage.module.css |  | 2 |  |  | 2 |  |  |
 | pages/CoursesPage.tsx |  |  |  |  |  |  | 17 |
 | pages/FocusPage.module.css |  | 2 |  |  |  |  |  |
 | pages/FocusPage.tsx |  |  |  |  |  |  | 4 |
 | pages/HomePage.module.css |  | 1 |  |  |  |  |  |
 | pages/HomePage.tsx |  |  |  |  |  |  | 8 |
-| pages/InboxPage.module.css |  | 2 |  |  |  |  |  |
-| pages/InboxPage.tsx |  |  |  |  |  |  | 7 |
+| pages/InboxPage.module.css |  | 1 |  |  |  |  |  |
+| pages/InboxPage.tsx |  |  |  |  |  |  | 6 |
 | pages/JournalPage.module.css |  | 1 |  |  |  |  |  |
 | pages/JournalPage.tsx |  |  |  |  |  |  | 9 |
 | pages/OnboardingPage.module.css |  | 10 |  |  |  |  |  |
 | pages/OnboardingPage.tsx |  |  |  |  |  |  | 8 |
 | pages/SignInPage.module.css |  | 7 |  |  |  |  |  |
 | pages/SignInPage.tsx |  |  |  |  |  |  | 3 |
-| pages/SyncReviewPage.module.css |  | 9 |  |  |  |  |  |
+| pages/SyncReviewPage.module.css |  | 7 |  |  |  |  |  |
 | pages/SyncReviewPage.tsx |  |  |  |  |  |  | 17 |
 | pages/TaskBoardPage.module.css |  | 4 |  |  |  |  |  |
 | pages/TaskBoardPage.tsx |  |  |  |  |  |  | 6 |
@@ -262,7 +261,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | specimen/Specimen.module.css |  | 17 |  |  |  |  |  |
 | styles/global.css | 5 | 5 |  | 2 |  |  |  |
 | styles/primitives.css |  | 14 |  |  | 2 |  |  |
-| **all files** | 20 | 352 | 0 | 2 | 25 | 0 | 350 |
+| **all files** | 20 | 337 | 0 | 2 | 23 | 0 | 348 |
 
 ### 3.4 Inline styles
 
