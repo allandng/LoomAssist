@@ -132,7 +132,7 @@ Tokens read only by other tokens: 0.
 
 - none
 
-One token is dead: `--shadow-sm`. The journal lane's `901e677` removed its last reader [measured]. The six `--tl-*` timeline tokens were removed because nothing read them. The timeline presets live as hex values in `lib/colors.ts` and `components/modals/TimelineEditorModal.tsx`, and a timeline's color is user data stored per row. `--bg-active` was dead before the Notebook candidate and is now read by 21 files [measured]. No file builds a custom property name at run time, so no token is read through a computed name. Command: `grep -rn -e '--\${' -e "'--' *+" --include=*.ts --include=*.tsx frontend-ui/src/src` prints nothing outside tests [measured].
+One token is dead: `--shadow-sm`. The journal lane's `901e677` removed its last reader [measured]. The six `--tl-*` timeline tokens were removed because nothing read them. The timeline presets live as hex values in `lib/colors.ts` only, and a timeline's color is user data stored per row. `--bg-active` was dead before the Notebook candidate and is now read by 21 files [measured]. No file builds a custom property name at run time, so no token is read through a computed name. Command: `grep -rn -e '--\${' -e "'--' *+" --include=*.ts --include=*.tsx frontend-ui/src/src` prints nothing outside tests [measured].
 
 ## 2. `var(--font-mono)`
 

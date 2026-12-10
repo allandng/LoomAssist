@@ -27,7 +27,7 @@ All 41 names exported from `components/ui/index.ts`. The last five are re-export
 | Component | Path | Variants | Sizes | States | Use it for | Used in: files (uses) |
 |---|---|---|---|---|---|---|
 | `Button` | components/ui/Button.tsx | primary, secondary (default), ghost, subtle, danger | sm, md (default), lg | hover, pressed, focus-visible, disabled, `loading` (spinner, disabled), `block`. Slots `icon`, `iconRight`, `kbd` | Every action with a text label. Use danger only for the action that destroys | 68 (211) |
-| `IconButton` | components/ui/Button.tsx | subtle (default), ghost | sm 26px, md 30px (default), lg 36px | hover, focus-visible, disabled, `active` (toggled on). `label` is a required prop and names the button | An action shown as an icon only | 40 (85) |
+| `IconButton` | components/ui/Button.tsx | subtle (default), ghost | sm 28px, md 32px (default), lg 40px, the `--control-h-*` sizes | hover, focus-visible, disabled, `active` (toggled on). `label` is a required prop and names the button | An action shown as an icon only | 40 (85) |
 | `Field` | components/ui/Field.tsx | - | - | `inline` (label beside the control). Slots `label`, `labelRight`, `hint`, `error` | Wraps one control with its label, hint and error | 16 (55) |
 | `Input` | components/ui/Field.tsx | - | sm, md (default) | hover, focus, disabled, `invalid` (`aria-invalid`). Slot `icon` | A single-line text, number, date or time entry | 21 (66) |
 | `Textarea` | components/ui/Field.tsx | - | - | hover, focus, disabled, `invalid` | Multi-line text entry | 3 (3) |
@@ -131,7 +131,7 @@ Each entry says what exists, which one I would call the real one, and why. Nothi
 |---|---|---|---|
 | `.loom-field` | 2 uses, both inside `Dialog.tsx` | `Input`, `Textarea` | The kit's own `prompt()` dialog styles its inputs with the global class, not with `Input`. A restyle of `Input` would leave `prompt()` on the old field |
 | Borderless search inputs: `TopBar .searchInput`, `CommandPalette .input`, `ShortcutSheet .searchInput`, `JumpToDate .input` | 4 copies. Each is transparent, borderless and `--text-main`, at `--text-sm`, `--text-lg`, `--text-sm` and `--text-base` | `Input` with `icon` | `Input` already has an `icon` slot. These four sit inside a framed row and draw the frame themselves |
-| Borderless title inputs: `EventEditorModal .titleInput` (`--text-xl`), `QuickCreatePopover .titleInput` (`--text-md`) | 2 copies, both weight 600 | `Input` | Same "large inline title" pattern twice. The kit has no borderless size |
+| Borderless title inputs: `EventEditorModal .titleInput` (`--text-2xl`), `QuickCreatePopover .titleInput` (`--text-lg`) | 2 copies, both `--font-display` at weight 400 | `Input` | Same "large inline title" pattern twice. The kit has no borderless size |
 | `ModalShell.tsx FieldLabel` | Exported, 0 uses | `Field` label | Dead copy of the Field label |
 | `settings .ctlInput/.ctlInputSm/.ctlSelect`, `AccountSettingsPage .nameInput`, `ConnectionsPages .dirSelect` | Width only | Not duplicates | They size a kit `Input` or `Select` |
 | Raw `<input>` outside `components/ui` | 13 tags in 11 files (Section 5) | `Input` | File pickers and color inputs are legit. The search and title inputs above are not |
@@ -142,9 +142,9 @@ Each entry says what exists, which one I would call the real one, and why. Nothi
 |---|---|---|---|
 | `Chip` (`shared/Chip.tsx`) | 0 uses on screens | `Badge` | `Badge` has tones, sizes, custom color and 114 uses. `Chip` is a smaller Badge with a custom color that no screen renders |
 | Count badges on icons: `TopBar .badge` (`--error`), `Sidebar .railBadge` (the neutral Badge tint, made opaque), `SyncCenter .triggerBadge` (`--warning`) | 3 copies of one shape: min-width and height `--space-5`, `--radius-full`, `--text-2xs`. The two solid ones set `--text-on-accent` | `Badge` | One missing Badge variant (a count on an icon). Today it is copied three times with three colors |
-| `EventEditorModal .chip` (22px, `--accent-soft`, with a remove button) | 1 copy | `Badge tone="accent"` | The kit has no removable chip. Badge is the nearest |
-| `TodayLineFreshness .badge` (mono, `--bg-panel`) | 1 copy | `Badge outline` | A neutral pill |
-| `QuickCreatePopover .templateChip` (`--radius-full`, clickable) | 1 copy | `Button size="sm"` | It is a button shaped like a chip |
+| `EventEditorModal .chip` (22px, `--bg-subtle`, `--radius-xs`, with a remove button) | 1 copy | `Badge` | The kit has no removable chip. Badge is the nearest |
+| `TodayLineFreshness .badge` (`--font-numeric`, `--bg-panel`) | 1 copy | `Badge outline` | A neutral pill |
+| `QuickCreatePopover .templateChip` (`--radius-sm`, clickable) | 1 copy | `Button size="sm"` | It is a small button drawn by hand |
 | `CalendarPage .pill`, `.deadlineChip`, `.travelChip`, `.prepPill` | Inside the event pill | Keep local | `CLAUDE.md` calls the pill anatomy sacred, and FullCalendar renders it. These chips live inside the pill |
 | `SuggestionChip` (`shared/`) | 1 use. Full-width row, 1px border, `--radius-md` | `Card interactive` | The name says chip. It is a selectable card row |
 | `SourceBadge` (`shared/`) | 2 uses | Keep local | Glyph, connection name and time. It is not a badge, despite the name |
@@ -175,19 +175,21 @@ Eight modules draw a scrim and a panel. Command: `components_inventory.py --fram
 
 | Module | Scrim | Panel | Width | z-index | Registers in `modalLayers` |
 |---|---|---|---|---|---|
-| `modals/ModalShell.module.css` | `--overlay-scrim`, blur 4px (dialog). 40% scrim (sheet) | `--bg-elevated`, `--radius-lg`, `--shadow-modal` (dialog). `--bg-panel`, no radius (sheet) | `--modal-w` (400/520/680/880) or `--sheet-w` | `--z-modal`, `--z-sheet` | yes |
-| `ui/Dialog.module.css` (`confirm`, `prompt`) | same, blur 4px | same as dialog | 420px | `--z-modal` | yes |
-| `calendar/ScopeDialog.module.css` | same, blur 4px | same | 440px | `--z-modal` | no |
-| `settings/DisconnectDialog.module.css` | same, blur 4px | same | 520px | `--z-modal` | no |
-| `shell/JumpToDate.module.css` | no blur | same | 340px | `--z-modal` | no |
-| `shell/ShortcutSheet.module.css` | no blur | same | 560px | `--z-modal` | no |
-| `CommandPalette.module.css` | no blur | same | 560px | `--z-palette` | no |
-| `inbox/InboxPanel.module.css` | `.scrim` | `--bg-panel`, `--shadow-popover` | `--sheet-w` | `--z-sheet` | no |
+| `modals/ModalShell.module.css` | `--overlay-scrim` (dialog). 40% scrim (sheet) | `--bg-elevated`, `--radius-lg`, `--shadow-modal` (dialog). `--bg-panel`, no radius, `--shadow-modal` (sheet) | `--modal-w` (400/520/680/880) or `--sheet-w` | `--z-modal`, `--z-sheet` | yes |
+| `ui/Dialog.module.css` (`confirm`, `prompt`) | same | same as dialog | 420px | `--z-modal` | yes |
+| `calendar/ScopeDialog.module.css` | same | same | 440px | `--z-modal` | no |
+| `settings/DisconnectDialog.module.css` | same | same | 520px | `--z-modal` | no |
+| `shell/JumpToDate.module.css` | same | same | 340px | `--z-modal` | no |
+| `shell/ShortcutSheet.module.css` | same | same | 560px | `--z-modal` | no |
+| `CommandPalette.module.css` | same | same | 560px | `--z-palette` | no |
+| `inbox/InboxPanel.module.css` | `.scrim` | `--bg-panel`, `--shadow-modal` | `--sheet-w` | `--z-sheet` | no |
+
+No scrim is blurred [measured].
 
 - The real one is `ModalShell` [inferred]. It is used by 16 files. It owns the focus trap, the escape stack, the invoker restore, the discard bar and `modalLayers`.
 - `ScopeDialog` and `DisconnectDialog` are alert dialogs that copy its frame and its `fadeIn` and `panelIn` keyframes by hand.
-- `JumpToDate`, `ShortcutSheet` and `CommandPalette` copy the panel recipe without the blur.
-- The `InboxPanel` copies the sheet with the popover shadow.
+- `JumpToDate`, `ShortcutSheet` and `CommandPalette` copy the dialog panel, each with its own entry keyframes (`jumpIn`, `sheetIn`, `paletteIn`).
+- The `InboxPanel` copies the sheet's surface and shadow, with its own `slideIn`.
 - `fadeIn` is declared 7 times and `panelIn` 4 times across these modules. Command: `grep -rn "@keyframes" --include=*.css frontend-ui/src/src` [measured].
 - A restyle of the modal radius, shadow or motion must touch 8 modules, not one [inferred].
 
@@ -207,8 +209,8 @@ Eight modules draw a scrim and a panel. Command: `components_inventory.py --fram
 | What | Evidence | Real one | Why |
 |---|---|---|---|
 | Local `@keyframes spin` | `connections`, `EventEditorModal`, `MissedEventsModal`, `Toaster`, `SyncCenter`, plus `Button` and `Controls` inside the kit: 7 copies | `Spinner` | `Spinner` has 1 use. Five modules spin their own icon |
-| `.skeleton*` classes in 15 modules | They lay out `<Skeleton>` rows | Not duplicates | `Skeleton` has 102 uses. The local classes set row widths and gaps |
-| `.empty*` classes in 17 modules | One-line "nothing here" text in lists and dropdowns | `EmptyState compact` for panels | `EmptyState` has 39 uses. A one-line empty row inside a listbox is fine as local text |
+| `.skeleton*` classes in 17 modules | They lay out `<Skeleton>` rows | Not duplicates | `Skeleton` has 102 uses. The local classes set row widths and gaps |
+| `.empty*` classes in 11 modules | One-line "nothing here" text in lists and dropdowns | `EmptyState compact` for panels | `EmptyState` has 39 uses. A one-line empty row inside a listbox is fine as local text |
 
 ## 4. Look-alike scan
 
