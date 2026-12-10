@@ -69,7 +69,7 @@ A token's "Files" are the files outside `tokens.css` that read it, through `var(
 | `--text-3xl` | 2 | 3 | 0 | - |
 | `--text-display` | 1 | 1 | 0 | - |
 | `--leading-tight` | 27 | 38 | 0 | - |
-| `--leading-snug` | 40 | 56 | 0 | - |
+| `--leading-snug` | 40 | 57 | 0 | - |
 | `--leading-body` | 20 | 25 | 0 | - |
 | `--leading-reading` | 4 | 4 | 0 | - |
 | `--measure-reading` | 2 | 2 | 0 | - |
@@ -183,11 +183,11 @@ Every declaration of each property outside `tokens.css` and `fonts.css`. `!impor
 | `600` | 69 |
 | `400` | 43 |
 
-#### `line-height`: 139 declarations, 5 values
+#### `line-height`: 140 declarations, 5 values
 
 | Value | Count |
 |---|---|
-| `var(--leading-snug)` | 56 |
+| `var(--leading-snug)` | 57 |
 | `var(--leading-tight)` | 37 |
 | `var(--leading-body)` | 25 |
 | `1` | 17 |
