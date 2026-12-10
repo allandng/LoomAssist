@@ -187,6 +187,8 @@ It prints one table per theme and exits 1 when any pair is under its minimum. On
 
 The editor sheet has no radius. It sits flush against the right edge of the window.
 
+The Notebook direction document asked for 12 on sheets, dialogs and popovers, and the built system departs from it with 10 on dialogs and popovers, 8 on menus and none on the sheet.
+
 ### Elevation
 
 The system is flat. Layers separate by three warm tint steps (`--bg-app`, `--bg-main`, `--bg-panel`) and one hairline. A shadow exists only under a layer that floats over content.
