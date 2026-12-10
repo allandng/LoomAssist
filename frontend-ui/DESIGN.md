@@ -381,7 +381,7 @@ Run these before you commit a change to a token, a font, the kit or a module.
   ```
 
 - **Codemods.** `node frontend-ui/scripts/css-codemod.mjs <name> --check` exits 1 when a file still holds a match. `size-tokens` fails when an old `--space-control-*` or `--space-row` name comes back, and `weight-650` fails when a weight of 650 comes back.
-- PENDING (orchestrator): add `npm run check:design` and its pre-commit hook here when the drift lane merges.
+- **One command for all of it.** `npm run check:design` from `frontend-ui/src` runs the drift scan (`frontend-ui/scripts/drift_scan.py`, which fails on any raw color, static inline style or unset variable outside its documented allow rules), the four record checks, both codemod checks and the contrast check. `.githooks/pre-commit` runs it when a staged file is under `frontend-ui/src/src/`. Turn the hook on once per clone with `git config core.hooksPath .githooks`.
 - **The specimen page.** `npm run dev` in `frontend-ui/src`, then open `http://localhost:5173/specimen.html`. It renders every token and every kit export from the real components.
 
   | Parameter | Values | Effect |

@@ -106,6 +106,10 @@ cd frontend-ui/src && npm run test:watch
 
 # Frontend contrast gate: every token pair in dark, light and high contrast (Node 22.18 or later)
 cd frontend-ui/src && npm run check:contrast
+
+# Design guard: drift scan, design record checks, codemod checks and contrast in one command.
+# .githooks/pre-commit runs it for staged frontend files (enable once: git config core.hooksPath .githooks)
+cd frontend-ui/src && npm run check:design
 ```
 
 ```bash
