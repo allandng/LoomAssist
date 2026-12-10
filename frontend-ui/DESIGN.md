@@ -258,7 +258,7 @@ Every face ships in `styles/fonts/` and loads from there. Nothing is fetched fro
 - `styles/__tests__/fonts.test.ts` fails when a declared file is missing, when a shipped file is not declared, or when a file is missing from `LICENSES.md`.
 - To add a face, copy the woff2 from its npm package into `styles/fonts/`, declare it in `fonts.css` with the package's `unicode-range`, and add its row and license text. Do not link a font CDN.
 
-**OpenDyslexic mode.** Settings, Appearance, **Dyslexia-friendly font** stores `loom_font_dyslexic` and puts `font-dyslexic` on `<body>`. The class moves `--font-sans`, `--font-display` and `--font-reading` to OpenDyslexic, and `--font-numeric` follows `--font-sans`. `--font-mono` stays on JetBrains Mono for machine strings. OpenDyslexic has only 400 and 700, so a rule that asks for 500 or 600 gets the nearest face.
+**OpenDyslexic mode.** Settings, Appearance, **Dyslexia-friendly font** stores `loom_font_dyslexic` and puts `font-dyslexic` on `<body>`. The class moves `--font-sans`, `--font-display` and `--font-reading` to OpenDyslexic, and `--font-numeric` follows `--font-sans`. `--font-mono` stays on JetBrains Mono for machine strings. OpenDyslexic has only 400 and 700, so a rule that asks for 500 or 600 gets the nearest face. Its files report a 1.82em glyph box, which one-line boxes at the leading tokens cut, so each OpenDyslexic `@font-face` in `fonts.css` declares `ascent-override: 100%`, `descent-override: 30%` and `line-gap-override: 0%`. That is the 1.30em box Reddit Sans reports, and the Latin ink still fits it.
 
 ## 6. Primitives (`components/ui/`): use these, do not re-implement
 

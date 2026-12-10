@@ -84,12 +84,19 @@
 
 /* OpenDyslexic: every text role while body.font-dyslexic is on. Static woff2
    from @fontsource/opendyslexic 5.3.1 (OFL-1.1), latin only, 400 and 700 in
-   normal and italic. A rule asking for 500 or 600 gets the nearest face. */
+   normal and italic. A rule asking for 500 or 600 gets the nearest face.
+   The files report an ascent of 1.30em and a descent of 0.52em, a 1.82em
+   glyph box that no leading token holds, so one-line boxes cut it at 1.2 to
+   1.5. The overrides give it the 1.30em box Reddit Sans reports. Its Latin ink
+   still fits: 0.89em above the baseline and 0.30em below at 700. */
 @font-face {
   font-family: 'OpenDyslexic';
   font-style: normal;
   font-display: swap;
   font-weight: 400;
+  ascent-override: 100%;
+  descent-override: 30%;
+  line-gap-override: 0%;
   src: url('./fonts/opendyslexic-latin-400-normal.woff2') format('woff2');
 }
 
@@ -98,6 +105,9 @@
   font-style: italic;
   font-display: swap;
   font-weight: 400;
+  ascent-override: 100%;
+  descent-override: 30%;
+  line-gap-override: 0%;
   src: url('./fonts/opendyslexic-latin-400-italic.woff2') format('woff2');
 }
 
@@ -106,6 +116,9 @@
   font-style: normal;
   font-display: swap;
   font-weight: 700;
+  ascent-override: 100%;
+  descent-override: 30%;
+  line-gap-override: 0%;
   src: url('./fonts/opendyslexic-latin-700-normal.woff2') format('woff2');
 }
 
@@ -114,5 +127,8 @@
   font-style: italic;
   font-display: swap;
   font-weight: 700;
+  ascent-override: 100%;
+  descent-override: 30%;
+  line-gap-override: 0%;
   src: url('./fonts/opendyslexic-latin-700-italic.woff2') format('woff2');
 }

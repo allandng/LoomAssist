@@ -44,6 +44,18 @@ describe('fonts.css loads every face from styles/fonts', () => {
       './fonts/opendyslexic-latin-700-normal.woff2',
     ]);
   });
+
+  // The files report a 1.82em glyph box. One-line boxes at the leading tokens
+  // (1.2 to 1.5) cut it, so every face declares the 1.30em box of the sans.
+  it('gives every OpenDyslexic face a 1.30em glyph box', () => {
+    const blocks = [...fontsCss.matchAll(/@font-face\s*\{([^}]*)\}/g)].map(m => m[1]).filter(b => b.includes('OpenDyslexic'));
+    expect(blocks).toHaveLength(4);
+    for (const b of blocks) {
+      expect(b).toMatch(/ascent-override:\s*100%/);
+      expect(b).toMatch(/descent-override:\s*30%/);
+      expect(b).toMatch(/line-gap-override:\s*0%/);
+    }
+  });
 });
 
 describe('body.font-dyslexic', () => {
