@@ -50,7 +50,7 @@ All 41 names exported from `components/ui/index.ts`. The last five are re-export
 | `Segmented` | components/ui/Controls.tsx | - | sm, md (default) | selected, hover, focus-visible. Options take `icon`, `kbd`, `iconOnly` | Two to five mutually exclusive views, such as the calendar view switcher | 6 (8) |
 | `Tabs` | components/ui/Controls.tsx | - | - | selected, hover, focus-visible. Items take `count`, `icon` | Tabbed panels. Not used anywhere | 0 (0) |
 | `Badge` | components/ui/Controls.tsx | `tone`: neutral (default), accent, success, warning, error, info, or a custom `color` | sm, md (default) | `dot`, `outline`. Slot `icon` | A short status or count label | 52 (114) |
-| `Avatar` | components/ui/Controls.tsx | initials on a flat accent tint, or an image (`src`) | `size` in px, default 28 (set inline) | - | A signed-in person | 3 (3) |
+| `Avatar` | components/ui/Controls.tsx | initials on a flat accent tint, or an image (`src`) | `size` in px, default 28 (set inline) | - | A signed-in person, or the saved display name in local mode | 3 (4) |
 | `ProgressRing` | components/ui/Controls.tsx | - | `size` in px, default 120. `stroke` | `color`, `trackColor` | A circular progress or timer with content in the middle | 4 (4) |
 | `ProgressBar` | components/ui/Controls.tsx | - | - | - | A linear progress value | 3 (3) |
 | `Spinner` | components/ui/Controls.tsx | - | `size` in px, default 16 | - | Indeterminate wait outside a button | 1 (1) |

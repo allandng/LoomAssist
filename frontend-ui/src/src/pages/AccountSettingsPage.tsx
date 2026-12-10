@@ -84,7 +84,7 @@ function LocalProfile() {
       <Card as="section" aria-labelledby="acct-local-title">
         <CardBody>
           <div className={styles.identity}>
-            <LocalAvatar size={48} />
+            {saved ? <Avatar name={saved} size={48} /> : <LocalAvatar size={48} />}
             <div className={styles.identityText}>
               <div className={styles.identityName} id="acct-local-title">{saved || 'Using LoomAssist without an account'}</div>
               <div className={styles.identityMeta}>

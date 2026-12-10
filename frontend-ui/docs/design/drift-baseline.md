@@ -87,7 +87,7 @@ The px rule leaves out radius and shadow declarations, which have their own rule
 | duration | 2 | 1 | - |
 | shadow | 23 | 14 | - |
 | style | 0 | 0 | 0 static properties |
-| kit-prop | 348 | 77 | Skeleton 191, Icon 109, TLDot 18, ProgressRing 12, Menu 7, Avatar 4, ProgressBar 3, Spinner 2, Popover 2 |
+| kit-prop | 349 | 77 | Skeleton 191, Icon 109, TLDot 18, ProgressRing 12, Menu 7, Avatar 5, ProgressBar 3, Spinner 2, Popover 2 |
 
 ### 3.2 Values
 
@@ -97,7 +97,7 @@ The px rule leaves out radius and shadow declarations, which have their own rule
 - radius declarations: none
 - durations: `0.001ms` 2
 - shadows: `0 0 0 3px var(--accent-soft)` 5, `inset 0 0 0 1px var(--border-strong)` 2, `0 0 0 2px var(--bg-main)` 2, `0 0 0 1px var(--border-strong)` 2, `0 0 0 3px var(--error-soft)` 2, `0 0 0 2px var(--swatch)` 1, `0 0 0 1px var(--mood-color)` 1, `inset 0 0 0 2px var(--error)` 1, `0 0 0 2px var(--bg-panel), 0 0 0 4px var(--text-main)` 1, `0 0 0 0 var(--error-soft)` 1, `0 0 0 4px var(--error-soft)` 1, `inset 0 0 0 1px var(--accent)` 1, `inset 0 0 0 1px var(--border)` 1, `0 0 0 1px var(--accent)` 1, `0 0 0 2px var(--bg-panel)` 1
-- kit props: `Icon size=14` 35, `Icon size=13` 19, `Skeleton width="100%"` 15, `Icon size=12` 12, `TLDot size=8` 11, `Skeleton height=12` 10, `Skeleton width="70%"` 9, `Icon size=15` 9, `Skeleton width="60%"` 8, `Icon size=11` 8, `Skeleton height=14` 7, `Skeleton height=13` 7, `Skeleton width="40%"` 7, `Icon size=16` 6, `Skeleton width="45%"` 6, `Skeleton height=11` 6, `Skeleton height=16` 6, `Icon size=18` 5, `Skeleton width=120` 4, `Skeleton height=28` 4, `TLDot size=10` 4, `Skeleton radius=12` 4, `Skeleton width="55%"` 3, `Skeleton radius=8` 3, `Skeleton height=17` 3, `Skeleton radius=999` 3, `Skeleton width=8` 3, `Skeleton height=8` 3, `Skeleton width="50%"` 3, `Skeleton height=40` 3, `Icon size=20` 3, `Skeleton height=32` 3, `Skeleton width="35%"` 3, `Skeleton height=26` 3, `Skeleton width=160` 3, `Skeleton width="65%"` 3, `Skeleton height=72` 3, `Menu width=240` 2, `Menu width=180` 2, `Icon strokeWidth=3` 2, and 95 more across 75 other values
+- kit props: `Icon size=14` 35, `Icon size=13` 19, `Skeleton width="100%"` 15, `Icon size=12` 12, `TLDot size=8` 11, `Skeleton height=12` 10, `Skeleton width="70%"` 9, `Icon size=15` 9, `Skeleton width="60%"` 8, `Icon size=11` 8, `Skeleton height=14` 7, `Skeleton height=13` 7, `Skeleton width="40%"` 7, `Icon size=16` 6, `Skeleton width="45%"` 6, `Skeleton height=11` 6, `Skeleton height=16` 6, `Icon size=18` 5, `Skeleton width=120` 4, `Skeleton height=28` 4, `TLDot size=10` 4, `Skeleton radius=12` 4, `Skeleton width="55%"` 3, `Skeleton radius=8` 3, `Skeleton height=17` 3, `Skeleton radius=999` 3, `Skeleton width=8` 3, `Skeleton height=8` 3, `Skeleton width="50%"` 3, `Skeleton height=40` 3, `Icon size=20` 3, `Skeleton height=32` 3, `Skeleton width="35%"` 3, `Skeleton height=26` 3, `Skeleton width=160` 3, `Skeleton width="65%"` 3, `Skeleton height=72` 3, `Menu width=240` 2, `Menu width=180` 2, `Icon strokeWidth=3` 2, and 96 more across 75 other values
 
 `1px` is 236 of the 337 off-scale px [measured]. Most are hairline borders and outline offsets, which have no token [inferred]. Without `1px`, 101 px literals sit off every scale [measured].
 
@@ -238,7 +238,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | components/ui/Menu.tsx |  |  |  |  |  |  | 1 |
 | lib/colors.ts | 8 |  |  |  |  |  |  |
 | pages/AccountSettingsPage.module.css |  | 4 |  |  |  |  |  |
-| pages/AccountSettingsPage.tsx |  |  |  |  |  |  | 13 |
+| pages/AccountSettingsPage.tsx |  |  |  |  |  |  | 14 |
 | pages/CalendarPage.module.css |  | 8 |  |  | 1 |  |  |
 | pages/ConnectionDetailPage.tsx |  |  |  |  |  |  | 14 |
 | pages/ConnectionsPages.module.css |  | 7 |  |  |  |  |  |
@@ -266,7 +266,7 @@ A blank cell is zero. The "px off scale" column counts only off-scale values.
 | specimen/Specimen.module.css |  | 17 |  |  |  |  |  |
 | styles/global.css | 5 | 5 |  | 2 |  |  |  |
 | styles/primitives.css |  | 14 |  |  | 2 |  |  |
-| **all files** | 13 | 344 | 0 | 2 | 23 | 0 | 348 |
+| **all files** | 13 | 344 | 0 | 2 | 23 | 0 | 349 |
 
 ### 3.4 Inline styles
 
