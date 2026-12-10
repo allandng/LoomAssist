@@ -7,7 +7,8 @@ export const FEATURE_H2 = ['Sub-features', 'How to get to it (user POV)', 'Drivi
 const VARS = new Set(['TODAY', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT', 'SUN']);
 const STEP_KEYS = new Set([...ACTIONS, 'expect', 'target', 'into', 'clear', 'repeat', 'to', 'offset', 'steps', 'hold', 'dx', 'dy', 'through',
   'json', 'body', 'status', 'fail', 'delay', 'method', 'timeout', 'settle', 'after', 'only', 'ids', 'label', 'stop',
-  'equals', 'notEquals', 'matches', 'contains', 'notContains', 'count', 'min', 'max', 'expr', 'url', 'prop', 'all', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight']);
+  'equals', 'notEquals', 'matches', 'contains', 'notContains', 'count', 'min', 'max', 'expr', 'url', 'prop', 'all', 'minWidth', 'maxWidth', 'minHeight', 'maxHeight',
+  'allowEllipsis', 'boundary']);
 const LOCATOR_EXTRA = new Set(['name', 'level', 'within', 'nth']);
 
 function checkLocator(loc, where, problems) {
@@ -55,6 +56,9 @@ export function lintPlan(name, plan) {
         if (s.target) checkLocator(s.target, at, problems);
         else if (!['url', 'js', 'request'].includes(s.expect)) problems.push(`${at}: expect ${s.expect} needs a target`);
         if (!s.label) problems.push(`${at}: expect needs a label`);
+        if (s.expect !== 'notClipped') for (const k of ['allowEllipsis', 'boundary']) if (k in s) problems.push(`${at}: "${k}" belongs to expect notClipped`);
+        if ('allowEllipsis' in s && typeof s.allowEllipsis !== 'boolean') problems.push(`${at}: allowEllipsis must be true or false`);
+        if ('boundary' in s && (typeof s.boundary !== 'string' || !s.boundary)) problems.push(`${at}: boundary must be a CSS selector`);
         for (const id of s.ids ?? []) {
           if (!ITEM_ID.test(id)) problems.push(`${at}: "${id}" is not a punch-list id`);
           else ids.set(id, [...(ids.get(id) ?? []), `${name}/${c.name}`]);

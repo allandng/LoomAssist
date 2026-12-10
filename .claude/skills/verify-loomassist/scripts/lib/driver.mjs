@@ -5,7 +5,7 @@ import { launchChrome } from './cdp.mjs';
 import { sleep } from './proc.mjs';
 
 export const ACTIONS = ['goto', 'click', 'dblclick', 'rightclick', 'type', 'press', 'hover', 'drag', 'scroll', 'wait', 'route', 'screenshot'];
-export const EXPECTS = ['visible', 'hidden', 'inViewport', 'notCovered', 'contrast', 'text', 'url', 'focusWithin', 'js', 'request', 'style', 'box'];
+export const EXPECTS = ['visible', 'hidden', 'inViewport', 'notCovered', 'notClipped', 'contrast', 'text', 'url', 'focusWithin', 'js', 'request', 'style', 'box'];
 export const LOCATOR_KEYS = ['role', 'text', 'css', 'label', 'placeholder', 'testid'];
 const ROLE_ALIASES = { button: ['button', 'toggleButton', 'popUpButton'] };
 
@@ -106,6 +106,76 @@ const clipInfo = (raw) => {
     if (cut.length) out.problems.push('clipped by ' + describe(a) + ' (' + cut.join(', ') + ')');
   }
   return out;
+};
+const hides = (v) => v === 'hidden' || v === 'clip';
+const scrolls = (v) => v === 'auto' || v === 'scroll';
+const shortName = (el) => { const cls = typeof el.className === 'string' ? el.className.trim().split(/\s+/)[0] : ''; return el.tagName.toLowerCase() + (el.id ? '#' + el.id : '') + (cls ? '.' + cls : ''); };
+const clientBox = (a) => { const c = a.getBoundingClientRect(); const left = c.left + a.clientLeft, top = c.top + a.clientTop; return { left, top, right: left + a.clientWidth, bottom: top + a.clientHeight }; };
+// The boxes an element's content paints: its text and its child elements, descending only through
+// children that show their own overflow. A child that clips or scrolls owns what lies inside it.
+const contentBoxes = (el) => {
+  const out = [];
+  const visit = (n) => {
+    for (const c of n.childNodes) {
+      if (c.nodeType === 3 && c.textContent.trim()) {
+        const g = document.createRange(); g.selectNodeContents(c);
+        out.push(...[...g.getClientRects()].filter((r) => area(r) >= 1));
+      } else if (c.nodeType === 1) {
+        const cs = getComputedStyle(c);
+        if (cs.display === 'none' || cs.position === 'fixed') continue;
+        const r = c.getBoundingClientRect();
+        if (cs.visibility === 'visible' && area(r) >= 1) out.push(r);
+        if (cs.overflowX === 'visible' && cs.overflowY === 'visible') visit(c);
+      }
+    }
+  };
+  visit(el);
+  return out;
+};
+const sideCuts = (boxes, c, axes) => {
+  const px = { left: 0, right: 0, top: 0, bottom: 0 };
+  for (const r of boxes) {
+    if (axes.x) { px.left = Math.max(px.left, c.left - r.left); px.right = Math.max(px.right, r.right - c.right); }
+    if (axes.y) { px.top = Math.max(px.top, c.top - r.top); px.bottom = Math.max(px.bottom, r.bottom - c.bottom); }
+  }
+  return px;
+};
+const clipText = (el) => (/^(INPUT|SELECT|TEXTAREA)$/.test(el.tagName)
+  ? (el.getAttribute('aria-label') || el.name || el.tagName.toLowerCase()) + ' ' + JSON.stringify(el.value)
+  : JSON.stringify(norm(el.textContent).slice(0, 60) || shortName(el)));
+// Content cut by the element's own box or by an ancestor that hides overflow, more than 1px on a side.
+// The walk up stops at the boundary (inclusive) and, per axis, at the first box a user can scroll.
+const clipCuts = (raw, opt) => {
+  const el = effective(raw);
+  const stop = opt.boundary ? el.closest(opt.boundary) : null;
+  if (opt.boundary && !stop) return { error: 'no element at or above ' + shortName(el) + ' matches boundary ' + JSON.stringify(opt.boundary) };
+  const cs = getComputedStyle(el);
+  const own = { x: hides(cs.overflowX), y: hides(cs.overflowY) };
+  const cuts = [];
+  let ellipsis = false;
+  const add = (px, by) => { for (const side in px) if (px[side] > 1) cuts.push({ by, side, px: Math.round(px[side] * 10) / 10 }); };
+  if (own.x || own.y) {
+    const px = sideCuts(contentBoxes(el), clientBox(el), own);
+    if (own.x) px.right = Math.max(px.right, el.scrollWidth - el.clientWidth);
+    if (own.y) px.bottom = Math.max(px.bottom, el.scrollHeight - el.clientHeight);
+    const oneLine = cs.textOverflow === 'ellipsis' && /^(nowrap|pre)$/.test(cs.whiteSpace) && px.top <= 1 && px.bottom <= 1;
+    if (oneLine && (px.left > 1 || px.right > 1)) {
+      ellipsis = true;
+      if (opt.allowEllipsis) { px.left = 0; px.right = 0; }
+    }
+    add(px, 'its own box');
+  }
+  const boxes = [el.getBoundingClientRect(), ...(own.x || own.y ? [] : contentBoxes(el))];
+  const open = { x: true, y: true };
+  for (let a = el === stop ? null : el.parentElement; a && a !== document.body && a !== document.documentElement && (open.x || open.y); a = a.parentElement) {
+    const as = getComputedStyle(a);
+    if (scrolls(as.overflowX)) open.x = false;
+    if (scrolls(as.overflowY)) open.y = false;
+    const axes = { x: open.x && hides(as.overflowX), y: open.y && hides(as.overflowY) };
+    if (axes.x || axes.y) add(sideCuts(boxes, clientBox(a), axes), shortName(a));
+    if (a === stop) break;
+  }
+  return { text: clipText(el), cuts, ellipsis, dateTime: el.tagName === 'INPUT' && /^(date|time|datetime-local|month|week)$/.test(el.type) };
 };
 const hitPoints = (raw) => {
   const el = effective(raw);
@@ -412,6 +482,36 @@ class Page {
     await this.call(id, 'function() { scrollToMiddle(this); }');
     return point();
   }
+  // A date or time field draws its value in Chrome's user-agent shadow tree, which page scripts
+  // cannot read and which leaves scrollWidth equal to clientWidth. The fields sit inside a box
+  // (pseudo -webkit-datetime-edit) that hides what does not fit, so compare their boxes to it.
+  async dateTimeCuts(objectId) {
+    const { node } = await this.send('DOM.describeNode', { objectId, depth: -1, pierce: true });
+    const pseudo = (n) => { const a = n.attributes ?? []; const i = a.findIndex((v, k) => k % 2 === 0 && v === 'pseudo'); return i >= 0 ? a[i + 1] : ''; };
+    const kids = (n) => [...(n.shadowRoots ?? []), ...(n.children ?? [])];
+    const find = (n) => (pseudo(n) === '-webkit-datetime-edit' ? n : kids(n).map(find).find(Boolean) ?? null);
+    const edit = find(node);
+    if (!edit) return [];
+    const rect = async (n) => {
+      try {
+        const q = (await this.send('DOM.getBoxModel', { backendNodeId: n.backendNodeId })).model.border;
+        const xs = [q[0], q[2], q[4], q[6]], ys = [q[1], q[3], q[5], q[7]];
+        return { left: Math.min(...xs), right: Math.max(...xs), top: Math.min(...ys), bottom: Math.max(...ys) };
+      } catch { return null; }
+    };
+    const box = await rect(edit);
+    if (!box) return [];
+    const px = { left: 0, right: 0 };
+    const walk = async (n) => {
+      for (const c of kids(n).filter((k) => k.nodeType === 1)) {
+        const r = await rect(c);
+        if (r && r.right - r.left >= 1) { px.left = Math.max(px.left, box.left - r.left); px.right = Math.max(px.right, r.right - box.right); }
+        await walk(c);
+      }
+    };
+    await walk(edit);
+    return Object.entries(px).filter(([, v]) => v > 1).map(([side, v]) => ({ by: 'its own box', side, px: Math.round(v * 10) / 10 }));
+  }
 }
 const stripWithin = (loc) => { const { within, ...rest } = loc; void within; return rest; };
 
@@ -579,6 +679,25 @@ async function evaluateExpect(page, s, ctx) {
         problems.push(...r);
       }
       return { ok: !problems.length, detail: problems.length ? [...new Set(problems)].slice(0, 3).join('; ') : 'nothing on top' };
+    }
+    case 'notClipped': {
+      const ids = await page.findVisible(s.target); if (!ids.length) return none;
+      const opt = { allowEllipsis: s.allowEllipsis === true, boundary: s.boundary ?? null };
+      const results = [];
+      for (const id of ids) {
+        const r = await page.call(id, 'function(o) { return clipCuts(this, o); }', opt);
+        if (r.error) return { ok: false, detail: r.error };
+        if (r.dateTime) r.cuts.push(...await page.dateTimeCuts(id));
+        results.push(r);
+      }
+      const bad = results.filter((r) => r.cuts.length);
+      const allowed = results.filter((r) => r.ellipsis && !r.cuts.length).length;
+      const say = (r) => `${r.text} cut ${r.cuts.map((c) => `${c.px}px at the ${c.side} by ${c.by}`).join(', ')}${r.ellipsis && !opt.allowEllipsis ? ' (ends in an ellipsis; allowEllipsis is off)' : ''}`;
+      return {
+        ok: !bad.length, measured: results,
+        detail: bad.length ? `${bad.length} of ${results.length} cut: ${bad.slice(0, 4).map(say).join('; ')}${bad.length > 4 ? `; and ${bad.length - 4} more` : ''}`
+          : `${results.length} checked, none cut${allowed ? `, ${allowed} end in an allowed ellipsis` : ''}`,
+      };
     }
     case 'contrast': {
       const ids = await targets(); if (!ids.length) return none;

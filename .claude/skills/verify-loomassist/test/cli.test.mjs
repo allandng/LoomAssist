@@ -63,6 +63,20 @@ describe('lint', () => {
       assert.match(text, want);
     }
   });
+  it('keeps allowEllipsis and boundary on notClipped, as a boolean and a selector', () => {
+    const plan = (...steps) => ({ cases: [{ name: 'pills', steps }] });
+    const pills = { expect: 'notClipped', target: { css: "[class*='_pill_']" }, label: 'no pill is cut' };
+    assert.deepEqual(lintPlan('ok', plan({ ...pills, allowEllipsis: true, boundary: '.fc-event' })).problems, []);
+    assert.deepEqual(lintPlan('bad', plan(
+      { expect: 'visible', target: { css: 'p' }, boundary: '.fc-event', label: 'a' },
+      { ...pills, allowEllipsis: 'yes' },
+      { ...pills, boundary: '' },
+    )).problems, [
+      'bad/pills step 0: "boundary" belongs to expect notClipped',
+      'bad/pills step 1: allowEllipsis must be true or false',
+      'bad/pills step 2: boundary must be a CSS selector',
+    ]);
+  });
   it('wants a screenshot of a dialog before Escape closes it', () => {
     const open = { expect: 'visible', target: { role: 'alertdialog', name: 'Discard changes?' }, label: 'asks first' };
     const plan = (...steps) => ({ cases: [{ name: 'sheet', steps: [{ press: 'n' }, open, ...steps] }] });
