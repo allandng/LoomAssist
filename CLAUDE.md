@@ -42,7 +42,8 @@ LoomAssist (v2.4) is a **local-first desktop calendar app** (Tauri 2 + React 19 
 | UI Framework | React 19 + TypeScript 6 |
 | Build tool | Vite 8 |
 | Calendar UI | FullCalendar v6 (`@fullcalendar/react`) |
-| Styling | CSS Modules + CSS custom properties |
+| Styling | CSS Modules + CSS custom properties (`styles/tokens.css`, contract in `frontend-ui/DESIGN.md`) |
+| Type | Reddit Sans (UI and numbers), Newsreader (display and reading), JetBrains Mono (machine strings), OpenDyslexic (opt-in). Self-hosted woff2 from Fontsource 5.3.1, OFL-1.1 |
 | Routing | React Router v7 |
 | Testing | Vitest + @testing-library/react |
 
@@ -102,6 +103,9 @@ cd frontend-ui/src && npm run build
 # Frontend unit tests (Vitest)
 cd frontend-ui/src && npm run test
 cd frontend-ui/src && npm run test:watch
+
+# Frontend contrast gate: every token pair in dark, light and high contrast (Node 22.18 or later)
+cd frontend-ui/src && npm run check:contrast
 ```
 
 ```bash
@@ -113,7 +117,7 @@ cd ios-app && xcodebuild -project LoomAssist.xcodeproj -scheme LoomAssist \
   -destination 'platform=iOS Simulator,name=iPhone 17' build
 ```
 
-**Important:** Never run `pytest tests/` together — each test file patches the DB engine before importing `main`, and cross-file ordering causes conflicts. Always run one file at a time with `-v` (a shell loop over `tests/test_*.py` is the full-suite equivalent; 38 files / 392 tests as of the v3 redesign branch). Frontend baseline on that branch: `npm run lint` 0 errors (1 warning, `components/ui/Menu.tsx`), `npx tsc -b` clean, Vitest 130 files / 859 tests. MCP server: `uv run pytest` 605 tests.
+**Important:** Never run `pytest tests/` together — each test file patches the DB engine before importing `main`, and cross-file ordering causes conflicts. Always run one file at a time with `-v` (a shell loop over `tests/test_*.py` is the full-suite equivalent; 38 files / 392 tests as of the v3 redesign branch). Frontend baseline on the design-system refresh branch (`feat/design-system-refresh`): `npm run lint` 0 errors (1 warning, `components/ui/Menu.tsx`), `npx tsc -b` clean, Vitest 134 files / 1450 tests, `npm run check:contrast` exit 0 (205 pairs in each of 3 themes). MCP server: `uv run pytest` 605 tests.
 
 ## Verification Skills (drive the real app)
 
@@ -125,6 +129,7 @@ node .claude/skills/verify-loomassist/scripts/verify.mjs doctor
 node .claude/skills/verify-loomassist/scripts/verify.mjs up --seed-today 2026-12-09
 node .claude/skills/verify-loomassist/scripts/verify.mjs run                      # every screen and flow
 node .claude/skills/verify-loomassist/scripts/verify.mjs run --only calendar-week # one case
+node .claude/skills/verify-loomassist/scripts/verify.mjs run --plans screens --storage loom_font_dyslexic=true  # every screen in OpenDyslexic
 node .claude/skills/verify-loomassist/scripts/verify.mjs down
 node .claude/skills/verify-loomassist/scripts/verify.mjs lint                     # plans only, no app
 
@@ -134,7 +139,11 @@ python .claude/skills/verify-loomassist-mcp/scripts/tool_lint.py <tools.json>
 python .claude/skills/verify-loomassist-mcp/scripts/run_matrix.py --era modern
 ```
 
-- Cases live in `.claude/skills/verify-loomassist/plans/screens.json` and `flows.json`. Each check carries the punch-list ids it proves (`.claude/skills/verify-loomassist/punch-list.md`). When a screen changes, change its case in the same commit.
+- Cases live in `.claude/skills/verify-loomassist/plans/screens.json` and `flows.json`. Each check carries the punch-list ids it proves (`.claude/skills/verify-loomassist/punch-list.md`). When a screen changes, change its case in the same commit. `verify.mjs lint` prints the counts: 71 cases (59 screens, 12 flows), 175 case runs across variants, 75 punch-list ids.
+- Six `specimen-*` cases in `screens.json` open the design system specimen (`/specimen.html?sheet=type|color|form|controls|display|overlays`) in dark, light and high contrast.
+- A `screenshot` step (`{"screenshot": "sheet"}`) photographs the window mid-case as `<case>@<variant>--<name>.png`, so every sheet, dialog, menu and confirm a case opens is photographed while open. The plans hold 45. `lint` fails a `press: Escape` that follows an `expect: visible` on a dialog with no `screenshot` step between them.
+- The `notClipped` check fails when a match has content cut by more than 1px, by its own box or by a clipping ancestor (`boundary` stops the walk up, `allowEllipsis` passes a one-line ellipsis). Its 11 checks carry punch-list id X9 and cover week, day and month pills, the event sheet's date and time fields, Home Up next and Grades, and task cards.
+- `--storage k=v,k=v` (on `run` and `all`) adds localStorage to every case, after the plan's and the case's own storage. It refuses a plan's `themeKey`, so use `--variants` for themes.
 - The stack uses ports 8000 and 5173 with `strictPort`, because the backend's CORS list allows only `http://localhost:5173`. Stop your own dev servers first.
 - Exit code 0 is a pass, 1 a failed check, 2 a usage error. Evidence (screenshots, `report.json`, logs) lands under `%TEMP%\loom-verify\`.
 - The runner types each printable ASCII character as its US-keyboard key (`scripts/lib/driver.mjs`, `US_KEYS`), and scrolls a covered click target into the middle of its scroll box once before it fails the click.
@@ -757,7 +766,7 @@ Distinct from `/sync/*` (v2.2 provider sync) and `/auth/*` (Supabase identity �
 
 **Source root** is `frontend-ui/src/src/` (double `src/` — the outer one is the Tauri project root).
 
-**Design system (v3.0)** — read [frontend-ui/DESIGN.md](frontend-ui/DESIGN.md) before touching any `.tsx`/`.module.css`. It is the contract: semantic tokens only (`styles/tokens.css`; dark default, `body.light-mode` and `body.high-contrast` override the same names, so components never branch on theme), the shared primitive kit in `components/ui/` (`Button`, `IconButton`, `Field`/`Input`/`Select`/`Switch`/`Checkbox`, `Card`, `Page`/`PageHeader`/`Section`/`EmptyState`/`StatTile`/`Row`, `Segmented`/`Tabs`/`Badge`/`Avatar`/`ProgressRing`, `Menu`/`Popover`, `Tooltip`/`Skeleton`/`Spinner`), and the imperative `confirm()` / `prompt()` dialogs (`components/ui/dialogStore.ts`, host mounted once in `App.tsx`) that replace every `window.confirm` / `window.prompt`. Global class equivalents (`loom-btn-*`, `loom-field`, `loom-card`, …) live in `styles/primitives.css`. Rules of thumb: no literal colors/sizes/radii/durations in modules, no inline `style` except dynamic values, every icon-only button has a `label`, no emoji in chrome, cross-platform copy (`lib/platform.ts` → `isMac`, `modKey`; `lib/time.ts` → `relativeTime`).
+**Design system (Notebook)** — read [frontend-ui/DESIGN.md](frontend-ui/DESIGN.md) before touching any `.tsx`/`.module.css`. It is the contract, and the code wins where they differ. Semantic tokens only (`styles/tokens.css`; dark default, `body.light-mode` and `body.high-contrast` override the same names, so components never branch on theme). Four type roles: `--font-sans` (Reddit Sans) for chrome, `--font-numeric` (the sans with `tabular-nums lining-nums`) for every number, `--font-display` (Newsreader at 400) for titles and big figures, `--font-reading` (Newsreader, `--text-lg`, `--leading-reading`, `--measure-reading`) for long text. `--font-mono` (JetBrains Mono) is for machine strings only. Sentence-case labels, no weight above 600, accent as ink with neutral selection, control heights from `--control-h-sm|md|lg` and `--row-h`. The shared primitive kit lives in `components/ui/` (`Button`, `IconButton`, `Field`/`Input`/`Select`/`Switch`/`Checkbox`, `Card`, `Page`/`PageHeader`/`Section`/`EmptyState`/`StatTile`/`Row`, `Segmented`/`Tabs`/`Badge`/`Avatar`/`ProgressRing`, `Menu`/`Popover`, `Tooltip`/`Skeleton`/`Spinner`), with the imperative `confirm()` / `prompt()` dialogs (`components/ui/dialogStore.ts`, host mounted once in `App.tsx`) that replace every `window.confirm` / `window.prompt`. Global class equivalents (`loom-btn-*`, `loom-field`, `loom-card`, …) live in `styles/primitives.css`. Fonts ship in `styles/fonts/` (licenses in `styles/fonts/LICENSES.md`) and load from `styles/fonts.css`, never from a network. The specimen page (`npm run dev`, then `http://localhost:5173/specimen.html?sheet=type|color|form|controls|display|overlays`, with `&theme=dark|light|high-contrast` and `&dyslexic=1`) renders every token and kit export from the real components. The design record in `frontend-ui/docs/design/` (`tokens.json`, `components.md`, `usage.md`, `drift-baseline.md`) is generated by the script beside each file. Run each script with `--check` after a token or kit change. Rules of thumb: no literal colors/sizes/radii/durations in modules, no inline `style` except dynamic values, every icon-only button has a `label`, no emoji in chrome, cross-platform copy (`lib/platform.ts` → `isMac`, `modKey`; `lib/time.ts` → `relativeTime`).
 
 **Layout grammar (v3.0)** — `components/shell/Sidebar.tsx` (labeled groups Plan / Do / Learn, collapses to a rail; state `loom:sidebar:collapsed`) + `components/shared/TopBar.tsx` (calendar routes: date-title button → JumpToDate, Today/chevrons, `Segmented` view switcher; every other route: page title) + page content. Pages with their own left panel (Calendar, Tasks, Focus, Courses, Settings) render `<Page bare>` with a `--panel-w` aside persisted under `loom:panel:<page>`; `B` toggles the sidebar and dispatches `loom-panel-toggle` for the page panel. Editors open as right-side sheets (`<ModalShell variant="sheet">`), not centered modals.
 
@@ -840,7 +849,7 @@ Current modal names: `event-editor` (sheet), `timeline-editor` (sheet), `subscri
 
 **SyncCenter** (v2.2) — `components/topbar/SyncCenter.tsx` is the popover that **replaces the static sync indicator** in the top bar's right cluster. Per-connection rows with status pill, last-synced relative time, sync-now / pause / resume buttons, and a thin animated progress bar (`progressShimmer`) — the only ambient animation v2.2 introduces. Tab-trapped; Esc + click-outside close it.
 
-**AccountAvatar** (v2.2) — `components/topbar/AccountAvatar.tsx`, rightmost element in the top bar. Shows a greyscale initials chip in local mode and an indigo-tinted avatar when signed in. Click → `/settings/account`.
+**AccountAvatar** (v2.2) — `components/topbar/AccountAvatar.tsx`, rightmost element in the top bar. Shows the person-glyph `LocalAvatar` in local mode and an initials `Avatar` on the accent tint when signed in. Click → `/settings/account`.
 
 **SourceBadge** (v2.2) — `components/shared/SourceBadge.tsx`. Renders a single monochrome glyph + connection display name + "synced 2m ago". Mounts in two places only: (a) the bottom of `QuickPeek` (variant `inline`), (b) the metadata cluster in `EventEditorModal` (variant `editor`, with an inline link to the connection's settings page). **Never** on the event pill — the pill anatomy is sacred per the Guardrail.
 
@@ -910,9 +919,9 @@ The full `Event` object lives at `info.event.extendedProps.event` inside FullCal
 
 ## CSS Conventions
 
-- CSS Modules per component, no global utility classes except `loom-field`, `loom-btn-primary`, `loom-btn-ghost`
-- Design tokens in `styles/tokens.css`: `--bg-main`, `--bg-panel`, `--bg-elevated`, `--border`, `--border-strong`, `--text-main`, `--text-muted`, `--accent` (#6366f1), `--error`, `--success`
-- Dark mode is default; light mode toggled via `body.light-mode` class + localStorage `loom-theme`
+- CSS Modules per component. The global classes in `styles/primitives.css` (`loom-btn-*`, `loom-field`, `loom-card`, …) mirror the kit, and only three uses remain, in two files. Prefer the `components/ui` primitives.
+- Design tokens in `styles/tokens.css`: surfaces `--bg-app`, `--bg-main`, `--bg-panel`, `--bg-elevated`, `--bg-subtle`, `--bg-inset`, `--bg-hover`, `--bg-active`; borders `--border`, `--border-strong`, `--border-control`; text `--text-main`, `--text-muted`, `--text-dim`, `--text-on-accent`; accent `--accent` (bottle green: `#8DB59B` dark, `#1F5C46` light, `#A6E3BE` high contrast), `--accent-text`, `--accent-soft`, `--switch-on`; semantic `--success`, `--warning`, `--error`, `--info`. Type `--text-2xs` 11px to `--text-display` 60px, base `--text-base` 14px; control heights `--control-h-sm|md|lg` (28, 32, 40px) and `--row-h` (34px); radius `--radius-xs` 4px to `--radius-xl` 12px. `frontend-ui/DESIGN.md` lists every token with its value in each theme.
+- Dark mode is default; light mode toggled via `body.light-mode` class + localStorage `loom-theme`. High contrast is `body.high-contrast`, stored under the same key with the value `high-contrast`, and `body.font-dyslexic` (localStorage `loom_font_dyslexic`) moves the sans, display and reading roles to OpenDyslexic
 
 ## Backend Test Setup Pattern
 
