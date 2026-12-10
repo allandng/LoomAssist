@@ -107,7 +107,7 @@ export function InboxPage() {
                   <Skeleton width="70%" height={14} />
                   <Skeleton width="35%" height={11} />
                 </div>
-                <Skeleton width={96} height={26} radius={5} />
+                <Skeleton width={96} height="var(--control-h-sm)" />
               </div>
             ))}
           </div>
